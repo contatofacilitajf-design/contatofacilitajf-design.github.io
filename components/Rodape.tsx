@@ -17,7 +17,7 @@ export function Rodape() {
           <ul className="rodape-lista">
             {zap && (
               <li>
-                <a href={zap} target="_blank" rel="noopener">WhatsApp</a>
+                <a href={zap} target="_blank" rel="noopener">WhatsApp {site.whatsappExibicao}</a>
               </li>
             )}
             <li>

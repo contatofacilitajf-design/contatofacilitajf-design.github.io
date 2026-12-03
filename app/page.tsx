@@ -3,7 +3,9 @@ import { Icone } from "@/components/Icone";
 import { BuscaRapida } from "@/components/BuscaRapida";
 import { Profissionais } from "@/components/Profissionais";
 import { servicos } from "@/lib/servicos";
-import { linkDirect, site } from "@/lib/config";
+import { linkDirect, linkWhatsApp, site } from "@/lib/config";
+
+const zap = linkWhatsApp("Olá! Vim pelo site da Facilita JF.");
 
 const passos = [
   { n: "1", titulo: "Conte o que precisa", texto: "Escolha o serviço, descreva o problema e informe o seu bairro. Leva uns dois minutos." },
@@ -50,7 +52,7 @@ export default function Inicio() {
             </p>
             <BuscaRapida />
             <p className="hero-alt">
-              Prefere conversar? <a href={linkDirect} target="_blank" rel="noopener">Chame no Direct do Instagram</a>
+              Prefere conversar? {zap && (<><a href={zap} target="_blank" rel="noopener">Chame no WhatsApp {site.whatsappExibicao}</a> ou </>)}<a href={linkDirect} target="_blank" rel="noopener">{zap ? "no Direct do Instagram" : "Chame no Direct do Instagram"}</a>
             </p>
           </div>
           <ul className="hero-arte" aria-label="Serviços mais pedidos">
@@ -129,7 +131,8 @@ export default function Inicio() {
             ))}
           </div>
           <p className="intro-secao">
-            Ainda com dúvida? Mande uma mensagem no{" "}
+            Ainda com dúvida? Mande uma mensagem{" "}
+            {zap && (<>no <a href={zap} target="_blank" rel="noopener">WhatsApp {site.whatsappExibicao}</a>, </>)}no{" "}
             <a href={linkDirect} target="_blank" rel="noopener">Direct do Instagram</a> ou escreva para{" "}
             <a href={`mailto:${site.email}`}>{site.email}</a>.
           </p>

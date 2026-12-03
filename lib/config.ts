@@ -5,7 +5,9 @@ export const site = {
   email: "contatofacilitajf@gmail.com",
   instagram: "facilitajf",
   url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
-  whatsapp: (process.env.NEXT_PUBLIC_WHATSAPP || "").replace(/\D/g, ""),
+  // WhatsApp da empresa, só dígitos com 55 + DDD.
+  whatsapp: (process.env.NEXT_PUBLIC_WHATSAPP || "5532988062217").replace(/\D/g, ""),
+  whatsappExibicao: "(32) 98806-2217",
   // Mude a data sempre que alterar a Política de Privacidade.
   versaoPrivacidade: "2026-12-02",
 };
