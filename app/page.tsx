@@ -25,7 +25,7 @@ const duvidas = [
   },
   {
     p: "Sou profissional. Como entro na rede?",
-    r: "Preencha o cadastro de profissionais. A equipe lê cada cadastro e entra em contato. Para receber pedidos, o profissional paga uma mensalidade de R$ 29,90; os 100 primeiros cadastrados pagam só R$ 9,90 no primeiro mês. A cobrança começa quando o cadastro é aprovado.",
+    r: "Preencha o cadastro de profissionais. A equipe lê cada cadastro e entra em contato. Para receber pedidos, o profissional paga R$ 9,90 no primeiro mês e R$ 29,90 nos meses seguintes. A cobrança começa quando o cadastro é aprovado.",
   },
   {
     p: "O que vocês fazem com os meus dados?",

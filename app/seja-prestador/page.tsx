@@ -19,8 +19,8 @@ export default function SejaPrestador() {
         <div className="aviso aviso-preco">
           <h2>Quanto custa</h2>
           <p>
-            Mensalidade de <strong>R$ 29,90</strong> para receber pedidos. Os <strong>100 primeiros</strong> cadastrados
-            pagam só <strong>R$ 9,90 no primeiro mês</strong>. A cobrança começa quando o seu cadastro é aprovado, depois
+            Para receber pedidos, você paga só <strong>R$ 9,90 no primeiro mês</strong> e depois{" "}
+            <strong>R$ 29,90 por mês</strong>. A cobrança começa quando o seu cadastro é aprovado, depois
             da nossa conversa. Preencher o formulário não tem custo.
           </p>
         </div>

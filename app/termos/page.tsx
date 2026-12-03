@@ -32,7 +32,7 @@ export default function Termos() {
         <h2>4. Profissionais</h2>
         <ul>
           <li>O cadastro é para maiores de 18 anos e não garante o recebimento de pedidos.</li>
-          <li>Para receber pedidos, o profissional paga uma mensalidade de R$ 29,90 à Facilita JF. Os 100 primeiros profissionais cadastrados pagam R$ 9,90 no primeiro mês e R$ 29,90 nos meses seguintes. A cobrança começa quando o cadastro é aprovado.</li>
+          <li>Para receber pedidos, o profissional paga à Facilita JF uma mensalidade de R$ 9,90 no primeiro mês e de R$ 29,90 nos meses seguintes. A cobrança começa quando o cadastro é aprovado.</li>
           <li>O profissional pode cancelar quando quiser, avisando a Facilita JF antes do próximo vencimento.</li>
           <li>A Facilita JF pode aprovar, pausar ou encerrar um cadastro, por exemplo em caso de reclamações.</li>
           <li>O profissional é responsável pelo serviço que presta e por cumprir as regras da sua atividade.</li>
