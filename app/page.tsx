@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icone } from "@/components/Icone";
 import { BuscaRapida } from "@/components/BuscaRapida";
+import { Profissionais } from "@/components/Profissionais";
 import { servicos } from "@/lib/servicos";
 import { linkDirect, site } from "@/lib/config";
 
@@ -100,16 +101,19 @@ export default function Inicio() {
         </div>
       </section>
 
+      <Profissionais />
+
       <section className="secao">
         <div className="container faixa-prestador">
           <div>
-            <h2>Você trabalha com serviços em Juiz de Fora?</h2>
+            <span className="selo-fundador selo-claro">Vagas abertas</span>
+            <h2>Seja um Profissional Fundador da Facilita JF</h2>
             <p>
-              Estamos montando a rede de profissionais da Facilita JF. Faça o seu cadastro e conte o que você faz,
-              os bairros que atende e os seus horários.
+              Estamos formando a primeira turma de profissionais de Juiz de Fora. Quem entra agora ganha o selo de
+              Profissional Fundador e começa a receber pedidos desde o início. Primeiro mês por R$ 9,90.
             </p>
           </div>
-          <Link href="/seja-prestador" className="botao botao-claro">Quero me cadastrar</Link>
+          <Link href="/seja-prestador" className="botao botao-claro">Quero ser fundador</Link>
         </div>
       </section>
 

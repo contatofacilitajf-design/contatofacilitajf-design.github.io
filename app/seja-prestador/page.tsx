@@ -10,6 +10,7 @@ export default function SejaPrestador() {
   return (
     <section className="secao">
       <div className="container estreito">
+        <span className="selo-fundador">Vagas abertas para Profissionais Fundadores</span>
         <h1 className="titulo-pagina">Cadastro de profissionais</h1>
         <p className="intro-pagina">
           Você é eletricista, encanador, diarista, jardineiro, pintor, pedreiro ou faz outro serviço em Juiz de Fora?
@@ -27,6 +28,7 @@ export default function SejaPrestador() {
         <ul className="lista-check">
           <li>Seu endereço não aparece no site. Pedimos só o bairro, para saber de onde você sai.</li>
           <li>Você escolhe os bairros, os dias e os horários em que trabalha.</li>
+          <li>Quem entra na primeira turma ganha o selo de Profissional Fundador.</li>
           <li>Pode pedir para sair do cadastro quando quiser.</li>
         </ul>
         <FormPrestador />
