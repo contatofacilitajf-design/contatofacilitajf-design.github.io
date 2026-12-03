@@ -1,0 +1,4 @@
+User-Agent: *
+Allow: /
+
+Sitemap: https://contatofacilitajf-design.github.io/sitemap.xml
