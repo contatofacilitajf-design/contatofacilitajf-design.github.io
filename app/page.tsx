@@ -7,7 +7,7 @@ import { linkDirect, site } from "@/lib/config";
 const passos = [
   { n: "1", titulo: "Conte o que precisa", texto: "Escolha o serviço, descreva o problema e informe o seu bairro. Leva uns dois minutos." },
   { n: "2", titulo: "A gente procura", texto: "Nossa equipe busca um profissional da nossa rede que atenda o seu bairro e esse tipo de serviço." },
-  { n: "3", titulo: "Você recebe a indicação", texto: "Falamos com você pelo número que você informou, com a indicação e os detalhes para o serviço acontecer." },
+  { n: "3", titulo: "Você aprova o orçamento", texto: "Enviamos o orçamento do profissional. Se você aprovar, o serviço é marcado e você paga direto ao profissional quando ficar pronto." },
 ];
 
 const duvidas = [
@@ -17,7 +17,7 @@ const duvidas = [
   },
   {
     p: "Fazer o pedido tem algum custo?",
-    r: "Não. Enviar o pedido pelo site não custa nada e não obriga você a contratar.",
+    r: "Não. Pedir é grátis e não obriga você a contratar. A Facilita JF te envia o orçamento do profissional e, se você aprovar, o pagamento é feito direto ao profissional quando o serviço ficar pronto.",
   },
   {
     p: "Como recebo a indicação?",
@@ -25,7 +25,7 @@ const duvidas = [
   },
   {
     p: "Sou profissional. Como entro na rede?",
-    r: "Preencha o cadastro de profissionais. A equipe lê cada cadastro e entra em contato pelo WhatsApp.",
+    r: "Preencha o cadastro de profissionais. A equipe lê cada cadastro e entra em contato. Para receber pedidos, o profissional paga uma mensalidade de R$ 29,90; os 100 primeiros cadastrados pagam só R$ 9,90 no primeiro mês. A cobrança começa quando o cadastro é aprovado.",
   },
   {
     p: "O que vocês fazem com os meus dados?",

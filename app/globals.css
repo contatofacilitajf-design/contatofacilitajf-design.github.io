@@ -195,3 +195,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--azul); outline: 
 .rodape a:hover { color: #fff; }
 .rodape-base { border-top: 1px solid #253457; margin-top: 32px; padding-top: 18px; font-size: 14px; color: #98a2b3; }
 @media (max-width: 820px) { .rodape-in { grid-template-columns: 1fr; gap: 24px; } }
+
+.aviso-preco { background: var(--azul-claro); border: 1px solid #c7d7fe; }
+.aviso-preco h2 { font-size: 22px; margin-bottom: 6px; }
+.aviso-preco p { margin: 0; }

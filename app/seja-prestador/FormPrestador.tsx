@@ -160,7 +160,7 @@ export function FormPrestador() {
       <div className={`campo${e.maior_idade ? " campo-erro" : ""}`}>
         <label className="opcao opcao-termo">
           <input type="checkbox" checked={maiorIdade} onChange={(ev) => setMaiorIdade(ev.target.checked)} />
-          <span>Tenho 18 anos ou mais.</span>
+          <span>Tenho 18 anos ou mais e sei que, se o cadastro for aprovado, há mensalidade (R$ 9,90 no 1º mês para os 100 primeiros, depois R$ 29,90).</span>
         </label>
         {e.maior_idade && <p className="erro">{e.maior_idade}</p>}
       </div>
