@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Barlow } from "next/font/google";
 import { Cabecalho } from "@/components/Cabecalho";
 import { Rodape } from "@/components/Rodape";
+import { BotaoWhatsApp } from "@/components/BotaoWhatsApp";
 import { site } from "@/lib/config";
 import "./globals.css";
 
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Cabecalho />
         <main id="conteudo">{children}</main>
         <Rodape />
+        <BotaoWhatsApp />
       </body>
     </html>
   );
