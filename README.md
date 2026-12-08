@@ -14,7 +14,7 @@ gravando num banco de dados Supabase. Feito em Next.js. Custo: R$ 0 nos planos g
 
 ## Versão atual: site estático + formulários por e-mail (custo zero)
 - Hospedagem: GitHub Pages (grátis, repositório público `<usuario>.github.io`).
-- Formulários: enviados pelo FormSubmit (grátis, sem conta) para contatofacilitajf@gmail.com.
+- Formulários: enviados pelo FormSubmit (grátis, sem conta) para comercial@facilitajf.com.br (antes: contatofacilitajf@gmail.com).
   No primeiro envio chega um e-mail "Activate Form": é preciso clicar em ativar uma vez.
 - Contato: Direct do Instagram (ig.me/m/facilitajf) e e-mail. WhatsApp aparece quando houver número (`NEXT_PUBLIC_WHATSAPP` no build).
 - Publicar: `npm run build` gera a pasta `out/`; o conteúdo de `out/` (mais um arquivo vazio `.nojekyll`) vai para a branch principal do repositório.

@@ -2,7 +2,7 @@ export const site = {
   nome: "Facilita JF",
   cidade: "Juiz de Fora",
   uf: "MG",
-  email: "contatofacilitajf@gmail.com",
+  email: "comercial@facilitajf.com.br",
   instagram: "facilitajf",
   url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
   // WhatsApp da empresa, só dígitos com 55 + DDD.
