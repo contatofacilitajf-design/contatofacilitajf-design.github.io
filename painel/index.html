@@ -230,6 +230,7 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
           <label>Categoria<select id="mCat"></select></label>
           <label>Bairro<input id="mBairro" maxlength="60"></label>
           <label>Onde achou o contato<select id="mOrigem"><option>Indicação</option><option>Instagram</option><option>Facebook</option><option>Google</option><option>OLX</option><option>Loja de material</option><option>Outro</option></select></label>
+          <label data-admin>Situação<select id="mSit"><option value="novo">Ainda não contatei</option><option value="ficha">Já mandou a ficha (para aprovar)</option><option value="interessado">Interessado, falta a ficha</option></select></label>
           <label>Observação<input id="mObs" maxlength="200" placeholder="ex.: indicado pela vizinha"></label>
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn wa" type="submit">Salvar contato</button><span class="saved" id="mInfo"></span></div>
         </form>
@@ -336,8 +337,8 @@ function msg1c(L){const oi=L.primeiro?"Bom dia, "+L.primeiro+"!":"Bom dia!";cons
 function msg1(L){return [msg1a,msg1b,msg1c][hashId(L.id)%3](L);}
 function msg2(L){const oi=L.primeiro?"Olá, "+L.primeiro+"!":"Olá!";
  return oi+" Aqui é a "+meuNome()+", da Facilita JF\n\nTem gente aqui em Juiz de Fora esperando por profissionais de "+prof(L)+", e eu quero que esses pedidos cheguem até você!\n\nPara isso, falta só um passo: preencher esta ficha rapidinha (leva uns 3 minutos):\n"+SITE+"\n\nAssim que a ficha chegar, a gente confere e te avisa por aqui se foi aprovada.\n\nVocê só paga depois de aprovado: o 1º mês sai por R$ 9,90 e depois fica R$ 29,90 por mês, sem fidelidade e sem comissão nos seus serviços.\n\nQualquer dúvida, é só me chamar.";}
-function msg3(L){const oi=L.primeiro?"Oi, "+L.primeiro+"!":"Oi!";
- return oi+" Aqui é da Facilita JF.\n\nSeu cadastro foi APROVADO! Para ativar seu perfil e começar a receber pedidos de clientes em Juiz de Fora, é só assinar por este link:\n"+PAYL+"\n\n• 1º mês: R$ 9,90 (o desconto já vem aplicado no link)\n• Depois: R$ 29,90 por mês\n• Pague no Pix ou no cartão\n• Sem fidelidade: cancele quando quiser\n\nQualquer dúvida, é só chamar aqui.\n\nFacilita JF – Precisou? Facilita.";}
+function msg3(L){const oi=L.primeiro?"Olá, "+L.primeiro+"!":"Olá!";
+ return oi+" Aqui é a Jessica, da Facilita JF.\n\nSeu cadastro já foi ACEITO em nosso site!\n\nPara darmos sequência, é só realizar o pagamento por este link:\n"+PAYL+"\n\n• 1º mês: R$ 9,90\n• Depois: R$ 29,90 por mês, sem fidelidade\n\nDepois de pagar, me mande por aqui:\n• uma foto sua para o perfil\n• fotos de serviços que você já fez\n• a lista dos serviços que você faz\n\nQualquer dúvida, é só chamar.\nFacilita JF – Precisou? Facilita.";}
 function msg4(L){const oi=L.primeiro?"Seja bem-vindo(a), "+L.primeiro+"!":"Seja bem-vindo(a)!";
  return oi+" Recebi seu pagamento e você já faz parte da Facilita JF.\n\nA partir de agora, quando chegar um pedido de "+prof(L)+" na sua região, eu te chamo aqui com os detalhes.\n\nPosso colocar você no site da Facilita, na lista de profissionais? Aparece só o seu primeiro nome com a inicial do sobrenome, o serviço e a região (nunca endereço nem telefone). Se quiser, me mande também uma foto sua para o perfil.\n\nObrigada pela confiança!\nFacilita JF – Precisou? Facilita.";}
 // [rótulo, texto, status depois, quando aparece, só admin]
@@ -594,7 +595,7 @@ $("#addForm").addEventListener("submit",async ev=>{ev.preventDefault();const inf
  const {data:ja}=await sb.from("leads").select("nome").eq("tel",tel).limit(1);
  if(ja&&ja.length)return info.textContent="Este número já está na lista ("+ja[0].nome+"). Procure pela busca.";
  const row={id:"m-"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),nome,primeiro:nome.split(/\s+/)[0],categoria:$("#mCat").value,tel,bairro:$("#mBairro").value.trim(),
-  manual:true,origem:$("#mOrigem").value,obs:$("#mObs").value.trim(),anotacao:$("#mObs").value.trim(),nivel:"C",nota:0,status:"novo",responsavel:EU.id};
+  manual:true,origem:$("#mOrigem").value,obs:$("#mObs").value.trim(),anotacao:$("#mObs").value.trim(),nivel:"C",nota:0,status:(isAdmin()&&$("#mSit")?$("#mSit").value:"novo"),responsavel:EU.id};
  const {error}=await sb.from("leads").insert(row);
  if(error)return info.textContent=erroTxt(error);
  info.textContent="Salvo!";$("#addForm").reset();$("#q").value=tel;page=0;atualizar();});
