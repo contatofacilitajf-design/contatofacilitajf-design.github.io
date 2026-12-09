@@ -393,10 +393,12 @@ async function conferirImportacao(){
   const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(0,12)},key,buf.slice(12));
   const txt=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
   const arr=JSON.parse(txt);
-  const rows=arr.map(x=>({id:x[0],nome:x[1],primeiro:x[2]||"",categoria:x[3],sub:x[4]||"",principal:!!x[5],tel:x[6],bairro:x[7]||"",anos:x[8],nota:x[9]||0,nivel:x[10]||"C",porque:x[11]||"",tipo:x[12]||"",inicio:x[13]||""}));
+  const {data:ant,error:e3}=await sb.from("status_antigo").select("*");if(e3)throw e3;
+  const AN=Object.fromEntries((ant||[]).map(a=>[a.id,a]));let n=0;
+  const rows=arr.map(x=>{const r={id:x[0],nome:x[1],primeiro:x[2]||"",categoria:x[3],sub:x[4]||"",principal:!!x[5],tel:x[6],bairro:x[7]||"",anos:x[8],nota:x[9]||0,nivel:x[10]||"C",porque:x[11]||"",tipo:x[12]||"",inicio:x[13]||"",status:"novo",anotacao:"",email:"",atualizado:null};
+   const a=AN[x[0]];if(a){r.status=a.status;r.anotacao=a.anotacao||"";r.email=a.email||"";r.atualizado=a.quando;n++;}return r;});
   for(let i=0;i<rows.length;i+=500){b.textContent="Trazendo os contatos para o painel: "+Math.min(i+500,rows.length).toLocaleString("pt-BR")+" de "+rows.length.toLocaleString("pt-BR")+"…";
    const {error}=await sb.from("leads").upsert(rows.slice(i,i+500),{onConflict:"id",ignoreDuplicates:true});if(error)throw error;}
-  const {data:n}=await sb.rpc("aplicar_status_antigos");
   b.textContent="Pronto: "+rows.length.toLocaleString("pt-BR")+" contatos no painel, com "+(n||0)+" status trazidos do painel antigo.";
   setTimeout(()=>{b.hidden=true;},8000);
  }catch(e){b.textContent="Não consegui trazer os contatos ("+((e&&e.message)||"erro")+"). Recarregue a página para tentar de novo.";}
