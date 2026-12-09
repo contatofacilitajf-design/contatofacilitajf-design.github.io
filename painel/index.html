@@ -177,6 +177,7 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
     <button class="tab" type="button" data-aba="prospeccao" aria-selected="true">Prospecção</button>
     <button class="tab" type="button" data-aba="equipe" data-admin>Equipe</button>
     <button class="tab" type="button" data-aba="cadastros" data-admin>Cadastros</button>
+    <button class="tab" type="button" data-aba="prestadores" data-admin>Prestadores</button>
     <button class="tab" type="button" data-aba="financeiro" data-admin>Financeiro</button>
   </nav>
 
@@ -280,6 +281,20 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
       </div>
     </section>
     <div class="list" id="cList"></div>
+  </section>
+  <section id="aba-prestadores" hidden style="display:grid;gap:14px">
+    <section class="kpis" id="pKpis" aria-label="Resumo dos prestadores"></section>
+    <section class="panel">
+      <h2>Meus prestadores</h2>
+      <p class="note">Todo mundo que você aprova entra aqui sozinho. Quando pagar, mude para "Pagou"; quando aparecer no site, "Já está no site".</p>
+      <div class="filters" style="position:static">
+        <input type="search" id="pQ" placeholder="Buscar nome, bairro, telefone ou serviço" aria-label="Buscar prestador">
+        <select id="pCat" aria-label="Serviço"></select>
+        <select id="pSit" aria-label="Pagamento"><option value="">Todos</option><option value="aprovado">Aprovado, esperando pagar</option><option value="assinou">Pagou</option><option value="nosite">Já está no site</option></select>
+        <span class="count num" id="pCount"></span>
+      </div>
+    </section>
+    <div class="list" id="pList"></div>
   </section>
   <section id="aba-financeiro" hidden class="panel">
     <h2>Financeiro</h2>
@@ -607,8 +622,8 @@ function tpls(){const ex={primeiro:"Maria",categoria:"Diarista"};const box=$("#t
 /* ---------- ABAS ---------- */
 document.querySelectorAll("[data-aba]").forEach(b=>b.addEventListener("click",()=>{
  document.querySelectorAll("[data-aba]").forEach(x=>x.setAttribute("aria-selected",x===b?"true":"false"));
- ["prospeccao","equipe","cadastros","financeiro"].forEach(a=>$("#aba-"+a).hidden=a!==b.dataset.aba);
- if(b.dataset.aba==="equipe")equipe();if(b.dataset.aba==="cadastros")cadastros();if(b.dataset.aba==="prospeccao")atualizar();}));
+ ["prospeccao","equipe","cadastros","prestadores","financeiro"].forEach(a=>$("#aba-"+a).hidden=a!==b.dataset.aba);
+ if(b.dataset.aba==="equipe")equipe();if(b.dataset.aba==="cadastros")cadastros();if(b.dataset.aba==="prestadores")prestadores();if(b.dataset.aba==="prospeccao")atualizar();}));
 
 /* ---------- EQUIPE (só admin) ---------- */
 const PAPEL={admin:"Administradora",equipe:"Equipe",pendente:"Aguardando",bloqueado:"Bloqueado"};
@@ -681,6 +696,27 @@ function cartaoEnvio(E){const d=E.dados||{};const c=el("article",{class:"card s-
  if(E.situacao==="nova"){const v=el("button",{class:"btn small",type:"button",text:"Marcar como vista"});v.onclick=()=>marca("vista");act.append(v);}
  if(E.situacao!=="recusada"){const r=el("button",{class:"btn small",type:"button",text:"Arquivar"});r.onclick=()=>marca("recusada");act.append(r);}
  c.append(act,info);return c;}
+
+/* ---------- PRESTADORES (aprovados) ---------- */
+const PREST=["aprovado","assinou","nosite"];
+let pInit=false,tpq;
+async function prestadores(){
+ if(!pInit){pInit=true;const pc=$("#pCat");pc.append(el("option",{value:"",text:"Todos os serviços"}));CATS.forEach(c=>pc.append(el("option",{value:c,text:c})));
+  ["#pCat","#pSit"].forEach(x=>$(x).addEventListener("change",prestadores));$("#pQ").addEventListener("input",()=>{clearTimeout(tpq);tpq=setTimeout(prestadores,350);});}
+ const {data:rs}=await sb.from("leads").select("status").in("status",PREST);const c={};(rs||[]).forEach(r=>c[r.status]=(c[r.status]||0)+1);
+ const k=$("#pKpis");k.replaceChildren();
+ [["Prestadores",(rs||[]).length,"aprovados no total"],["Esperando pagar",c.aprovado||0,"aprovados que ainda não pagaram"],["Pagaram",(c.assinou||0)+(c.nosite||0),"R$ "+(((c.assinou||0)+(c.nosite||0))*29.9).toLocaleString("pt-BR",{minimumFractionDigits:2})+"/mês a partir do 2º mês"],["No site",c.nosite||0,"aparecem em facilitajf.com.br"]]
+  .forEach(([l,v,h])=>k.append(el("div",{class:"kpi"},el("div",{class:"l",text:l}),el("div",{class:"v",text:String(v)}),el("div",{class:"h",text:h}))));
+ let q=sb.from("leads").select("*",{count:"exact"});
+ q=$("#pSit").value?q.eq("status",$("#pSit").value):q.in("status",PREST);
+ if($("#pCat").value)q=q.eq("categoria",$("#pCat").value);
+ const b=$("#pQ").value.trim().replace(/[,()*%\\]/g," ").trim();
+ if(b){const d=b.replace(/\D/g,"");q=q.or("nome.ilike.%"+b+"%,bairro.ilike.%"+b+"%,anotacao.ilike.%"+b+"%"+(d.length>=4?",tel.ilike.%"+d+"%":""));}
+ const {data,count,error}=await q.order("atualizado",{ascending:false,nullsFirst:false}).limit(200);
+ const box=$("#pList");box.replaceChildren();if(error){box.append(el("div",{class:"empty",text:erroTxt(error)}));return;}
+ $("#pCount").textContent=(count||0)+" prestadores";
+ if(!data.length)box.append(el("div",{class:"empty",text:"Ninguém aqui ainda. Quem você aprovar na Prospecção aparece aqui."}));
+ data.forEach(L=>box.append(card(L)));}
 
 iniciar();
 </script>
