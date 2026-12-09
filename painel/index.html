@@ -268,9 +268,17 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
     </section>
   </section>
 
-  <section id="aba-cadastros" hidden class="panel">
-    <h2>Cadastros</h2>
-    <p class="note">Em breve: as fichas do site vão cair aqui direto, para você aprovar com um toque. Por enquanto, elas continuam chegando no e-mail comercial@facilitajf.com.br, e você aprova pelo cartão do profissional na Prospecção (passo 3).</p>
+  <section id="aba-cadastros" hidden style="display:grid;gap:14px">
+    <section class="panel">
+      <h2>Fichas e pedidos do site</h2>
+      <p class="note">Tudo que é enviado em facilitajf.com.br cai aqui na hora. Para um profissional, toque em "Levar para aprovar": ele vai para o passo 3 da Prospecção, onde você aprova e manda o link de pagamento.</p>
+      <div class="filters" style="position:static">
+        <select id="cTipo" aria-label="Tipo"><option value="profissional">Fichas de profissionais</option><option value="pedido">Pedidos de clientes</option><option value="">Tudo</option></select>
+        <select id="cSit" aria-label="Situação"><option value="nova">Novas</option><option value="vista">Já vistas</option><option value="recusada">Arquivadas</option><option value="">Todas</option></select>
+        <span class="count num" id="cCount"></span>
+      </div>
+    </section>
+    <div class="list" id="cList"></div>
   </section>
   <section id="aba-financeiro" hidden class="panel">
     <h2>Financeiro</h2>
@@ -386,7 +394,7 @@ async function iniciar(){
  document.querySelectorAll("[data-admin]").forEach(x=>x.hidden=!isAdmin());
  if(isAdmin()){const {data}=await sb.from("perfis").select("*").order("criado");PERFIS=data||[];}
  montarFiltros();tpls();
- if(isAdmin())await conferirImportacao();
+ if(isAdmin()){await conferirImportacao();sb.from("envios").select("id",{count:"exact",head:true}).eq("situacao","nova").then(({count})=>{if(count)document.querySelector('[data-aba="cadastros"]').textContent="Cadastros ("+count+")";});}
  await atualizar();
 }
 
@@ -599,7 +607,7 @@ function tpls(){const ex={primeiro:"Maria",categoria:"Diarista"};const box=$("#t
 document.querySelectorAll("[data-aba]").forEach(b=>b.addEventListener("click",()=>{
  document.querySelectorAll("[data-aba]").forEach(x=>x.setAttribute("aria-selected",x===b?"true":"false"));
  ["prospeccao","equipe","cadastros","financeiro"].forEach(a=>$("#aba-"+a).hidden=a!==b.dataset.aba);
- if(b.dataset.aba==="equipe")equipe();if(b.dataset.aba==="prospeccao")atualizar();}));
+ if(b.dataset.aba==="equipe")equipe();if(b.dataset.aba==="cadastros")cadastros();if(b.dataset.aba==="prospeccao")atualizar();}));
 
 /* ---------- EQUIPE (só admin) ---------- */
 const PAPEL={admin:"Administradora",equipe:"Equipe",pendente:"Aguardando",bloqueado:"Bloqueado"};
@@ -634,6 +642,44 @@ $("#darForm").addEventListener("submit",async ev=>{ev.preventDefault();const inf
  if(!data.length)return info.textContent="Não sobrou ninguém livre com esses filtros.";
  const {error:e2}=await sb.from("leads").update({responsavel:para}).in("id",data.map(x=>x.id));if(e2)return info.textContent=erroTxt(e2);
  info.textContent=data.length+" contatos entregues.";equipe();});
+
+/* ---------- CADASTROS (fichas do site) ---------- */
+const CATMAP=[["Eletricista",/el[eé]tric/i],["Encanador",/encan|hidr[aá]ul/i],["Diarista",/diar|faxin|limpez|dom[eé]stic/i],["Jardineiro",/jardin/i],["Pintor",/pint/i],["Montador de móveis",/mont/i],["Técnico de ar-condicionado",/ar.condic|refriger/i],["Pedreiro",/pedreir|obra|reforma|alvenar|azulej|gesso/i]];
+const catDe=t=>{for(const [c,r] of CATMAP)if(r.test(t||""))return c;return "Outros serviços da casa";};
+const soDig=t=>{let d=String(t||"").replace(/\D/g,"");if(d.startsWith("55")&&d.length>11)d=d.slice(2);return d;};
+["#cTipo","#cSit"].forEach(x=>$(x).addEventListener("change",cadastros));
+async function cadastros(){const box=$("#cList");box.replaceChildren(el("div",{class:"empty",text:"Carregando…"}));
+ let q=sb.from("envios").select("*",{count:"exact"}).order("criado",{ascending:false}).limit(100);
+ if($("#cTipo").value)q=q.eq("tipo",$("#cTipo").value);if($("#cSit").value)q=q.eq("situacao",$("#cSit").value);
+ const {data,count,error}=await q;if(error){box.replaceChildren(el("div",{class:"empty",text:erroTxt(error)}));return;}
+ $("#cCount").textContent=(count||0)+" itens";box.replaceChildren();
+ if(!data.length)box.append(el("div",{class:"empty",text:"Nada aqui por enquanto."}));
+ data.forEach(E=>box.append(cartaoEnvio(E)));
+ const {count:nn}=await sb.from("envios").select("id",{count:"exact",head:true}).eq("situacao","nova");
+ const tab=document.querySelector('[data-aba="cadastros"]');tab.textContent="Cadastros"+(nn?" ("+nn+")":"");}
+function cartaoEnvio(E){const d=E.dados||{};const c=el("article",{class:"card s-"+(E.situacao==="nova"?"interessado":E.situacao==="recusada"?"recusado":"aprovado")});
+ c.append(el("div",{class:"top"},el("div",{},el("div",{class:"name",text:d["Nome"]||E.assunto}),el("div",{class:"meta",text:new Date(E.criado).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})+" · "+(E.tipo==="profissional"?"ficha de profissional":E.tipo==="pedido"?"pedido de cliente":"contato")})),
+  el("span",{class:"pill "+(E.situacao==="nova"?"lvB":"lvC"),text:{nova:"Nova",vista:"Vista",aprovada:"Aprovada",recusada:"Arquivada"}[E.situacao]||E.situacao})));
+ const dl=el("div",{class:"why",style:"display:grid;gap:4px"});
+ Object.entries(d).forEach(([k,v])=>{if(["Tipo","Abrir conversa","Maior de 18","Versão da política"].includes(k)||v==null||v===""||v==="-")return;dl.append(el("div",{},el("strong",{text:k+": "}),document.createTextNode(String(v))));});
+ c.append(dl);
+ const act=el("div",{class:"actions"});const tel=soDig(d["WhatsApp"]);const info=el("span",{class:"saved"});
+ if(tel.length>=10)act.append(el("a",{class:"btn wa",href:wa(tel,"Olá, "+String(d["Nome"]||"").split(" ")[0]+"! Aqui é a Jessica, da Facilita JF. Recebi sua "+(E.tipo==="pedido"?"mensagem pedindo "+(d["Serviço"]||"um serviço"):"ficha de cadastro")+"."),target:"_blank",rel:"noopener",text:"Abrir WhatsApp"}));
+ const marca=(sit,extra={})=>sb.from("envios").update(Object.assign({situacao:sit},extra)).eq("id",E.id).then(({error})=>{if(error){info.textContent=erroTxt(error);return;}cadastros();});
+ if(E.tipo==="profissional"&&E.situacao!=="aprovada"&&tel.length>=10){const b=el("button",{class:"btn main",type:"button",text:"Levar para aprovar"});
+  b.onclick=async()=>{b.disabled=true;info.textContent="Procurando na Prospecção…";
+   const nota=("Ficha "+new Date(E.criado).toLocaleDateString("pt-BR")+": "+[d["Serviços"],d["Outro serviço"]!=="-"?d["Outro serviço"]:"",d["Experiência"],d["Sobre o trabalho"]!=="-"?d["Sobre o trabalho"]:"","Sai de "+(d["Bairro de saída (uso interno)"]||"?"),"Atende "+(d["Atende"]||"?"),d["Dias"],d["Horários"]].filter(Boolean).join(". ")).slice(0,500);
+   const em=(d["E-mail"]&&d["E-mail"]!=="-")?d["E-mail"]:"";
+   const {data:ach}=await sb.from("leads").select("id,status").eq("tel",tel).limit(1);
+   let lid;
+   if(ach&&ach.length){lid=ach[0].id;const {error}=await sb.from("leads").update({status:"ficha",anotacao:nota,email:em}).eq("id",lid);if(error){info.textContent=erroTxt(error);b.disabled=false;return;}}
+   else{lid="m-"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);const nome=String(d["Nome"]||"Profissional");
+    const {error}=await sb.from("leads").insert({id:lid,nome,primeiro:nome.split(/\s+/)[0],categoria:catDe(d["Serviços"]),tel,bairro:d["Bairro de saída (uso interno)"]||"",manual:true,origem:"Site",nivel:"C",nota:0,status:"ficha",anotacao:nota,email:em,responsavel:EU.id});
+    if(error){info.textContent=erroTxt(error);b.disabled=false;return;}}
+   await marca("aprovada",{lead_id:lid});toast((d["Nome"]||"Profissional")+" está no passo 3 da Prospecção");};act.append(b);}
+ if(E.situacao==="nova"){const v=el("button",{class:"btn small",type:"button",text:"Marcar como vista"});v.onclick=()=>marca("vista");act.append(v);}
+ if(E.situacao!=="recusada"){const r=el("button",{class:"btn small",type:"button",text:"Arquivar"});r.onclick=()=>marca("recusada");act.append(r);}
+ c.append(act,info);return c;}
 
 iniciar();
 </script>
