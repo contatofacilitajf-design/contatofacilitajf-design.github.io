@@ -236,7 +236,10 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
       </div>
       <div class="panel" id="fila" hidden style="margin-bottom:14px;border:2px solid var(--wa)">
         <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2>Envio rápido</h2><span class="num muted" id="filaInfo"></span><button class="btn small" type="button" id="filaFechar">Fechar</button></div>
-        <p class="note">Vai do melhor para o pior, só entre os "Novos" dos filtros acima. Toque no botão verde, envie no WhatsApp, anexe a arte e volte aqui: o próximo já estará esperando. Se abriu e não enviou, use "Desfazer" no aviso de baixo. Com número novo, vá devagar (uns 20 por dia) para o WhatsApp não bloquear.</p>
+        <p class="note">Vai do melhor para o pior, só entre os "Novos" dos filtros acima. Toque no botão verde, envie no WhatsApp e volte aqui. Se abriu e não enviou, use "Desfazer" no aviso de baixo.</p>
+        <div class="note" id="filaRitmo" style="background:#fff7e0;border-radius:10px;padding:10px"></div>
+        <label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">Meu limite por dia neste celular
+          <select id="filaLimite"><option value="10">10 (número novo ou já bloqueado)</option><option value="20">20</option><option value="30">30</option><option value="40">40</option><option value="50">50 (número com meses de uso)</option></select></label>
         <div id="filaCard" style="display:grid;gap:10px;margin-top:10px"></div>
       </div>
       <div class="list" id="list"><div class="empty">Carregando…</div></div>
@@ -314,8 +317,15 @@ const wa=(t,m)=>{const u="https://wa.me/55"+t+"?text="+encodeURIComponent(m);
 function origemTxt(L){if(!L.manual)return "achei seu contato no cadastro público de empresas";if(L.origem==="Indicação")return "recebi seu contato por indicação";if(L.origem==="Outro"||!L.origem)return "recebi seu contato";return "vi seu contato no "+L.origem;}
 const prof=L=>PROF[L.categoria]||"serviços para casa";
 
-function msg1(L){const oi=L.primeiro?"Oi, "+L.primeiro+", tudo bem?":"Oi, tudo bem?";
+function msg1a(L){const oi=L.primeiro?"Oi, "+L.primeiro+", tudo bem?":"Oi, tudo bem?";
  return oi+" Aqui é a "+meuNome()+", da Facilita JF\n\nA Facilita é uma central daqui de Juiz de Fora que leva clientes até profissionais de confiança. O morador pede o serviço, a gente encontra um profissional da região e passa o pedido para ele. Você recebe o cliente sem precisar correr atrás.\n\nVi que você trabalha com "+prof(L)+" ("+origemTxt(L)+") e queria te convidar para receber pedidos perto de você.\n\nVou te mandar uma imagem com o resumo de como funciona. Posso te explicar melhor?\n\nSe não tiver interesse, é só me avisar que eu não mando mais mensagens.";}
+function hashId(x){let h=0;for(const c of String(x||""))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h);}
+function msg1b(L){const oi=L.primeiro?"Oi, "+L.primeiro+"! Tudo certo?":"Oi! Tudo certo?";
+ return oi+" Sou a "+meuNome()+", da Facilita JF, uma central aqui de Juiz de Fora que passa pedidos de clientes para profissionais da cidade.\n\nVi que você trabalha com "+prof(L)+" ("+origemTxt(L)+"). Você está pegando serviço novo? Se estiver, te explico rapidinho como receber pedidos perto de você.\n\nSe não quiser, me avise que eu não mando mais nada.";}
+function msg1c(L){const oi=L.primeiro?"Bom dia, "+L.primeiro+"!":"Bom dia!";const h=new Date().getHours();const sd=h>=18?"Boa noite":h>=12?"Boa tarde":"Bom dia";
+ return oi.replace("Bom dia",sd)+" Aqui é a "+meuNome()+", da Facilita JF.\n\nA gente recebe pedidos de moradores de Juiz de Fora e repassa para profissionais de confiança da região, sem comissão no seu serviço.\n\nEstou procurando quem trabalha com "+prof(L)+" ("+origemTxt(L)+"). Posso te contar como funciona?\n\nSe não tiver interesse, é só dizer que eu paro por aqui.";}
+// 1ª mensagem varia entre 3 textos (sempre o mesmo para a mesma pessoa): mensagens idênticas em série chamam a atenção do WhatsApp
+function msg1(L){return [msg1a,msg1b,msg1c][hashId(L.id)%3](L);}
 function msg2(L){const oi=L.primeiro?"Olá, "+L.primeiro+"!":"Olá!";
  return oi+" Aqui é a "+meuNome()+", da Facilita JF\n\nTem gente aqui em Juiz de Fora esperando por profissionais de "+prof(L)+", e eu quero que esses pedidos cheguem até você!\n\nPara isso, falta só um passo: preencher esta ficha rapidinha (leva uns 3 minutos):\n"+SITE+"\n\nAssim que a ficha chegar, a gente confere e te avisa por aqui se foi aprovada.\n\nVocê só paga depois de aprovado: o 1º mês sai por R$ 9,90 e depois fica R$ 29,90 por mês, sem fidelidade e sem comissão nos seus serviços.\n\nQualquer dúvida, é só me chamar.";}
 function msg3(L){const oi=L.primeiro?"Oi, "+L.primeiro+"!":"Oi!";
@@ -535,19 +545,37 @@ function card(L){const s=L.status;
 
 /* ---------- ENVIO RÁPIDO ---------- */
 $("#filaBtn").onclick=()=>{$("#fila").hidden=false;filaMostrar();$("#fila").scrollIntoView({behavior:"smooth"});};
-$("#filaFechar").onclick=()=>{$("#fila").hidden=true;carregar();};
-async function filaMostrar(){const box=$("#filaCard");box.replaceChildren(el("div",{class:"note",text:"Buscando o próximo…"}));
+$("#filaFechar").onclick=()=>{$("#fila").hidden=true;clearInterval(TIMER);carregar();};
+/* Ritmo seguro: limite por dia + pausa entre envios (o WhatsApp bloqueia quem manda muitas mensagens seguidas para quem não tem o número salvo) */
+let LIM=20;try{LIM=Number(localStorage.getItem("limiteDia"))||20;}catch(e){}
+$("#filaLimite").value=String(LIM);
+$("#filaLimite").onchange=()=>{LIM=Number($("#filaLimite").value);try{localStorage.setItem("limiteDia",LIM);}catch(e){}filaMostrar();};
+let PRONTO_EM=0;try{PRONTO_EM=Number(localStorage.getItem("filaProntoEm"))||0;}catch(e){}
+let EXTRA=0,TIMER=null;
+async function enviadasHoje(){const ini=new Date();ini.setHours(0,0,0,0);
+ const {count}=await sb.from("historico").select("id",{count:"exact",head:true}).eq("por",EU.id).eq("status","enviada").gte("quando",ini.toISOString());return count||0;}
+function marcarPausa(){const seg=60+Math.floor(Math.random()*61);PRONTO_EM=Date.now()+seg*1000;try{localStorage.setItem("filaProntoEm",PRONTO_EM);}catch(e){}}
+async function filaMostrar(){const box=$("#filaCard");clearInterval(TIMER);box.replaceChildren(el("div",{class:"note",text:"Buscando o próximo…"}));
  let q=sb.from("leads").select("*",{count:"exact"});q=aplicarFiltros(q,true).order("nota",{ascending:false}).order("id").limit(1);
- const {data,count,error}=await q;if(error){box.replaceChildren(el("div",{class:"err",text:erroTxt(error)}));return;}
+ const [{data,count,error},hoje]=await Promise.all([q,enviadasHoje()]);if(error){box.replaceChildren(el("div",{class:"err",text:erroTxt(error)}));return;}
  $("#filaInfo").textContent=(count||0).toLocaleString("pt-BR")+" na fila";
+ const lim=LIM+EXTRA;
+ $("#filaRitmo").textContent="Hoje você enviou "+hoje+" de "+lim+". Entre um envio e outro o painel pede 1 a 2 minutos de pausa. Para ir mais rápido sem risco, some mais celulares (cada pessoa da equipe com o próprio número), em vez de mandar mais por número.";
  if(!data.length){box.replaceChildren(el("div",{class:"empty",text:"Ninguém novo com estes filtros."}));return;}
+ if(hoje>=lim){const mais=el("button",{class:"btn small",type:"button",text:"Mandar mais 5 hoje (mais risco)"});
+  mais.onclick=()=>{if(confirm("Passar do limite aumenta a chance de o WhatsApp bloquear este número. Continuar?")){EXTRA+=5;filaMostrar();}};
+  box.replaceChildren(el("div",{class:"empty",text:"Pronto por hoje! Você chegou ao limite de "+lim+" mensagens. Amanhã a fila continua daqui. Enquanto isso, responda quem já respondeu: conversa com resposta protege o número."}),isAdmin()?el("div",{class:"actions"},mais):null);return;}
  const L=data[0];
  box.replaceChildren(el("div",{class:"name",text:L.nome}),el("div",{class:"meta",text:[L.categoria,L.bairro,fmtTel(L.tel)].filter(Boolean).join(" · ")}));
  const a=el("a",{class:"btn wa",href:wa(L.tel,msg1(L)),target:"_blank",rel:"noopener",text:"WhatsApp: 1ª mensagem",style:"justify-content:center;padding:12px"});
- a.addEventListener("click",()=>avancar(L,"enviada",()=>setTimeout(filaMostrar,600)));
+ a.addEventListener("click",ev=>{if(Date.now()<PRONTO_EM){ev.preventDefault();return;}marcarPausa();avancar(L,"enviada",()=>setTimeout(filaMostrar,600));});
  const sw=el("button",{class:"btn small",type:"button",text:"Sem WhatsApp"});sw.onclick=()=>salvar(L,{status:"numero-errado"}).then(()=>{resumo();filaMostrar();}).catch(e=>toast(erroTxt(e)));
  const nc=el("button",{class:"btn small",type:"button",text:"Não contatar"});nc.onclick=()=>salvar(L,{status:"nao-contatar"}).then(()=>{resumo();filaMostrar();}).catch(e=>toast(erroTxt(e)));
- box.append(a,el("div",{class:"actions"},sw,nc));}
+ box.append(a,el("div",{class:"actions"},sw,nc));
+ const tick=()=>{const falta=Math.ceil((PRONTO_EM-Date.now())/1000);
+  if(falta>0){a.style.opacity=".45";a.setAttribute("aria-disabled","true");a.textContent="Pausa de segurança: "+Math.floor(falta/60)+":"+String(falta%60).padStart(2,"0");}
+  else{a.style.opacity="";a.removeAttribute("aria-disabled");a.textContent="WhatsApp: 1ª mensagem";clearInterval(TIMER);}};
+ tick();TIMER=setInterval(tick,1000);}
 
 /* ---------- ADICIONAR À MÃO ---------- */
 $("#addBtn").onclick=()=>{$("#addBox").hidden=false;$("#mNome").focus();};
