@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Painel Facilita JF</title>
+<link rel="icon" href="/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: cabeçalho com números do funil, quadro por categoria, filtros fixos e lista de cartões de profissionais */
+:root{
+  --bg:#F5F7FC; --surface:#FFFFFF; --surface-2:#EEF2FB; --line:#DCE3F2;
+  --fg:#111A33; --muted:#5A6788; --accent:#1652F0; --accent-soft:#E3EBFF;
+  --ok:#12B76A; --ok-soft:#DDF6E9; --warn:#C98A06; --warn-soft:#FFF1D2; --bad:#E0392D; --bad-soft:#FDE4E2;
+  --wa:#128C4A;
+  --font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0C1124; --surface:#141B33; --surface-2:#1B2442; --line:#2A355A;
+  --fg:#E8EDFB; --muted:#9AA6C6; --accent:#6E93FF; --accent-soft:#1E2B57;
+  --ok:#3DD68C; --ok-soft:#123A29; --warn:#F5B93A; --warn-soft:#3A2E10; --bad:#FF7A70; --bad-soft:#3D1A18; --wa:#3DD68C; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0C1124; --surface:#141B33; --surface-2:#1B2442; --line:#2A355A;
+  --fg:#E8EDFB; --muted:#9AA6C6; --accent:#6E93FF; --accent-soft:#1E2B57;
+  --ok:#3DD68C; --ok-soft:#123A29; --warn:#F5B93A; --warn-soft:#3A2E10; --bad:#FF7A70; --bad-soft:#3D1A18; --wa:#3DD68C; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.5;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+[hidden]{display:none!important}
+h1,h2{text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:1.6rem;font-weight:800;letter-spacing:-.01em}
+h2{font-size:1.1rem;font-weight:700}
+.muted{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+header{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header .sub{font-size:.9rem;color:var(--muted)}
+.logo{width:44px;height:44px;flex:none}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi .v{font-size:1.7rem;font-weight:800;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+.kpi .h{font-size:.82rem;color:var(--muted)}
+.kpi.goal{background:var(--accent-soft);border-color:transparent}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.cat{cursor:pointer}
+tr.cat:hover td{background:var(--surface-2)}
+.bar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;min-width:90px}
+.bar>i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.filters{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+input,select,button,textarea{font:inherit;color:var(--fg)}
+.filters input[type=search],.filters select{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.filters input[type=search]{flex:1 1 220px}
+.filters label.chk{display:flex;gap:6px;align-items:center;font-size:.9rem;color:var(--muted)}
+.count{font-size:.9rem;color:var(--muted);margin-left:auto}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px;min-width:0;border-left:4px solid var(--line)}
+.card.s-interessado,.card.s-cadastro,.card.s-ficha{border-left-color:var(--accent)}
+.card.s-aprovado,.card.s-assinou,.card.s-nosite{border-left-color:var(--ok)}
+.card.s-sem-interesse,.card.s-recusado,.card.s-numero-errado,.card.s-nao-contatar{border-left-color:var(--bad);opacity:.75}
+.card.s-enviada,.card.s-respondeu{border-left-color:var(--warn)}
+.top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.name{font-weight:700;font-size:1rem;overflow-wrap:anywhere}
+.meta{font-size:.85rem;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:.75rem;font-weight:700;border-radius:99px;padding:3px 9px;white-space:nowrap}
+.lvA{background:var(--ok-soft);color:var(--ok)}
+.lvB{background:var(--warn-soft);color:var(--warn)}
+.lvC{background:var(--surface-2);color:var(--muted)}
+.lvM{background:var(--accent-soft);color:var(--accent)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
+.form label{display:grid;gap:4px;font-size:.82rem;font-weight:600;color:var(--muted);min-width:0}
+.form input,.form select{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0;font-weight:500}
+.tag{background:var(--accent-soft);color:var(--accent)}
+.why{font-size:.8rem;color:var(--muted);background:var(--surface-2);border-radius:8px;padding:6px 8px}
+.phone{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.phone code{font-family:var(--font);font-weight:600;font-variant-numeric:tabular-nums;user-select:all}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:6px 10px;font-size:.85rem;font-weight:600;text-decoration:none;color:var(--fg);cursor:pointer}
+.btn:hover{background:var(--surface-2)}
+.btn.wa{background:var(--wa);border-color:var(--wa);color:#fff}
+.btn.wa:hover{filter:brightness(1.08);background:var(--wa)}
+.btn.small{padding:3px 8px;font-size:.78rem}
+.actions{display:flex;flex-wrap:wrap;gap:6px}
+.row2{display:grid;grid-template-columns:1fr;gap:6px}
+.card>input[type=email]{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:100%;min-width:0}
+.row2 select,.row2 input{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:100%;min-width:0}
+.saved{font-size:.75rem;color:var(--muted)}
+.ask{font-size:.82rem;background:var(--warn-soft);border-radius:8px;padding:6px 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pager{display:flex;gap:8px;justify-content:center;align-items:center}
+.note{font-size:.85rem;color:var(--muted)}
+.banner{border-radius:10px;padding:10px 12px;font-size:.9rem;background:var(--warn-soft)}
+details summary{cursor:pointer;font-weight:700}
+.tpl{display:grid;gap:12px;margin-top:12px}
+.tpl pre{white-space:pre-wrap;font-family:var(--font);font-size:.88rem;background:var(--surface-2);border-radius:10px;padding:12px;margin:6px 0 0}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px}
+.step{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:6px;text-align:left;cursor:pointer;color:var(--fg)}
+.step:hover{border-color:var(--accent)}
+.step .sn{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.step .sv{font-size:1.6rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.step .st{font-weight:700}
+.step.hot{background:var(--accent-soft);border-color:var(--accent)}
+.where{display:grid;gap:8px;margin:12px 0 0;padding-left:20px}
+.sitebox{display:grid;gap:6px;background:var(--surface-2);border-radius:10px;padding:10px}
+.sitebox input[type=text]{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:100%;min-width:0}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+@media (max-width:520px){.list{grid-template-columns:1fr}h1{font-size:1.35rem}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<style>
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:7px 14px;font-weight:700;cursor:pointer}
+.tab[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.auth{max-width:420px;margin:40px auto;display:grid;gap:14px}
+.auth input{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+.auth label{display:grid;gap:4px;font-size:.85rem;font-weight:600;color:var(--muted)}
+.btn.main{background:var(--accent);border-color:var(--accent);color:#fff;justify-content:center;padding:10px 14px;font-size:.95rem}
+.err{color:var(--bad);font-size:.88rem}
+.okmsg{color:var(--ok);font-size:.88rem}
+.who{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:.85rem;color:var(--muted)}
+textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:100%;min-height:54px;resize:vertical}
+.eq td select{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:4px 6px}
+.linkbtn{background:none;border:0;color:var(--accent);font-weight:600;cursor:pointer;padding:0}
+</style>
+</head>
+<body>
+<div id="toast" hidden role="status" style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;background:var(--fg);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;font-size:.9rem;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25)"></div>
+
+<!-- ENTRAR -->
+<div id="telaAuth" class="auth" hidden>
+  <div style="display:flex;gap:12px;align-items:center"><svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="18" height="18" rx="5" fill="#FDB022"/><rect x="24" y="2" width="18" height="18" rx="5" fill="#12B76A"/><rect x="2" y="24" width="18" height="18" rx="5" fill="#1652F0"/><rect x="24" y="24" width="18" height="18" rx="5" fill="#F04438"/></svg><div><h1>Painel Facilita JF</h1><div class="muted" style="font-size:.9rem">Área restrita da equipe</div></div></div>
+  <div class="panel" style="display:grid;gap:12px">
+    <h2 id="authTitulo">Entrar</h2>
+    <form id="authForm" style="display:grid;gap:12px" novalidate>
+      <label id="lNome" hidden>Seu nome<input id="aNome" autocomplete="name" maxlength="80"></label>
+      <label id="lEmail">E-mail<input id="aEmail" type="email" autocomplete="email" maxlength="120"></label>
+      <label id="lSenha">Senha<input id="aSenha" type="password" autocomplete="current-password" maxlength="72"></label>
+      <button class="btn main" type="submit" id="aBtn">Entrar</button>
+      <div id="aMsg" role="alert"></div>
+    </form>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:.9rem">
+      <button class="linkbtn" type="button" id="irCriar">Criar conta</button>
+      <button class="linkbtn" type="button" id="irEntrar" hidden>Já tenho conta</button>
+      <button class="linkbtn" type="button" id="irEsqueci">Esqueci a senha</button>
+    </div>
+  </div>
+</div>
+
+<!-- AGUARDANDO LIBERAÇÃO -->
+<div id="telaPendente" class="auth" hidden>
+  <div class="panel" style="display:grid;gap:10px">
+    <h2>Conta criada</h2>
+    <p>Agora a Jessica precisa liberar o seu acesso. Assim que ela liberar, é só abrir esta página de novo.</p>
+    <button class="btn" type="button" id="pendRecarregar">Já liberou? Toque aqui</button>
+    <button class="linkbtn" type="button" data-sair>Sair</button>
+  </div>
+</div>
+
+<!-- PAINEL -->
+<div class="wrap" id="telaApp" hidden>
+  <header>
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="18" height="18" rx="5" fill="#FDB022"/><rect x="24" y="2" width="18" height="18" rx="5" fill="#12B76A"/><rect x="2" y="24" width="18" height="18" rx="5" fill="#1652F0"/><rect x="24" y="24" width="18" height="18" rx="5" fill="#F04438"/></svg>
+    <div>
+      <h1>Painel Facilita JF</h1>
+      <div class="sub" id="subTitulo">Prospecção de profissionais</div>
+    </div>
+    <div class="who"><span id="quem"></span><button class="btn small" type="button" data-sair>Sair</button></div>
+  </header>
+
+  <nav class="tabs" id="abas" aria-label="Seções">
+    <button class="tab" type="button" data-aba="prospeccao" aria-selected="true">Prospecção</button>
+    <button class="tab" type="button" data-aba="equipe" data-admin>Equipe</button>
+    <button class="tab" type="button" data-aba="cadastros" data-admin>Cadastros</button>
+    <button class="tab" type="button" data-aba="financeiro" data-admin>Financeiro</button>
+  </nav>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <!-- ABA PROSPECÇÃO -->
+  <section id="aba-prospeccao" style="display:grid;gap:20px">
+    <section class="kpis" id="kpis" aria-label="Resumo do funil"></section>
+
+    <section class="panel" id="passos">
+      <h2>Cadastro passo a passo</h2>
+      <p class="note">Toque num passo para ver só as pessoas que estão nele. Cada cartão mostra o botão certo para o próximo passo.</p>
+      <div class="steps" id="stepsBox"></div>
+      <p class="note" id="stepHint" style="margin-top:10px"></p>
+    </section>
+
+    <section class="panel" data-admin>
+      <h2>Por categoria</h2>
+      <p class="note">Meta para abrir aos clientes: 3 profissionais assinantes por categoria (24 nas 8 principais). Toque numa linha para filtrar a lista.</p>
+      <div class="tablewrap"><table id="catTable"></table></div>
+    </section>
+
+    <section class="panel">
+      <details>
+        <summary>Arte de apresentação e mensagens</summary>
+        <p class="note" style="margin-top:10px">Mande a arte logo depois da 1ª mensagem. No celular, toque e segure a imagem para salvar.</p>
+        <img src="arte-apresentacao.jpg" alt="Arte da Facilita JF para profissionais: como funciona e preço de R$ 9,90 no 1º mês, depois R$ 29,90" style="width:280px;max-width:100%;border-radius:10px;border:1px solid var(--line);margin-top:8px">
+        <div class="tpl" id="tpls"></div>
+      </details>
+    </section>
+
+    <section>
+      <div class="filters" role="search">
+        <input type="search" id="q" placeholder="Buscar nome, bairro ou telefone" aria-label="Buscar">
+        <select id="fCat" aria-label="Categoria"></select>
+        <select id="fNivel" aria-label="Nível">
+          <option value="">Todos os níveis</option><option value="A">Nível A</option><option value="B">Nível B</option><option value="C">Nível C</option><option value="M">Adicionados à mão</option>
+        </select>
+        <select id="fStatus" aria-label="Status"></select>
+        <select id="fResp" aria-label="Responsável" data-admin></select>
+        <select id="fApp" aria-label="Abrir mensagens no"><option value="biz">Abrir no WhatsApp Business</option><option value="comum">Abrir no WhatsApp comum</option></select>
+        <button class="btn wa" type="button" id="filaBtn">Envio rápido</button>
+        <button class="btn" type="button" id="addBtn">+ Adicionar contato</button>
+        <span class="count num" id="count"></span>
+      </div>
+      <div class="panel" id="addBox" hidden style="margin-bottom:14px;border:2px solid var(--accent)">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h2>Adicionar contato à mão</h2><button class="btn small" type="button" id="addFechar">Fechar</button></div>
+        <form id="addForm" class="form" novalidate>
+          <label>Nome *<input id="mNome" maxlength="80"></label>
+          <label>WhatsApp com DDD *<input id="mTel" inputmode="tel" placeholder="(32) 99999-9999"></label>
+          <label>Categoria<select id="mCat"></select></label>
+          <label>Bairro<input id="mBairro" maxlength="60"></label>
+          <label>Onde achou o contato<select id="mOrigem"><option>Indicação</option><option>Instagram</option><option>Facebook</option><option>Google</option><option>OLX</option><option>Loja de material</option><option>Outro</option></select></label>
+          <label>Observação<input id="mObs" maxlength="200" placeholder="ex.: indicado pela vizinha"></label>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn wa" type="submit">Salvar contato</button><span class="saved" id="mInfo"></span></div>
+        </form>
+      </div>
+      <div class="panel" id="fila" hidden style="margin-bottom:14px;border:2px solid var(--wa)">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2>Envio rápido</h2><span class="num muted" id="filaInfo"></span><button class="btn small" type="button" id="filaFechar">Fechar</button></div>
+        <p class="note">Vai do melhor para o pior, só entre os "Novos" dos filtros acima. Toque no botão verde, envie no WhatsApp, anexe a arte e volte aqui: o próximo já estará esperando. Se abriu e não enviou, use "Desfazer" no aviso de baixo. Com número novo, vá devagar (uns 20 por dia) para o WhatsApp não bloquear.</p>
+        <div id="filaCard" style="display:grid;gap:10px;margin-top:10px"></div>
+      </div>
+      <div class="list" id="list"><div class="empty">Carregando…</div></div>
+      <div class="pager" id="pager"></div>
+    </section>
+  </section>
+
+  <!-- ABA EQUIPE -->
+  <section id="aba-equipe" hidden style="display:grid;gap:20px">
+    <section class="panel">
+      <h2>Quem tem acesso</h2>
+      <p class="note">Quem cria conta no painel aparece aqui como "Aguardando". Mude para "Equipe" para liberar. "Equipe" só vê os contatos que você der para ela e só manda a 1ª e a 2ª mensagem. "Bloqueado" tira o acesso.</p>
+      <div class="tablewrap"><table class="eq" id="eqTable"></table></div>
+    </section>
+    <section class="panel">
+      <h2>Dar contatos para uma pessoa da equipe</h2>
+      <p class="note">Escolha a pessoa, a categoria e quantos contatos. Vão os melhores que ainda não foram contatados e não são de ninguém.</p>
+      <form id="darForm" class="form" novalidate>
+        <label>Para quem<select id="dPara"></select></label>
+        <label>Categoria<select id="dCat"></select></label>
+        <label>Nível<select id="dNivel"><option value="">Qualquer</option><option value="A">Só nível A</option><option value="B">Só nível B</option><option value="C">Só nível C</option></select></label>
+        <label>Quantos<input id="dQtd" type="number" min="1" max="500" value="50" inputmode="numeric"></label>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn main" type="submit">Dar contatos</button><span class="saved" id="dInfo"></span></div>
+      </form>
+      <p class="note" style="margin-top:12px">Para pegar de volta os contatos que a pessoa ainda não chamou, use "Recolher" na tabela de cima.</p>
+    </section>
+  </section>
+
+  <section id="aba-cadastros" hidden class="panel">
+    <h2>Cadastros</h2>
+    <p class="note">Em breve: as fichas do site vão cair aqui direto, para você aprovar com um toque. Por enquanto, elas continuam chegando no e-mail comercial@facilitajf.com.br, e você aprova pelo cartão do profissional na Prospecção (passo 3).</p>
+  </section>
+  <section id="aba-financeiro" hidden class="panel">
+    <h2>Financeiro</h2>
+    <p class="note">Em breve: mensalidades pagas na Cakto e gastos da empresa. Por enquanto, veja quem pagou no app da Cakto, em Assinaturas.</p>
+  </section>
+</div>
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+const sb = createClient("https://xykztgmsdsztlljkruqx.supabase.co", "sb_publishable_2LPpK6PqKvF9KZ4qhrBuoQ_un2wOKmm");
+
+const SITE="https://facilitajf.com.br/seja-prestador/";
+const PAYL="https://pay.cakto.com.br/345uuqr_1406567?coupon=bemvindo";
+const PRI=["Eletricista","Encanador","Diarista","Jardineiro","Pintor","Pedreiro","Montador de móveis","Técnico de ar-condicionado"];
+const CATS=PRI.concat(["Outros serviços da casa"]);
+const ST=[["novo","Novo (não contatado)"],["enviada","1ª mensagem enviada"],["respondeu","Respondeu"],["interessado","Interessado"],
+ ["cadastro","Ficha de cadastro enviada"],["ficha","Ficha preenchida (aprovar)"],["aprovado","Aprovado, esperando pagar"],["assinou","Pagou"],["nosite","Já está no site"],
+ ["sem-interesse","Sem interesse"],["recusado","Cadastro recusado"],["numero-errado","Número errado / sem WhatsApp"],["nao-contatar","Não contatar"]];
+const STL=Object.fromEntries(ST);
+const EQ_ST=["novo","enviada","respondeu","interessado","cadastro","sem-interesse","numero-errado","nao-contatar"];
+const ORDEM=["novo","enviada","respondeu","interessado","cadastro","ficha","aprovado","assinou","nosite"];
+const PAGOU=["assinou","nosite"];
+const STEPS=[
+ ["1","Mandar a ficha",["respondeu","interessado"],"Quem respondeu ou se interessou. Toque em \"WhatsApp: 2ª mensagem (ficha)\" no cartão."],
+ ["2","Esperando a ficha",["cadastro"],"A ficha chega no e-mail comercial@facilitajf.com.br com o assunto \"Novo profissional\". Quando chegar, a Jessica marca \"Ficha preenchida\"."],
+ ["3","Aprovar",["ficha"],"Leia a ficha. Se estiver tudo certo, toque em \"Aprovar e mandar link de pagamento\"."],
+ ["4","Esperando pagar",["aprovado"],"Confira na Cakto, em Assinaturas. Quando pagar, mude para \"Pagou\"."],
+ ["5","Pagou: pôr no site",["assinou"],"Mande as boas-vindas e pergunte se pode aparecer no site."],
+ ["6","No site",["nosite"],"Já aparecem em facilitajf.com.br."]];
+const PROF={"Eletricista":"serviços elétricos","Encanador":"serviços hidráulicos","Diarista":"faxina e serviços domésticos","Jardineiro":"jardinagem","Pintor":"pintura","Pedreiro":"obras e reformas","Montador de móveis":"montagem de móveis","Técnico de ar-condicionado":"ar-condicionado","Outros serviços da casa":"serviços para casa"};
+const PER=30;
+
+let EU=null, PERFIS=[], page=0, RESUMO=[];
+const isAdmin=()=>EU&&EU.papel==="admin";
+const meuNome=()=>isAdmin()?"Jessica":((EU&&EU.nome||"").trim().split(/\s+/)[0]||"equipe");
+
+const $=s=>document.querySelector(s);
+const el=(t,a={},...kids)=>{const e=document.createElement(t);for(const k in a){if(k==="class")e.className=a[k];else if(k==="text")e.textContent=a[k];else e.setAttribute(k,a[k]);}kids.forEach(c=>c&&e.append(c));return e;};
+const fmtTel=t=>t&&t.length>=10?"("+t.slice(0,2)+") "+t.slice(2,t.length-4)+"-"+t.slice(-4):(t||"");
+let APP="biz";try{APP=localStorage.getItem("waApp")||"biz";}catch(e){}
+const IS_AND=/Android/i.test(navigator.userAgent);
+const wa=(t,m)=>{const u="https://wa.me/55"+t+"?text="+encodeURIComponent(m);
+ if(APP==="biz"&&IS_AND)return "intent://wa.me/55"+t+"?text="+encodeURIComponent(m)+"#Intent;scheme=https;package=com.whatsapp.w4b;S.browser_fallback_url="+encodeURIComponent(u)+";end";
+ return u;};
+function origemTxt(L){if(!L.manual)return "achei seu contato no cadastro público de empresas";if(L.origem==="Indicação")return "recebi seu contato por indicação";if(L.origem==="Outro"||!L.origem)return "recebi seu contato";return "vi seu contato no "+L.origem;}
+const prof=L=>PROF[L.categoria]||"serviços para casa";
+
+function msg1(L){const oi=L.primeiro?"Oi, "+L.primeiro+", tudo bem?":"Oi, tudo bem?";
+ return oi+" Aqui é a "+meuNome()+", da Facilita JF 😊\n\nA Facilita é uma central daqui de Juiz de Fora que leva clientes até profissionais de confiança. O morador pede o serviço, a gente encontra um profissional da região e passa o pedido para ele. Você recebe o cliente sem precisar correr atrás.\n\nVi que você trabalha com "+prof(L)+" ("+origemTxt(L)+") e queria te convidar para receber pedidos perto de você.\n\nVou te mandar uma imagem com o resumo de como funciona. Posso te explicar melhor?\n\nSe não tiver interesse, é só me avisar que eu não mando mais mensagens.";}
+function msg2(L){const oi=L.primeiro?"Olá, "+L.primeiro+"!":"Olá!";
+ return oi+" Aqui é a "+meuNome()+", da Facilita JF 😊\n\nPodemos dar sequência no seu cadastro?\n\nÉ só preencher esta ficha rapidinha (leva uns 3 minutos):\n👉 "+SITE+"\n\nAssim que a ficha chegar, a gente confere e te avisa por aqui se foi aprovada.\n\nLembrando: você só paga depois de aprovado. O 1º mês sai por R$ 9,90 e depois fica R$ 29,90 por mês, sem fidelidade.\n\nQualquer dúvida, é só me chamar.";}
+function msg3(L){const oi=L.primeiro?"Oi, "+L.primeiro+"!":"Oi!";
+ return oi+" Aqui é da Facilita JF.\n\nSeu cadastro foi APROVADO! Para ativar seu perfil e começar a receber pedidos de clientes em Juiz de Fora, é só assinar por este link:\n"+PAYL+"\n\n• 1º mês: R$ 9,90 (o desconto já vem aplicado no link)\n• Depois: R$ 29,90 por mês\n• A Cakto, site de pagamento, cobra R$ 0,99 de taxa em cada pagamento\n• Pague no Pix ou no cartão\n• Sem fidelidade: cancele quando quiser\n\nQualquer dúvida, é só chamar aqui.\n\nFacilita JF – Precisou? Facilita.";}
+function msg4(L){const oi=L.primeiro?"Seja bem-vindo(a), "+L.primeiro+"!":"Seja bem-vindo(a)!";
+ return oi+" 🎉 Recebi seu pagamento e você já faz parte da Facilita JF.\n\nA partir de agora, quando chegar um pedido de "+prof(L)+" na sua região, eu te chamo aqui com os detalhes.\n\nPosso colocar você no site da Facilita, na lista de profissionais? Aparece só o seu primeiro nome com a inicial do sobrenome, o serviço e a região (nunca endereço nem telefone). Se quiser, me mande também uma foto sua para o perfil.\n\nObrigada pela confiança!\nFacilita JF – Precisou? Facilita.";}
+// [rótulo, texto, status depois, quando aparece, só admin]
+const MSGS=[["1ª mensagem",msg1,"enviada",["novo","enviada"],false],["2ª mensagem (ficha)",msg2,"cadastro",["enviada","respondeu","interessado","cadastro"],false],["Aprovar e mandar link de pagamento",msg3,"aprovado",["ficha","aprovado"],true],["Boas-vindas (pagou)",msg4,null,["assinou","nosite"],true]];
+
+function toast(txt,desfazer){const t=$("#toast");t.replaceChildren(el("span",{text:txt}));
+ if(desfazer){const u=el("button",{class:"btn small",type:"button",text:"Desfazer"});u.addEventListener("click",()=>{t.hidden=true;desfazer();});t.append(u);}
+ t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>{t.hidden=true;},desfazer?12000:5000);}
+function erroTxt(e){const m=(e&&e.message)||"";if(/Jessica/.test(m))return m;if(/Failed to fetch|NetworkError/i.test(m))return "Sem internet. Tente de novo.";return "Não deu certo: "+m;}
+
+/* ---------- ENTRAR ---------- */
+let modo="entrar";
+function telaAuth(m){modo=m;["telaApp","telaPendente"].forEach(i=>$("#"+i).hidden=true);$("#telaAuth").hidden=false;$("#aMsg").replaceChildren();
+ const T={entrar:["Entrar","Entrar"],criar:["Criar conta","Criar conta"],esqueci:["Esqueci a senha","Mandar link para o e-mail"],nova:["Crie uma senha nova","Salvar senha nova"]}[m];
+ $("#authTitulo").textContent=T[0];$("#aBtn").textContent=T[1];
+ $("#lNome").hidden=m!=="criar";$("#lEmail").hidden=m==="nova";$("#lSenha").hidden=m==="esqueci";
+ $("#aSenha").autocomplete=m==="entrar"?"current-password":"new-password";
+ $("#irCriar").hidden=m!=="entrar";$("#irEntrar").hidden=m==="entrar";$("#irEsqueci").hidden=m!=="entrar";}
+$("#irCriar").onclick=()=>telaAuth("criar");$("#irEntrar").onclick=()=>telaAuth("entrar");$("#irEsqueci").onclick=()=>telaAuth("esqueci");
+$("#authForm").addEventListener("submit",async ev=>{ev.preventDefault();const msg=$("#aMsg");msg.replaceChildren();
+ const email=$("#aEmail").value.trim().toLowerCase(),senha=$("#aSenha").value,nome=$("#aNome").value.trim();
+ const falha=t=>msg.replaceChildren(el("p",{class:"err",text:t}));const certo=t=>msg.replaceChildren(el("p",{class:"okmsg",text:t}));
+ if(modo!=="nova"&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return falha("Digite um e-mail válido.");
+ if((modo==="criar"||modo==="nova")&&senha.length<8)return falha("A senha precisa ter pelo menos 8 caracteres.");
+ if(modo==="criar"&&!nome)return falha("Digite seu nome.");
+ $("#aBtn").disabled=true;
+ try{
+  if(modo==="entrar"){const {error}=await sb.auth.signInWithPassword({email,password:senha});
+   if(error)return falha(/confirm/i.test(error.message)?"Falta confirmar o e-mail: abra o e-mail que o painel mandou e toque no link.":"E-mail ou senha errados.");}
+  else if(modo==="criar"){const {data,error}=await sb.auth.signUp({email,password:senha,options:{data:{nome},emailRedirectTo:location.origin+location.pathname}});
+   if(error)return falha(/registered|exists/i.test(error.message)?"Este e-mail já tem conta. Use Entrar.":erroTxt(error));
+   if(!data.session)certo("Conta criada! Abra seu e-mail, toque no link de confirmação e depois entre aqui. Veja também a caixa de spam.");}
+  else if(modo==="esqueci"){const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+   if(error)return falha(erroTxt(error));certo("Pronto. Se este e-mail tiver conta, chega um link para criar uma senha nova.");}
+  else if(modo==="nova"){const {error}=await sb.auth.updateUser({password:senha});if(error)return falha(erroTxt(error));certo("Senha trocada.");history.replaceState(null,"",location.pathname);iniciar();}
+ }finally{$("#aBtn").disabled=false;}});
+document.querySelectorAll("[data-sair]").forEach(b=>b.addEventListener("click",async()=>{await sb.auth.signOut();EU=null;telaAuth("entrar");}));
+$("#pendRecarregar").onclick=()=>iniciar();
+
+let recuperando=false;
+sb.auth.onAuthStateChange((ev)=>{if(ev==="PASSWORD_RECOVERY"){recuperando=true;telaAuth("nova");}});
+
+async function iniciar(){
+ const {data:{session}}=await sb.auth.getSession();
+ if(recuperando)return;
+ if(!session)return telaAuth("entrar");
+ const {data:p,error}=await sb.from("perfis").select("*").eq("id",session.user.id).maybeSingle();
+ if(error||!p){$("#telaAuth").hidden=true;$("#telaPendente").hidden=false;return;}
+ EU=p;
+ if(p.papel==="pendente"||p.papel==="bloqueado"){$("#telaAuth").hidden=true;$("#telaApp").hidden=true;$("#telaPendente").hidden=false;
+  if(p.papel==="bloqueado")$("#telaPendente .panel p").textContent="Seu acesso está bloqueado. Fale com a Jessica.";return;}
+ $("#telaAuth").hidden=true;$("#telaPendente").hidden=true;$("#telaApp").hidden=false;
+ $("#quem").textContent=(p.nome||p.email)+(isAdmin()?" · administradora":" · equipe");
+ document.querySelectorAll("[data-admin]").forEach(x=>x.hidden=!isAdmin());
+ if(isAdmin()){const {data}=await sb.from("perfis").select("*").order("criado");PERFIS=data||[];}
+ montarFiltros();tpls();
+ if(isAdmin())await conferirImportacao();
+ await atualizar();
+}
+
+/* ---------- IMPORTAÇÃO (uma vez só) ---------- */
+async function conferirImportacao(){
+ const {count}=await sb.from("leads").select("id",{count:"exact",head:true});
+ if((count||0)>=6000)return;
+ const b=$("#banner");b.hidden=false;b.textContent="Trazendo os 6.855 contatos para o painel (só desta vez)…";
+ try{
+  const {data:c,error:e1}=await sb.from("config").select("valor").eq("chave","chave_importacao").single();if(e1)throw e1;
+  const buf=new Uint8Array(await (await fetch("dados.bin",{cache:"no-store"})).arrayBuffer());
+  const kb=new Uint8Array(c.valor.match(/../g).map(h=>parseInt(h,16)));
+  const key=await crypto.subtle.importKey("raw",kb,"AES-GCM",false,["decrypt"]);
+  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(0,12)},key,buf.slice(12));
+  const txt=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  const arr=JSON.parse(txt);
+  const rows=arr.map(x=>({id:x[0],nome:x[1],primeiro:x[2]||"",categoria:x[3],sub:x[4]||"",principal:!!x[5],tel:x[6],bairro:x[7]||"",anos:x[8],nota:x[9]||0,nivel:x[10]||"C",porque:x[11]||"",tipo:x[12]||"",inicio:x[13]||""}));
+  for(let i=0;i<rows.length;i+=500){b.textContent="Trazendo os contatos para o painel: "+Math.min(i+500,rows.length).toLocaleString("pt-BR")+" de "+rows.length.toLocaleString("pt-BR")+"…";
+   const {error}=await sb.from("leads").upsert(rows.slice(i,i+500),{onConflict:"id",ignoreDuplicates:true});if(error)throw error;}
+  const {data:n}=await sb.rpc("aplicar_status_antigos");
+  b.textContent="Pronto: "+rows.length.toLocaleString("pt-BR")+" contatos no painel, com "+(n||0)+" status trazidos do painel antigo.";
+  setTimeout(()=>{b.hidden=true;},8000);
+ }catch(e){b.textContent="Não consegui trazer os contatos ("+((e&&e.message)||"erro")+"). Recarregue a página para tentar de novo.";}
+}
+
+/* ---------- FILTROS ---------- */
+function montarFiltros(){
+ const fc=$("#fCat");fc.replaceChildren(el("option",{value:"",text:"Todas as categorias"}));CATS.forEach(c=>fc.append(el("option",{value:c,text:c})));
+ const mc=$("#mCat");mc.replaceChildren();CATS.forEach(c=>mc.append(el("option",{value:c,text:c})));
+ const fs=$("#fStatus");fs.replaceChildren(el("option",{value:"",text:"Todos os status"}));
+ STEPS.forEach(([k,t])=>fs.append(el("option",{value:"step:"+k,text:"Passo "+k+": "+t})));
+ ST.filter(([k])=>isAdmin()||EQ_ST.includes(k)).forEach(([k,v])=>fs.append(el("option",{value:k,text:v})));
+ const fr=$("#fResp");fr.replaceChildren(el("option",{value:"",text:"Todos os responsáveis"}),el("option",{value:"ninguem",text:"Sem responsável"}));
+ PERFIS.filter(p=>p.papel==="equipe"||p.papel==="admin").forEach(p=>fr.append(el("option",{value:p.id,text:"De "+(p.nome||p.email)})));
+ $("#fApp").value=APP;
+}
+let tq;
+$("#q").addEventListener("input",()=>{clearTimeout(tq);tq=setTimeout(()=>{page=0;carregar();},350);});
+["#fCat","#fNivel","#fStatus","#fResp"].forEach(s=>$(s).addEventListener("change",()=>{page=0;carregar();desenharPassos();}));
+$("#fApp").addEventListener("change",()=>{APP=$("#fApp").value;try{localStorage.setItem("waApp",APP);}catch(e){}carregar();});
+
+function aplicarFiltros(q,soNovos){
+ const cat=$("#fCat").value,nv=$("#fNivel").value,s=$("#fStatus").value,r=$("#fResp").value,busca=$("#q").value.trim().replace(/[,()*%\\]/g," ").trim();
+ if(cat)q=q.eq("categoria",cat);
+ if(nv==="M")q=q.eq("manual",true);else if(nv)q=q.eq("nivel",nv);
+ if(soNovos)q=q.eq("status","novo");
+ else if(s.startsWith("step:")){const st=STEPS.find(x=>"step:"+x[0]===s);q=q.in("status",st[2]);}
+ else if(s)q=q.eq("status",s);
+ if(isAdmin()&&r==="ninguem")q=q.is("responsavel",null);else if(isAdmin()&&r)q=q.eq("responsavel",r);
+ if(busca){const d=busca.replace(/\D/g,"");q=q.or("nome.ilike.%"+busca+"%,bairro.ilike.%"+busca+"%"+(d.length>=4?",tel.ilike.%"+d+"%":""));}
+ return q;
+}
+
+/* ---------- RESUMO ---------- */
+async function atualizar(){await Promise.all([resumo(),carregar()]);}
+async function resumo(){
+ const {data}=await sb.rpc("resumo_status");RESUMO=data||[];
+ const c={};let total=0;RESUMO.forEach(r=>{c[r.status]=(c[r.status]||0)+Number(r.n);total+=Number(r.n);});
+ const contat=total-(c.novo||0);
+ const resp=["respondeu","interessado","cadastro","ficha","aprovado","assinou","nosite","sem-interesse","recusado"].reduce((a,k)=>a+(c[k]||0),0);
+ const items=[[isAdmin()?"Na lista":"Seus contatos",total.toLocaleString("pt-BR"),isAdmin()?"com celular, prontos para abordar":"que a Jessica separou para você"],
+  ["Contatados",contat.toLocaleString("pt-BR"),contat?Math.round(resp/contat*100)+"% responderam":"nenhum ainda"],
+  ["Interessados",((c.interessado||0)+(c.cadastro||0)+(c.ficha||0)).toLocaleString("pt-BR"),"inclui ficha enviada e preenchida"],
+  ["Aprovados",(c.aprovado||0).toLocaleString("pt-BR"),"aguardando pagar"],
+  ["Pagaram",((c.assinou||0)+(c.nosite||0)).toLocaleString("pt-BR"),"marcados como pagos"]];
+ const box=$("#kpis");box.replaceChildren();
+ items.forEach(([l,v,h])=>box.append(el("div",{class:"kpi"},el("div",{class:"l",text:l}),el("div",{class:"v",text:v}),el("div",{class:"h",text:h}))));
+ if(isAdmin()){let meta=0;PRI.forEach(cat=>{const n=RESUMO.filter(r=>r.categoria===cat&&PAGOU.includes(r.status)).reduce((a,r)=>a+Number(r.n),0);meta+=Math.min(3,n);});
+  box.append(el("div",{class:"kpi goal"},el("div",{class:"l",text:"Meta para abrir"}),el("div",{class:"v",text:meta+" / 24"}),el("div",{class:"h",text:"assinantes nas 8 categorias (3 cada)"})));
+  catTable();}
+ desenharPassos(c);
+}
+let ULT_C={};
+function desenharPassos(c){if(c)ULT_C=c;else c=ULT_C;const box=$("#stepsBox");box.replaceChildren();const cur=$("#fStatus").value;
+ STEPS.forEach(([k,t,ss,hint])=>{const v=ss.reduce((a,x)=>a+(c[x]||0),0);
+  const b=el("button",{class:"step"+(cur==="step:"+k?" hot":""),type:"button"},el("span",{class:"sn",text:"Passo "+k}),el("span",{class:"st",text:t}),el("span",{class:"sv",text:String(v)}));
+  b.addEventListener("click",()=>{$("#fStatus").value="step:"+k;$("#fCat").value="";page=0;carregar();desenharPassos();document.querySelector(".filters").scrollIntoView({behavior:"smooth"});});box.append(b);});
+ const st0=STEPS.find(x=>"step:"+x[0]===cur);
+ $("#stepHint").textContent=st0?"Passo "+st0[0]+": "+st0[3]:"Ainda sem resposta da 1ª mensagem: "+(c.enviada||0)+". Mande a 2ª mensagem primeiro para quem respondeu.";}
+function catTable(){const t=$("#catTable");t.replaceChildren();
+ const hr=el("tr");["Categoria","Na lista","Contatados","Interessados","Assinantes","Meta (3)"].forEach((h,i)=>hr.append(el("th",{class:i&&i<5?"n":"",text:h})));t.append(el("thead",{},hr));
+ const tb=el("tbody");
+ CATS.forEach(cat=>{const rs=RESUMO.filter(r=>r.categoria===cat);const sum=f=>rs.filter(f).reduce((a,r)=>a+Number(r.n),0);
+  const tot=sum(()=>true),ct=sum(r=>r.status!=="novo"),it=sum(r=>["interessado","cadastro","ficha","aprovado"].includes(r.status)),as=sum(r=>PAGOU.includes(r.status));
+  const tr=el("tr",{class:"cat",tabindex:"0"});tr.addEventListener("click",()=>{$("#fCat").value=cat;page=0;carregar();document.querySelector(".filters").scrollIntoView({behavior:"smooth"});});
+  tr.addEventListener("keydown",e=>{if(e.key==="Enter")tr.click();});
+  const bar=el("div",{class:"bar"},el("i",{style:"width:"+(PRI.includes(cat)?Math.min(100,as/3*100):0)+"%"}));
+  tr.append(el("td",{text:cat}),el("td",{class:"n",text:tot.toLocaleString("pt-BR")}),el("td",{class:"n",text:ct}),el("td",{class:"n",text:it}),el("td",{class:"n",text:as}),el("td",{},PRI.includes(cat)?bar:el("span",{class:"muted",text:"extra"})));
+  tb.append(tr);});
+ t.append(tb);}
+
+/* ---------- LISTA ---------- */
+async function carregar(){
+ const list=$("#list");
+ let q=sb.from("leads").select("*",{count:"exact"});q=aplicarFiltros(q).order("nota",{ascending:false}).order("id").range(page*PER,page*PER+PER-1);
+ const {data,count,error}=await q;
+ if(error){list.replaceChildren(el("div",{class:"empty",text:erroTxt(error)}));return;}
+ $("#count").textContent=(count||0).toLocaleString("pt-BR")+" contatos";
+ list.replaceChildren();
+ if(!data.length)list.append(el("div",{class:"empty",text:isAdmin()?"Nenhum contato com estes filtros.":"Nenhum contato aqui. Se você acabou de entrar, peça para a Jessica separar contatos para você."}));
+ data.forEach(L=>list.append(card(L)));
+ const pg=$("#pager");pg.replaceChildren();const tot=Math.ceil((count||0)/PER);
+ if(tot>1){const b1=el("button",{class:"btn",type:"button",text:"‹ Anterior"});b1.disabled=page===0;b1.onclick=()=>{page--;carregar();list.scrollIntoView();};
+  const b2=el("button",{class:"btn",type:"button",text:"Próxima ›"});b2.disabled=page>=tot-1;b2.onclick=()=>{page++;carregar();list.scrollIntoView();};
+  pg.append(b1,el("span",{class:"num muted",text:"Página "+(page+1)+" de "+tot}),b2);}
+}
+async function salvar(L,patch){
+ const {data,error}=await sb.from("leads").update(patch).eq("id",L.id).select().maybeSingle();
+ if(error)throw error;if(!data)throw new Error("Este contato não está mais com você.");
+ Object.assign(L,data);return L;}
+function podeMsg(m,s){return m[3].includes(s)&&(isAdmin()||!m[4]);}
+function avancar(L,next,depois){
+ const prev=L.status;const sobe=next&&ORDEM.indexOf(next)>ORDEM.indexOf(prev)&&ORDEM.indexOf(prev)>=0;
+ if(!sobe)return;
+ salvar(L,{status:next}).then(()=>{resumo();depois&&depois();
+  toast(L.nome+": "+STL[next],()=>salvar(L,{status:prev}).then(()=>{resumo();carregar();if(!$("#fila").hidden)filaMostrar();}).catch(e=>toast(erroTxt(e))));})
+ .catch(e=>toast(erroTxt(e)));}
+function card(L){const s=L.status;
+ const c=el("article",{class:"card s-"+s});
+ const lv=L.manual?el("span",{class:"pill lvM",text:"à mão"}):el("span",{class:"pill lv"+L.nivel,text:"Nível "+L.nivel});
+ c.append(el("div",{class:"top"},el("div",{},el("div",{class:"name",text:L.nome}),el("div",{class:"meta",text:[L.categoria,L.bairro].filter(Boolean).join(" · ")})),lv));
+ const ph=el("div",{class:"phone"},el("code",{text:fmtTel(L.tel)}));
+ if(isAdmin()&&L.responsavel){const p=PERFIS.find(x=>x.id===L.responsavel);if(p&&p.id!==EU.id)ph.append(el("span",{class:"pill tag",text:"com "+((p.nome||p.email).split(" ")[0])}));}
+ c.append(ph);
+ if(L.porque)c.append(el("div",{class:"why",text:L.porque}));
+ const act=el("div",{class:"actions"});
+ MSGS.forEach(m=>{if(!podeMsg(m,s))return;
+  const a=el("a",{class:"btn wa",href:wa(L.tel,m[1](L)),target:"_blank",rel:"noopener",text:"WhatsApp: "+m[0]});
+  a.addEventListener("click",()=>avancar(L,m[2],()=>{c.className="card s-"+L.status;sel.value=L.status;}));act.append(a);});
+ const cp=el("button",{class:"btn small",type:"button",text:"Copiar número"});cp.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(L.tel).then(()=>toast("Número copiado"));};act.append(cp);
+ c.append(act);
+ const row=el("div",{class:"row2"});
+ const sel=el("select",{"aria-label":"Status de "+L.nome});
+ ST.forEach(([k,v])=>{if(isAdmin()||EQ_ST.includes(k)||k===s){const o=el("option",{value:k,text:v});if(!isAdmin()&&!EQ_ST.includes(k))o.disabled=true;sel.append(o);}});
+ sel.value=s;
+ if(!isAdmin()&&!EQ_ST.includes(s)){sel.disabled=true;}
+ const info=el("span",{class:"saved"});
+ sel.addEventListener("change",()=>{const prev=L.status;salvar(L,{status:sel.value}).then(()=>{c.className="card s-"+L.status;info.textContent="Salvo";resumo();
+   toast(L.nome+": "+STL[L.status],()=>salvar(L,{status:prev}).then(()=>{resumo();carregar();}));}).catch(e=>{sel.value=L.status;info.textContent=erroTxt(e);});});
+ row.append(sel);
+ const an=el("textarea",{class:"anot",placeholder:"Anotação (ex.: pediu para chamar à tarde)",maxlength:"500","aria-label":"Anotação"});an.value=L.anotacao||"";
+ an.addEventListener("change",()=>salvar(L,{anotacao:an.value}).then(()=>info.textContent="Anotação salva").catch(e=>info.textContent=erroTxt(e)));
+ row.append(an);
+ if(isAdmin()){
+  const em=el("input",{type:"email",placeholder:"E-mail do profissional",maxlength:"120","aria-label":"E-mail"});em.value=L.email||"";
+  em.addEventListener("change",()=>salvar(L,{email:em.value.trim()}).then(()=>info.textContent="E-mail salvo").catch(e=>info.textContent=erroTxt(e)));
+  const rs=el("select",{"aria-label":"Responsável"});rs.append(el("option",{value:"",text:"Sem responsável"}));
+  PERFIS.filter(p=>p.papel==="equipe"||p.papel==="admin").forEach(p=>rs.append(el("option",{value:p.id,text:"Responsável: "+(p.nome||p.email)})));
+  rs.value=L.responsavel||"";rs.addEventListener("change",()=>salvar(L,{responsavel:rs.value||null}).then(()=>info.textContent="Responsável salvo").catch(e=>info.textContent=erroTxt(e)));
+  row.append(em,rs);}
+ row.append(info);c.append(row);
+ if(L.atualizado)c.append(el("div",{class:"saved",text:"Última mudança: "+new Date(L.atualizado).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}));
+ return c;}
+
+/* ---------- ENVIO RÁPIDO ---------- */
+$("#filaBtn").onclick=()=>{$("#fila").hidden=false;filaMostrar();$("#fila").scrollIntoView({behavior:"smooth"});};
+$("#filaFechar").onclick=()=>{$("#fila").hidden=true;carregar();};
+async function filaMostrar(){const box=$("#filaCard");box.replaceChildren(el("div",{class:"note",text:"Buscando o próximo…"}));
+ let q=sb.from("leads").select("*",{count:"exact"});q=aplicarFiltros(q,true).order("nota",{ascending:false}).order("id").limit(1);
+ const {data,count,error}=await q;if(error){box.replaceChildren(el("div",{class:"err",text:erroTxt(error)}));return;}
+ $("#filaInfo").textContent=(count||0).toLocaleString("pt-BR")+" na fila";
+ if(!data.length){box.replaceChildren(el("div",{class:"empty",text:"Ninguém novo com estes filtros."}));return;}
+ const L=data[0];
+ box.replaceChildren(el("div",{class:"name",text:L.nome}),el("div",{class:"meta",text:[L.categoria,L.bairro,fmtTel(L.tel)].filter(Boolean).join(" · ")}));
+ const a=el("a",{class:"btn wa",href:wa(L.tel,msg1(L)),target:"_blank",rel:"noopener",text:"WhatsApp: 1ª mensagem",style:"justify-content:center;padding:12px"});
+ a.addEventListener("click",()=>avancar(L,"enviada",()=>setTimeout(filaMostrar,600)));
+ const sw=el("button",{class:"btn small",type:"button",text:"Sem WhatsApp"});sw.onclick=()=>salvar(L,{status:"numero-errado"}).then(()=>{resumo();filaMostrar();}).catch(e=>toast(erroTxt(e)));
+ const nc=el("button",{class:"btn small",type:"button",text:"Não contatar"});nc.onclick=()=>salvar(L,{status:"nao-contatar"}).then(()=>{resumo();filaMostrar();}).catch(e=>toast(erroTxt(e)));
+ box.append(a,el("div",{class:"actions"},sw,nc));}
+
+/* ---------- ADICIONAR À MÃO ---------- */
+$("#addBtn").onclick=()=>{$("#addBox").hidden=false;$("#mNome").focus();};
+$("#addFechar").onclick=()=>{$("#addBox").hidden=true;};
+$("#addForm").addEventListener("submit",async ev=>{ev.preventDefault();const info=$("#mInfo");
+ const nome=$("#mNome").value.trim();let tel=$("#mTel").value.replace(/\D/g,"");if(tel.startsWith("55")&&tel.length>11)tel=tel.slice(2);
+ if(!nome)return info.textContent="Falta o nome.";if(tel.length<10||tel.length>11)return info.textContent="Telefone com DDD, ex.: (32) 99999-9999.";
+ const {data:ja}=await sb.from("leads").select("nome").eq("tel",tel).limit(1);
+ if(ja&&ja.length)return info.textContent="Este número já está na lista ("+ja[0].nome+"). Procure pela busca.";
+ const row={id:"m-"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),nome,primeiro:nome.split(/\s+/)[0],categoria:$("#mCat").value,tel,bairro:$("#mBairro").value.trim(),
+  manual:true,origem:$("#mOrigem").value,obs:$("#mObs").value.trim(),anotacao:$("#mObs").value.trim(),nivel:"C",nota:0,status:"novo",responsavel:EU.id};
+ const {error}=await sb.from("leads").insert(row);
+ if(error)return info.textContent=erroTxt(error);
+ info.textContent="Salvo!";$("#addForm").reset();$("#q").value=tel;page=0;atualizar();});
+
+/* ---------- MENSAGENS ---------- */
+function tpls(){const ex={primeiro:"Maria",categoria:"Diarista"};const box=$("#tpls");box.replaceChildren();
+ MSGS.filter(m=>isAdmin()||!m[4]).forEach(([n,f])=>box.append(el("div",{},el("strong",{text:n}),el("pre",{text:f(ex)}))));}
+
+/* ---------- ABAS ---------- */
+document.querySelectorAll("[data-aba]").forEach(b=>b.addEventListener("click",()=>{
+ document.querySelectorAll("[data-aba]").forEach(x=>x.setAttribute("aria-selected",x===b?"true":"false"));
+ ["prospeccao","equipe","cadastros","financeiro"].forEach(a=>$("#aba-"+a).hidden=a!==b.dataset.aba);
+ if(b.dataset.aba==="equipe")equipe();if(b.dataset.aba==="prospeccao")atualizar();}));
+
+/* ---------- EQUIPE (só admin) ---------- */
+const PAPEL={admin:"Administradora",equipe:"Equipe",pendente:"Aguardando",bloqueado:"Bloqueado"};
+async function equipe(){
+ const [{data:ps},{data:rs}]=await Promise.all([sb.from("perfis").select("*").order("criado"),sb.rpc("resumo_status")]);
+ PERFIS=ps||[];RESUMO=rs||[];
+ const ini=new Date();ini.setHours(0,0,0,0);
+ const {data:hj}=await sb.from("historico").select("por").eq("status","enviada").gte("quando",ini.toISOString());
+ const t=$("#eqTable");t.replaceChildren();
+ const hr=el("tr");["Nome","E-mail","Acesso","Contatos","Já chamou","Enviou hoje",""].forEach((h,i)=>hr.append(el("th",{class:i>=3&&i<=5?"n":"",text:h})));t.append(el("thead",{},hr));
+ const tb=el("tbody");
+ PERFIS.forEach(p=>{const mine=RESUMO.filter(r=>r.responsavel===p.id);const tot=mine.reduce((a,r)=>a+Number(r.n),0);const ch=mine.filter(r=>r.status!=="novo").reduce((a,r)=>a+Number(r.n),0);
+  const hoje=(hj||[]).filter(h=>h.por===p.id).length;
+  const sel=el("select",{"aria-label":"Acesso de "+(p.nome||p.email)});Object.entries(PAPEL).forEach(([k,v])=>sel.append(el("option",{value:k,text:v})));sel.value=p.papel;
+  if(p.id===EU.id)sel.disabled=true;
+  sel.addEventListener("change",async()=>{const {error}=await sb.from("perfis").update({papel:sel.value}).eq("id",p.id);if(error){toast(erroTxt(error));sel.value=p.papel;return;}p.papel=sel.value;toast((p.nome||p.email)+": "+PAPEL[sel.value]);montarFiltros();darOpcoes();});
+  const rec=el("button",{class:"btn small",type:"button",text:"Recolher"});
+  rec.onclick=async()=>{if(!confirm("Pegar de volta os contatos de "+(p.nome||p.email)+" que ainda estão como Novo?"))return;
+   const {data,error}=await sb.from("leads").update({responsavel:null}).eq("responsavel",p.id).eq("status","novo").select("id");
+   if(error)return toast(erroTxt(error));toast((data||[]).length+" contatos recolhidos");equipe();};
+  tb.append(el("tr",{},el("td",{text:p.nome||"—"}),el("td",{text:p.email||""}),el("td",{},sel),el("td",{class:"n",text:tot}),el("td",{class:"n",text:ch}),el("td",{class:"n",text:hoje}),el("td",{},p.id===EU.id?null:rec)));});
+ t.append(tb);darOpcoes();}
+function darOpcoes(){const d=$("#dPara");const v=d.value;d.replaceChildren();
+ PERFIS.filter(p=>p.papel==="equipe").forEach(p=>d.append(el("option",{value:p.id,text:p.nome||p.email})));
+ if(!d.options.length)d.append(el("option",{value:"",text:"Ninguém liberado ainda"}));if(v)d.value=v;
+ const c=$("#dCat");if(!c.options.length){c.append(el("option",{value:"",text:"Qualquer categoria"}));CATS.forEach(x=>c.append(el("option",{value:x,text:x})));}}
+$("#darForm").addEventListener("submit",async ev=>{ev.preventDefault();const info=$("#dInfo");const para=$("#dPara").value;const n=Math.max(1,Math.min(500,parseInt($("#dQtd").value)||0));
+ if(!para)return info.textContent="Primeiro libere alguém como Equipe na tabela acima.";
+ let q=sb.from("leads").select("id").is("responsavel",null).eq("status","novo");
+ if($("#dCat").value)q=q.eq("categoria",$("#dCat").value);if($("#dNivel").value)q=q.eq("nivel",$("#dNivel").value);
+ const {data,error}=await q.order("nota",{ascending:false}).order("id").limit(n);if(error)return info.textContent=erroTxt(error);
+ if(!data.length)return info.textContent="Não sobrou ninguém livre com esses filtros.";
+ const {error:e2}=await sb.from("leads").update({responsavel:para}).in("id",data.map(x=>x.id));if(e2)return info.textContent=erroTxt(e2);
+ info.textContent=data.length+" contatos entregues.";equipe();});
+
+iniciar();
+</script>
+</body>
+</html>
