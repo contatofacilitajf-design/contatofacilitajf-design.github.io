@@ -6,6 +6,9 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Acesso Facilita JF</title>
 <link rel="icon" href="/icon.svg">
+<link rel="preconnect" href="https://xykztgmsdsztlljkruqx.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <style>
@@ -241,7 +244,7 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
       <details>
         <summary>Arte de apresentação e mensagens</summary>
         <p class="note" style="margin-top:10px">Mande a arte logo depois da 1ª mensagem. No celular, toque e segure a imagem para salvar.</p>
-        <img src="arte-apresentacao.jpg" alt="Arte da Facilita JF para profissionais: como funciona e preço de R$ 9,90 no 1º mês, depois R$ 29,90" style="width:280px;max-width:100%;border-radius:10px;border:1px solid var(--line);margin-top:8px">
+        <img loading="lazy" src="arte-apresentacao.jpg" alt="Arte da Facilita JF para profissionais: como funciona e preço de R$ 9,90 no 1º mês, depois R$ 29,90" style="width:280px;max-width:100%;border-radius:10px;border:1px solid var(--line);margin-top:8px">
         <div class="tpl" id="tpls"></div>
       </details>
     </section>
@@ -338,8 +341,10 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
     <p class="note">Em breve: mensalidades pagas na Cakto e gastos da empresa. Por enquanto, veja quem pagou no app da Cakto, em Assinaturas.</p>
   </section>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" defer></script>
 <script type="module">
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+/* biblioteca do banco: versão fixa num arquivo só (o navegador guarda e não baixa de novo) */
+const { createClient } = window.supabase;
 const sb = createClient("https://xykztgmsdsztlljkruqx.supabase.co", "sb_publishable_2LPpK6PqKvF9KZ4qhrBuoQ_un2wOKmm");
 
 const SITE="https://facilitajf.com.br/seja-prestador/";
