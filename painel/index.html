@@ -339,7 +339,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const sb = createClient("https://xykztgmsdsztlljkruqx.supabase.co", "sb_publishable_2LPpK6PqKvF9KZ4qhrBuoQ_un2wOKmm");
 
 const SITE="https://facilitajf.com.br/seja-prestador/";
-const PAYL="https://pay.cakto.com.br/345uuqr_1406567?coupon=bemvindo";
+const PAYL=""; /* link da Cakto da empresa: preencher quando o produto novo estiver ativo */
 /* Desde 10/12/2026 a Facilita JF atende qualquer prestador de serviço: 19 categorias. O serviço exato fica em "sub". */
 const CATS=["Casa, obras e reparos","Limpeza e serviços domésticos","Fretes, mudanças e entregas","Beleza e estética","Serviços profissionais e escritório","Aulas e cursos","Saúde, bem-estar e cuidados","Festas, eventos e buffet","Gráfica, design e publicidade","Automotivo","Consertos","Tecnologia","Fotografia e vídeo","Pets","Costura e lavanderia","Outros serviços pessoais","Manutenção de máquinas","Aluguel de equipamentos","Segurança"];
 const PRI=CATS;
@@ -391,7 +391,7 @@ function msg1(L){return [msg1a,msg1b,msg1c][hashId(L.id)%3](L);}
 function msg2(L){const oi=L.primeiro?"Olá, "+L.primeiro+"!":"Olá!";
  return oi+" Aqui é a "+meuNome()+", da Facilita JF\n\nQuero que os pedidos de "+prof(L)+" aqui de Juiz de Fora cheguem até você!\n\nPara isso, falta só um passo: preencher esta ficha rapidinha (leva uns 3 minutos):\n"+SITE+"\n\nAssim que a ficha chegar, a gente confere e te avisa por aqui se foi aprovada.\n\nVocê só paga depois de aprovado: o 1º mês sai por R$ 9,90 e depois fica R$ 29,90 por mês, sem fidelidade e sem comissão nos seus serviços.\n\nQualquer dúvida, é só me chamar.";}
 function msg3(L){const oi=L.primeiro?"Olá, "+L.primeiro+"!":"Olá!";
- return oi+" Aqui é a Jessica, da Facilita JF.\n\nSeu cadastro foi APROVADO! Seja bem-vindo(a) à Facilita JF.\n\nVocê entrou como PROFISSIONAL FUNDADOR: assim que o pagamento for confirmado, vamos inserir você no nosso site com o selo de Fundador.\n\nPara ativar, é só pagar por este link:\n"+PAYL+"\n• 1º mês: R$ 9,90\n• Depois: R$ 29,90 por mês, sem fidelidade\n\nDepois me mande por aqui:\n• uma foto sua para o perfil\n• fotos de serviços que você já fez\n• a lista dos serviços que você faz\n\nVocê também tem uma área só sua: entre em facilitajf.com.br/painel, toque em Criar conta e use este mesmo e-mail"+(L.email?" ("+L.email+")":"")+". Lá você vê seu cadastro, os pedidos e suas faturas.\n\nQualquer dúvida, é só chamar.\nFacilita JF – Precisou? Facilita.";}
+ return oi+" Aqui é a Jessica, da Facilita JF.\n\nSeu cadastro foi APROVADO! Seja bem-vindo(a) à Facilita JF.\n\nVocê entrou como PROFISSIONAL FUNDADOR: assim que o pagamento for confirmado, vamos inserir você no nosso site com o selo de Fundador.\n\n"+(PAYL?"Para ativar, é só pagar por este link:\n"+PAYL+"\n":"Para ativar, vou te mandar o link de pagamento logo em seguida.\n")+"• 1º mês: R$ 9,90\n• Depois: R$ 29,90 por mês, sem fidelidade\n\nDepois me mande por aqui:\n• uma foto sua para o perfil\n• fotos de serviços que você já fez\n• a lista dos serviços que você faz\n\nVocê também tem uma área só sua: entre em facilitajf.com.br/painel, toque em Criar conta e use este mesmo e-mail"+(L.email?" ("+L.email+")":"")+". Lá você vê seu cadastro, os pedidos e suas faturas.\n\nQualquer dúvida, é só chamar.\nFacilita JF – Precisou? Facilita.";}
 function msg4(L){const oi=L.primeiro?"Seja bem-vindo(a), "+L.primeiro+"!":"Seja bem-vindo(a)!";
  return oi+" Recebi seu pagamento e você já faz parte da Facilita JF.\n\nA partir de agora, quando chegar um pedido de "+prof(L)+" na sua região, eu te chamo aqui com os detalhes.\n\nPosso colocar você no site da Facilita, na lista de profissionais? Aparece só o seu primeiro nome com a inicial do sobrenome, o serviço e a região (nunca endereço nem telefone). Se quiser, me mande também uma foto sua para o perfil.\n\nObrigada pela confiança!\nFacilita JF – Precisou? Facilita.";}
 function msgL(L){const oi=L.primeiro?"Oi, "+L.primeiro+",":"Oi,";
@@ -803,7 +803,7 @@ async function areaPrestador(lid){PR_LID=lid;
  $("#prOla").textContent="Olá, "+(L.primeiro||L.nome.split(" ")[0])+"!";
  const st=$("#prStatus");st.replaceChildren();
  if(L.status==="aprovado"){st.append(el("h2",{text:"Cadastro aceito: falta o pagamento"}),el("p",{text:"Para ativar seu perfil e começar a receber pedidos: 1º mês R$ 9,90, depois R$ 29,90 por mês, sem fidelidade."}),
-   el("a",{class:"btn main",href:PAYL,target:"_blank",rel:"noopener",text:"Pagar e ativar meu perfil"}));}
+   (PAYL?el("a",{class:"btn main",href:PAYL,target:"_blank",rel:"noopener",text:"Pagar e ativar meu perfil"}):el("p",{text:"O link de pagamento chega pelo seu WhatsApp."})));}
  else if(L.status==="assinou"||L.status==="nosite"){st.append(el("h2",{text:"Seu perfil está ativo"}),el("p",{text:L.status==="nosite"?"Você já aparece no site da Facilita JF.":"Pagamento confirmado. Quando chegar um pedido perto de você, a gente te chama no WhatsApp."}));}
  else st.append(el("h2",{text:"Seu cadastro está em análise"}),el("p",{text:"Assim que for aprovado, avisamos você."}));
  const v=(a,b)=>(a!=null&&a!=="")?a:(b||"");
@@ -839,7 +839,7 @@ async function prFaturas(){const box=$("#prFaturas");const {data,error}=await sb
  const t=el("table");const hr=el("tr");["Mês","Valor","Vencimento","Situação"].forEach(h=>hr.append(el("th",{text:h})));t.append(el("thead",{},hr));const tb=el("tbody");
  data.forEach(F=>tb.append(el("tr",{},el("td",{text:F.referencia}),el("td",{text:brl(F.valor)}),el("td",{text:dBR(F.vencimento)}),el("td",{text:FTS[F.situacao]+(F.pago_em?" em "+dBR(F.pago_em):"")}))));
  t.append(tb);box.append(el("div",{class:"tablewrap"},t));
- if(data.some(F=>F.situacao==="aberta"||F.situacao==="atrasada"))box.append(el("a",{class:"btn main",href:PAYL,target:"_blank",rel:"noopener",text:"Pagar agora"}));}
+ if(PAYL&&data.some(F=>F.situacao==="aberta"||F.situacao==="atrasada"))box.append(el("a",{class:"btn main",href:PAYL,target:"_blank",rel:"noopener",text:"Pagar agora"}));}
 
 /* admin: faturas e serviços no cartão do prestador */
 function blocoAdminPrest(L){const d=el("details",{},el("summary",{text:"Faturas e serviços"}));const box=el("div",{style:"display:grid;gap:8px;margin-top:6px"});d.append(box);
