@@ -82,6 +82,7 @@ input,select,button,textarea{font:inherit;color:var(--fg)}
 .form label{display:grid;gap:4px;font-size:.82rem;font-weight:600;color:var(--muted);min-width:0}
 .form input,.form select{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0;font-weight:500}
 .tag{background:var(--accent-soft);color:var(--accent)}
+.ficha dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 10px;margin:6px 0 0;font-size:.82rem}.ficha dt{color:var(--muted);font-weight:600}.ficha dd{margin:0;overflow-wrap:anywhere}
 .why{font-size:.8rem;color:var(--muted);background:var(--surface-2);border-radius:8px;padding:6px 8px}
 .phone{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .phone code{font-family:var(--font);font-weight:600;font-variant-numeric:tabular-nums;user-select:all}
@@ -210,7 +211,7 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
       <h1>Painel Facilita JF</h1>
       <div class="sub" id="subTitulo">Prospecção de profissionais</div>
     </div>
-    <div class="who"><span id="quem"></span><button class="btn small" type="button" data-sair>Sair</button></div>
+    <div class="who"><span id="quem"></span><button class="btn small" type="button" id="impFichaBtn" data-admin title="Importar a planilha completa de empresas">Importar fichas</button><input type="file" id="impFichaArq" accept=".gz,.json" hidden><button class="btn small" type="button" data-sair>Sair</button></div>
   </header>
 
   <nav class="tabs" id="abas" aria-label="Seções">
@@ -637,8 +638,46 @@ function card(L){const s=L.status;
   rs.value=L.responsavel||"";rs.addEventListener("change",()=>salvar(L,{responsavel:rs.value||null}).then(()=>info.textContent="Responsável salvo").catch(e=>info.textContent=erroTxt(e)));
   row.append(em,rs);}
  row.append(info);c.append(row);
+ c.append(blocoFicha(L));
  if(L.atualizado)c.append(el("div",{class:"saved",text:"Última mudança: "+new Date(L.atualizado).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}));
  return c;}
+
+/* ---------- FICHA COMPLETA (dados do CNPJ) ---------- */
+const FICHA_CAMPOS=[["razao","Razão social"],["fantasia","Nome fantasia"],["cnpj","CNPJ"],["situacao","Situação"],["inicio","Início da atividade"],["natureza","Natureza jurídica"],["porte","Porte"],["capital","Capital social"],["tipo","Tipo"],["cnae","Atividade principal"],["cnaes_sec","Atividades secundárias"],["tel1","Telefone principal"],["celular","É celular?"],["tel2","Telefone secundário"],["email","E-mail"],["endereco","Endereço"],["bairro","Bairro"],["cidade","Cidade"],["socios","Sócios"]];
+function blocoFicha(L){
+ const d=el("details",{class:"ficha"},el("summary",{text:"Ficha completa (CNPJ)"}));
+ const mostra=f=>{const dl=el("dl");let n=0;
+  FICHA_CAMPOS.forEach(([k,r])=>{let v=f&&f[k];if(v==null||v==="")return;
+   if(k==="capital"&&!isNaN(v))v=Number(v).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+   const dd=el("dd");
+   if(Array.isArray(v))v.forEach((x,i)=>{if(i)dd.append(el("br"));dd.append(x);});else dd.textContent=String(v);
+   if(k==="email"&&f.email_compartilhado)dd.append(el("div",{class:"saved",text:"mesmo e-mail em "+f.email_compartilhado+" empresas (pode ser de contador)"}));
+   dl.append(el("dt",{text:r}),dd);n++;});
+  d.querySelectorAll("dl,.saved.vazio").forEach(x=>x.remove());
+  d.append(n?dl:el("div",{class:"saved vazio",text:"Sem ficha importada para este contato."}));};
+ d.addEventListener("toggle",async()=>{if(!d.open||d.dataset.ok)return;d.dataset.ok="1";
+  if(L.ficha&&Object.keys(L.ficha).length)return mostra(L.ficha);
+  const {data,error}=await sb.from("leads").select("ficha").eq("id",L.id).maybeSingle();
+  if(error){d.append(el("div",{class:"saved",text:erroTxt(error)}));d.dataset.ok="";return;}
+  mostra(data&&data.ficha);});
+ return d;}
+
+/* admin: importa o arquivo fichas.json.gz (lista [id, ficha, e-mail]) direto do computador para o banco */
+$("#impFichaBtn").onclick=()=>$("#impFichaArq").click();
+$("#impFichaArq").onchange=async ev=>{const f=ev.target.files[0];ev.target.value="";if(!f)return;
+ const b=$("#banner");b.hidden=false;b.textContent="Lendo o arquivo…";
+ try{
+  let st=f.stream();if(/\.gz$/i.test(f.name))st=st.pipeThrough(new DecompressionStream("gzip"));
+  const arr=JSON.parse(await new Response(st).text());
+  if(!Array.isArray(arr)||!arr.length||!Array.isArray(arr[0]))throw new Error("Arquivo em formato inesperado.");
+  let n=0;const L=400;
+  for(let i=0;i<arr.length;i+=L){
+   b.textContent="Importando fichas: "+Math.min(i+L,arr.length).toLocaleString("pt-BR")+" de "+arr.length.toLocaleString("pt-BR")+"… (não feche esta página)";
+   let tent=0;for(;;){const {data,error}=await sb.rpc("importar_fichas",{lote:arr.slice(i,i+L)});
+    if(!error){n+=data||0;break;}if(++tent>=3)throw error;await new Promise(r=>setTimeout(r,1500*tent));}}
+  b.textContent="Pronto: "+n.toLocaleString("pt-BR")+" fichas completas atualizadas.";setTimeout(()=>{b.hidden=true;},8000);carregar();
+ }catch(e){b.textContent="Não deu para importar: "+erroTxt(e);}
+};
 
 /* ---------- ENVIO RÁPIDO ---------- */
 $("#filaBtn").onclick=()=>{$("#fila").hidden=false;filaMostrar();$("#fila").scrollIntoView({behavior:"smooth"});};
@@ -805,6 +844,7 @@ async function prestadores(){
   const df=el("details",{},el("summary",{text:"Fotos ("+nf+")"+(P&&P.foto_url?"":" — sem foto de perfil")}));
   df.addEventListener("toggle",()=>{if(df.open&&!df.dataset.ok){df.dataset.ok="1";df.append(el("p",{class:"note",text:"Recebeu fotos pelo WhatsApp? Envie aqui por ele."}),editorFotos(L.id,P,atu));}});
   c.append(df);
+  c.append(blocoFicha(L));
   c.append(blocoAdminPrest(L));
   box.append(c);});}
 
