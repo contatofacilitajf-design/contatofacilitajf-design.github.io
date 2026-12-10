@@ -391,7 +391,7 @@ function msg1(L){return [msg1a,msg1b,msg1c][hashId(L.id)%3](L);}
 function msg2(L){const oi=L.primeiro?"Olá, "+L.primeiro+"!":"Olá!";
  return oi+" Aqui é a "+meuNome()+", da Facilita JF\n\nQuero que os pedidos de "+prof(L)+" aqui de Juiz de Fora cheguem até você!\n\nPara isso, falta só um passo: preencher esta ficha rapidinha (leva uns 3 minutos):\n"+SITE+"\n\nAssim que a ficha chegar, a gente confere e te avisa por aqui se foi aprovada.\n\nVocê só paga depois de aprovado: o 1º mês sai por R$ 9,90 e depois fica R$ 29,90 por mês, sem fidelidade e sem comissão nos seus serviços.\n\nQualquer dúvida, é só me chamar.";}
 function msg3(L){const oi=L.primeiro?"Olá, "+L.primeiro+"!":"Olá!";
- return oi+" Aqui é a Jessica, da Facilita JF.\n\nSeu cadastro já foi ACEITO em nosso site!\n\nPara darmos sequência, é só realizar o pagamento por este link:\n"+PAYL+"\n\n• 1º mês: R$ 9,90\n• Depois: R$ 29,90 por mês, sem fidelidade\n\nDepois de pagar, me mande por aqui:\n• uma foto sua para o perfil\n• fotos de serviços que você já fez\n• a lista dos serviços que você faz\n\nQualquer dúvida, é só chamar.\nFacilita JF – Precisou? Facilita.";}
+ return oi+" Aqui é a Jessica, da Facilita JF.\n\nSeu cadastro foi APROVADO! Seja bem-vindo(a) à Facilita JF.\n\nVocê entrou como PROFISSIONAL FUNDADOR: assim que o pagamento for confirmado, vamos inserir você no nosso site com o selo de Fundador.\n\nPara ativar, é só pagar por este link:\n"+PAYL+"\n• 1º mês: R$ 9,90\n• Depois: R$ 29,90 por mês, sem fidelidade\n\nDepois me mande por aqui:\n• uma foto sua para o perfil\n• fotos de serviços que você já fez\n• a lista dos serviços que você faz\n\nVocê também tem uma área só sua: entre em facilitajf.com.br/painel, toque em Criar conta e use este mesmo e-mail"+(L.email?" ("+L.email+")":"")+". Lá você vê seu cadastro, os pedidos e suas faturas.\n\nQualquer dúvida, é só chamar.\nFacilita JF – Precisou? Facilita.";}
 function msg4(L){const oi=L.primeiro?"Seja bem-vindo(a), "+L.primeiro+"!":"Seja bem-vindo(a)!";
  return oi+" Recebi seu pagamento e você já faz parte da Facilita JF.\n\nA partir de agora, quando chegar um pedido de "+prof(L)+" na sua região, eu te chamo aqui com os detalhes.\n\nPosso colocar você no site da Facilita, na lista de profissionais? Aparece só o seu primeiro nome com a inicial do sobrenome, o serviço e a região (nunca endereço nem telefone). Se quiser, me mande também uma foto sua para o perfil.\n\nObrigada pela confiança!\nFacilita JF – Precisou? Facilita.";}
 function msgL(L){const oi=L.primeiro?"Oi, "+L.primeiro+",":"Oi,";
@@ -604,6 +604,8 @@ function card(L){const s=L.status;
  MSGS.forEach(m=>{if(!podeMsg(m,s))return;
   const a=el("a",{class:"btn wa",href:wa(L.tel,m[1](L)),target:"_blank",rel:"noopener",text:"WhatsApp: "+m[0]});
   a.addEventListener("click",()=>avancar(L,m[2],()=>{c.className="card s-"+L.status;sel.value=L.status;}));act.append(a);});
+ if(isAdmin()&&["ficha","aprovado"].includes(s)&&L.email){const ml=el("a",{class:"btn",href:"mailto:"+encodeURIComponent(L.email)+"?subject="+encodeURIComponent("Cadastro aprovado na Facilita JF")+"&body="+encodeURIComponent(msg3(L)),text:"E-mail: aprovação"});
+  ml.addEventListener("click",()=>avancar(L,"aprovado",()=>{c.className="card s-"+L.status;sel.value=L.status;}));act.append(ml);}
  const cp=el("button",{class:"btn small",type:"button",text:"Copiar número"});cp.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(L.tel).then(()=>toast("Número copiado"));};act.append(cp);
  c.append(act);
  const row=el("div",{class:"row2"});
