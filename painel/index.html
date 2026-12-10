@@ -196,7 +196,7 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
 
     <section class="panel" data-admin>
       <h2>Por categoria</h2>
-      <p class="note">Meta para abrir aos clientes: 3 profissionais assinantes por categoria (24 nas 8 principais). Toque numa linha para filtrar a lista.</p>
+      <p class="note">A Facilita JF atende qualquer tipo de serviço. Toque numa linha para filtrar a lista.</p>
       <div class="tablewrap"><table id="catTable"></table></div>
     </section>
 
@@ -211,7 +211,7 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
 
     <section>
       <div class="filters" role="search">
-        <input type="search" id="q" placeholder="Buscar nome, bairro ou telefone" aria-label="Buscar">
+        <input type="search" id="q" placeholder="Buscar nome, serviço, bairro ou telefone" aria-label="Buscar">
         <select id="fCat" aria-label="Categoria"></select>
         <select id="fNivel" aria-label="Nível">
           <option value="">Todos os níveis</option><option value="A">Nível A</option><option value="B">Nível B</option><option value="C">Nível C</option><option value="M">Adicionados à mão</option>
@@ -307,8 +307,10 @@ const sb = createClient("https://xykztgmsdsztlljkruqx.supabase.co", "sb_publisha
 
 const SITE="https://facilitajf.com.br/seja-prestador/";
 const PAYL="https://pay.cakto.com.br/345uuqr_1406567?coupon=bemvindo";
-const PRI=["Eletricista","Encanador","Diarista","Jardineiro","Pintor","Pedreiro","Montador de móveis","Técnico de ar-condicionado"];
-const CATS=PRI.concat(["Outros serviços da casa"]);
+/* Desde 10/12/2026 a Facilita JF atende qualquer prestador de serviço: 19 categorias. O serviço exato fica em "sub". */
+const CATS=["Casa, obras e reparos","Limpeza e serviços domésticos","Fretes, mudanças e entregas","Beleza e estética","Serviços profissionais e escritório","Aulas e cursos","Saúde, bem-estar e cuidados","Festas, eventos e buffet","Gráfica, design e publicidade","Automotivo","Consertos","Tecnologia","Fotografia e vídeo","Pets","Costura e lavanderia","Outros serviços pessoais","Manutenção de máquinas","Aluguel de equipamentos","Segurança"];
+const PRI=CATS;
+const META_PAGANTES=200;
 const ST=[["novo","Novo (não contatado)"],["enviada","1ª mensagem enviada"],["respondeu","Respondeu"],["interessado","Interessado"],
  ["cadastro","Ficha de cadastro enviada"],["ficha","Ficha preenchida (aprovar)"],["aprovado","Aprovado, esperando pagar"],["assinou","Pagou"],["nosite","Já está no site"],
  ["sem-interesse","Sem interesse"],["recusado","Cadastro recusado"],["numero-errado","Número errado / sem WhatsApp"],["nao-contatar","Não contatar"]];
@@ -323,7 +325,7 @@ const STEPS=[
  ["4","Esperando pagar",["aprovado"],"Confira na Cakto, em Assinaturas. Quando pagar, mude para \"Pagou\"."],
  ["5","Pagou: pôr no site",["assinou"],"Mande as boas-vindas e pergunte se pode aparecer no site."],
  ["6","No site",["nosite"],"Já aparecem em facilitajf.com.br."]];
-const PROF={"Eletricista":"serviços elétricos","Encanador":"serviços hidráulicos","Diarista":"faxina e serviços domésticos","Jardineiro":"jardinagem","Pintor":"pintura","Pedreiro":"obras e reformas","Montador de móveis":"montagem de móveis","Técnico de ar-condicionado":"ar-condicionado","Outros serviços da casa":"serviços para casa"};
+const PROF={"Casa, obras e reparos":"obras e reparos","Limpeza e serviços domésticos":"limpeza e serviços domésticos","Fretes, mudanças e entregas":"fretes e entregas","Beleza e estética":"beleza e estética","Serviços profissionais e escritório":"serviços de escritório","Aulas e cursos":"aulas e cursos","Saúde, bem-estar e cuidados":"saúde e bem-estar","Festas, eventos e buffet":"festas e eventos","Gráfica, design e publicidade":"gráfica e design","Automotivo":"serviços automotivos","Consertos":"consertos","Tecnologia":"tecnologia","Fotografia e vídeo":"fotografia e vídeo","Pets":"serviços para pets","Costura e lavanderia":"costura e lavanderia","Outros serviços pessoais":"serviços pessoais","Manutenção de máquinas":"manutenção de máquinas","Aluguel de equipamentos":"aluguel de equipamentos","Segurança":"segurança eletrônica"};
 const PER=30;
 
 let EU=null, PERFIS=[], page=0, RESUMO=[];
@@ -339,15 +341,15 @@ const wa=(t,m)=>{const u="https://wa.me/55"+t+"?text="+encodeURIComponent(m);
  if(APP==="biz"&&IS_AND)return "intent://wa.me/55"+t+"?text="+encodeURIComponent(m)+"#Intent;scheme=https;package=com.whatsapp.w4b;S.browser_fallback_url="+encodeURIComponent(u)+";end";
  return u;};
 function origemTxt(L){if(!L.manual)return "achei seu contato no cadastro público de empresas";if(L.origem==="Indicação")return "recebi seu contato por indicação";if(L.origem==="Outro"||!L.origem)return "recebi seu contato";return "vi seu contato no "+L.origem;}
-const prof=L=>PROF[L.categoria]||"serviços para casa";
+const prof=L=>(L.sub||"").trim()||PROF[L.categoria]||"prestação de serviços";
 
 function msg1a(L){const oi=L.primeiro?"Oi, "+L.primeiro+", tudo bem?":"Oi, tudo bem?";
- return oi+" Aqui é a "+meuNome()+", da Facilita JF\n\nA Facilita é uma central daqui de Juiz de Fora que leva clientes até profissionais de confiança. O morador pede o serviço, a gente encontra um profissional da região e passa o pedido para ele. Você recebe o cliente sem precisar correr atrás.\n\nVi que você trabalha com "+prof(L)+" ("+origemTxt(L)+") e queria te convidar para receber pedidos perto de você.\n\nVou te mandar uma imagem com o resumo de como funciona. Posso te explicar melhor?\n\nSe não tiver interesse, é só me avisar que eu não mando mais mensagens.";}
+ return oi+" Aqui é a "+meuNome()+", da Facilita JF\n\nA Facilita é uma central daqui de Juiz de Fora que leva clientes até profissionais de confiança. O cliente (pessoa ou empresa) pede o serviço, a gente encontra um profissional da cidade e passa o pedido para ele. Você recebe o cliente sem precisar correr atrás.\n\nVi que você trabalha com "+prof(L)+" ("+origemTxt(L)+") e queria te convidar para receber pedidos perto de você.\n\nVou te mandar uma imagem com o resumo de como funciona. Posso te explicar melhor?\n\nSe não tiver interesse, é só me avisar que eu não mando mais mensagens.";}
 function hashId(x){let h=0;for(const c of String(x||""))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h);}
 function msg1b(L){const oi=L.primeiro?"Oi, "+L.primeiro+"! Tudo certo?":"Oi! Tudo certo?";
  return oi+" Sou a "+meuNome()+", da Facilita JF, uma central aqui de Juiz de Fora que passa pedidos de clientes para profissionais da cidade.\n\nVi que você trabalha com "+prof(L)+" ("+origemTxt(L)+"). Você está pegando serviço novo? Se estiver, te explico rapidinho como receber pedidos perto de você.\n\nSe não quiser, me avise que eu não mando mais nada.";}
 function msg1c(L){const oi=L.primeiro?"Bom dia, "+L.primeiro+"!":"Bom dia!";const h=new Date().getHours();const sd=h>=18?"Boa noite":h>=12?"Boa tarde":"Bom dia";
- return oi.replace("Bom dia",sd)+" Aqui é a "+meuNome()+", da Facilita JF.\n\nA gente recebe pedidos de moradores de Juiz de Fora e repassa para profissionais de confiança da região, sem comissão no seu serviço.\n\nEstou procurando quem trabalha com "+prof(L)+" ("+origemTxt(L)+"). Posso te contar como funciona?\n\nSe não tiver interesse, é só dizer que eu paro por aqui.";}
+ return oi.replace("Bom dia",sd)+" Aqui é a "+meuNome()+", da Facilita JF.\n\nA gente recebe pedidos de pessoas e empresas de Juiz de Fora e repassa para profissionais de confiança da região, sem comissão no seu serviço.\n\nEstou procurando quem trabalha com "+prof(L)+" ("+origemTxt(L)+"). Posso te contar como funciona?\n\nSe não tiver interesse, é só dizer que eu paro por aqui.";}
 // 1ª mensagem varia entre 3 textos (sempre o mesmo para a mesma pessoa): mensagens idênticas em série chamam a atenção do WhatsApp
 function msg1(L){return [msg1a,msg1b,msg1c][hashId(L.id)%3](L);}
 function msg2(L){const oi=L.primeiro?"Olá, "+L.primeiro+"!":"Olá!";
@@ -410,7 +412,7 @@ async function iniciar(){
  document.querySelectorAll("[data-admin]").forEach(x=>x.hidden=!isAdmin());
  if(isAdmin()){const {data}=await sb.from("perfis").select("*").order("criado");PERFIS=data||[];}
  montarFiltros();tpls();
- if(isAdmin()){await conferirImportacao();sb.from("envios").select("id",{count:"exact",head:true}).eq("situacao","nova").then(({count})=>{if(count)document.querySelector('[data-aba="cadastros"]').textContent="Cadastros ("+count+")";});}
+ if(isAdmin()){await conferirImportacao();await importarServicos();sb.from("envios").select("id",{count:"exact",head:true}).eq("situacao","nova").then(({count})=>{if(count)document.querySelector('[data-aba="cadastros"]').textContent="Cadastros ("+count+")";});}
  await atualizar();
 }
 
@@ -438,6 +440,28 @@ async function conferirImportacao(){
  }catch(e){b.textContent="Não consegui trazer os contatos ("+((e&&e.message)||"erro")+"). Recarregue a página para tentar de novo.";}
 }
 
+/* ---------- IMPORTAÇÃO 2: todos os serviços (uma vez só) ---------- */
+async function importarServicos(){
+ const {data:cfg,error:e0}=await sb.from("config").select("chave,valor").in("chave",["chave_importacao2","importacao2_ok"]);
+ if(e0||!cfg)return;const C=Object.fromEntries(cfg.map(x=>[x.chave,x.valor]));
+ if(!C.chave_importacao2||C.importacao2_ok)return;
+ const b=$("#banner");b.hidden=false;b.textContent="Trazendo os prestadores das novas categorias (só desta vez)…";
+ try{
+  const buf=new Uint8Array(await (await fetch("dados2.bin",{cache:"no-store"})).arrayBuffer());
+  const kb=new Uint8Array(C.chave_importacao2.match(/../g).map(h=>parseInt(h,16)));
+  const key=await crypto.subtle.importKey("raw",kb,"AES-GCM",false,["decrypt"]);
+  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(0,12)},key,buf.slice(12));
+  const arr=JSON.parse(await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
+  const ids=new Set(),tels=new Set();
+  for(let i=0;;i+=1000){const {data,error}=await sb.from("leads").select("id,tel").order("id").range(i,i+999);if(error)throw error;data.forEach(x=>{ids.add(x.id);tels.add(x.tel);});if(data.length<1000)break;}
+  const rows=arr.filter(x=>!ids.has(x[0])&&!tels.has(x[6])).map(x=>({id:x[0],nome:x[1],primeiro:x[2]||"",categoria:x[3],sub:x[4]||"",principal:!!x[5],tel:x[6],bairro:x[7]||"",anos:x[8],nota:x[9]||0,nivel:x[10]||"C",porque:x[11]||"",tipo:x[12]||"",inicio:x[13]||"",status:"novo",anotacao:"",email:""}));
+  for(let i=0;i<rows.length;i+=500){b.textContent="Trazendo prestadores das novas categorias: "+Math.min(i+500,rows.length).toLocaleString("pt-BR")+" de "+rows.length.toLocaleString("pt-BR")+"…";
+   const {error}=await sb.from("leads").upsert(rows.slice(i,i+500),{onConflict:"id",ignoreDuplicates:true});if(error)throw error;}
+  const {error:e2}=await sb.from("config").insert({chave:"importacao2_ok",valor:new Date().toISOString()});if(e2)throw e2;
+  b.textContent="Pronto: "+rows.length.toLocaleString("pt-BR")+" prestadores novos no painel.";setTimeout(()=>{b.hidden=true;},8000);
+ }catch(e){b.textContent="Não consegui trazer os prestadores novos ("+((e&&e.message)||"erro")+"). Recarregue a página para tentar de novo.";}
+}
+
 /* ---------- FILTROS ---------- */
 function montarFiltros(){
  const fc=$("#fCat");fc.replaceChildren(el("option",{value:"",text:"Todas as categorias"}));CATS.forEach(c=>fc.append(el("option",{value:c,text:c})));
@@ -462,7 +486,7 @@ function aplicarFiltros(q,soNovos){
  else if(s.startsWith("step:")){const st=STEPS.find(x=>"step:"+x[0]===s);q=q.in("status",st[2]);}
  else if(s)q=q.eq("status",s);
  if(isAdmin()&&r==="ninguem")q=q.is("responsavel",null);else if(isAdmin()&&r)q=q.eq("responsavel",r);
- if(busca){const d=busca.replace(/\D/g,"");q=q.or("nome.ilike.%"+busca+"%,bairro.ilike.%"+busca+"%"+(d.length>=4?",tel.ilike.%"+d+"%":""));}
+ if(busca){const d=busca.replace(/\D/g,"");q=q.or("nome.ilike.%"+busca+"%,bairro.ilike.%"+busca+"%,sub.ilike.%"+busca+"%"+(d.length>=4?",tel.ilike.%"+d+"%":""));}
  return q;
 }
 
@@ -480,8 +504,8 @@ async function resumo(){
   ["Pagaram",((c.assinou||0)+(c.nosite||0)).toLocaleString("pt-BR"),"marcados como pagos"]];
  const box=$("#kpis");box.replaceChildren();
  items.forEach(([l,v,h])=>box.append(el("div",{class:"kpi"},el("div",{class:"l",text:l}),el("div",{class:"v",text:v}),el("div",{class:"h",text:h}))));
- if(isAdmin()){let meta=0;PRI.forEach(cat=>{const n=RESUMO.filter(r=>r.categoria===cat&&PAGOU.includes(r.status)).reduce((a,r)=>a+Number(r.n),0);meta+=Math.min(3,n);});
-  box.append(el("div",{class:"kpi goal"},el("div",{class:"l",text:"Meta para abrir"}),el("div",{class:"v",text:meta+" / 24"}),el("div",{class:"h",text:"assinantes nas 8 categorias (3 cada)"})));
+ if(isAdmin()){const pg=RESUMO.filter(r=>PAGOU.includes(r.status)).reduce((a,r)=>a+Number(r.n),0);
+  box.append(el("div",{class:"kpi goal"},el("div",{class:"l",text:"Meta de 3 meses"}),el("div",{class:"v",text:pg+" / "+META_PAGANTES}),el("div",{class:"h",text:"prestadores pagando"})));
   catTable();}
  desenharPassos(c);
 }
@@ -493,14 +517,13 @@ function desenharPassos(c){if(c)ULT_C=c;else c=ULT_C;const box=$("#stepsBox");bo
  const st0=STEPS.find(x=>"step:"+x[0]===cur);
  $("#stepHint").textContent=st0?"Passo "+st0[0]+": "+st0[3]:"Ainda sem resposta da 1ª mensagem: "+(c.enviada||0)+". Mande a 2ª mensagem primeiro para quem respondeu.";}
 function catTable(){const t=$("#catTable");t.replaceChildren();
- const hr=el("tr");["Categoria","Na lista","Contatados","Interessados","Assinantes","Meta (3)"].forEach((h,i)=>hr.append(el("th",{class:i&&i<5?"n":"",text:h})));t.append(el("thead",{},hr));
+ const hr=el("tr");["Categoria","Na lista","Contatados","Interessados","Assinantes"].forEach((h,i)=>hr.append(el("th",{class:i?"n":"",text:h})));t.append(el("thead",{},hr));
  const tb=el("tbody");
  CATS.forEach(cat=>{const rs=RESUMO.filter(r=>r.categoria===cat);const sum=f=>rs.filter(f).reduce((a,r)=>a+Number(r.n),0);
   const tot=sum(()=>true),ct=sum(r=>r.status!=="novo"),it=sum(r=>["interessado","cadastro","ficha","aprovado"].includes(r.status)),as=sum(r=>PAGOU.includes(r.status));
   const tr=el("tr",{class:"cat",tabindex:"0"});tr.addEventListener("click",()=>{$("#fCat").value=cat;page=0;carregar();document.querySelector(".filters").scrollIntoView({behavior:"smooth"});});
   tr.addEventListener("keydown",e=>{if(e.key==="Enter")tr.click();});
-  const bar=el("div",{class:"bar"},el("i",{style:"width:"+(PRI.includes(cat)?Math.min(100,as/3*100):0)+"%"}));
-  tr.append(el("td",{text:cat}),el("td",{class:"n",text:tot.toLocaleString("pt-BR")}),el("td",{class:"n",text:ct}),el("td",{class:"n",text:it}),el("td",{class:"n",text:as}),el("td",{},PRI.includes(cat)?bar:el("span",{class:"muted",text:"extra"})));
+  tr.append(el("td",{text:cat}),el("td",{class:"n",text:tot.toLocaleString("pt-BR")}),el("td",{class:"n",text:ct}),el("td",{class:"n",text:it}),el("td",{class:"n",text:as}));
   tb.append(tr);});
  t.append(tb);}
 
@@ -533,7 +556,7 @@ function avancar(L,next,depois){
 function card(L){const s=L.status;
  const c=el("article",{class:"card s-"+s});
  const lv=L.manual?el("span",{class:"pill lvM",text:"à mão"}):el("span",{class:"pill lv"+L.nivel,text:"Nível "+L.nivel});
- c.append(el("div",{class:"top"},el("div",{},el("div",{class:"name",text:L.nome}),el("div",{class:"meta",text:[L.categoria,L.bairro].filter(Boolean).join(" · ")})),lv));
+ c.append(el("div",{class:"top"},el("div",{},el("div",{class:"name",text:L.nome}),el("div",{class:"meta",text:[L.sub||L.categoria,L.bairro].filter(Boolean).join(" · ")})),lv));
  const ph=el("div",{class:"phone"},el("code",{text:fmtTel(L.tel)}));
  if(isAdmin()&&L.responsavel){const p=PERFIS.find(x=>x.id===L.responsavel);if(p&&p.id!==EU.id)ph.append(el("span",{class:"pill tag",text:"com "+((p.nome||p.email).split(" ")[0])}));}
  c.append(ph);
@@ -616,7 +639,7 @@ $("#addForm").addEventListener("submit",async ev=>{ev.preventDefault();const inf
  info.textContent="Salvo!";$("#addForm").reset();$("#q").value=tel;page=0;atualizar();});
 
 /* ---------- MENSAGENS ---------- */
-function tpls(){const ex={primeiro:"Maria",categoria:"Diarista"};const box=$("#tpls");box.replaceChildren();
+function tpls(){const ex={primeiro:"Maria",categoria:"Limpeza e serviços domésticos",sub:"faxina e serviços domésticos"};const box=$("#tpls");box.replaceChildren();
  MSGS.filter(m=>isAdmin()||!m[4]).forEach(([n,f])=>box.append(el("div",{},el("strong",{text:n}),el("pre",{text:f(ex)}))));}
 
 /* ---------- ABAS ---------- */
@@ -660,8 +683,8 @@ $("#darForm").addEventListener("submit",async ev=>{ev.preventDefault();const inf
  info.textContent=data.length+" contatos entregues.";equipe();});
 
 /* ---------- CADASTROS (fichas do site) ---------- */
-const CATMAP=[["Eletricista",/el[eé]tric/i],["Encanador",/encan|hidr[aá]ul/i],["Diarista",/diar|faxin|limpez|dom[eé]stic/i],["Jardineiro",/jardin/i],["Pintor",/pint/i],["Montador de móveis",/mont/i],["Técnico de ar-condicionado",/ar.condic|refriger/i],["Pedreiro",/pedreir|obra|reforma|alvenar|azulej|gesso/i]];
-const catDe=t=>{for(const [c,r] of CATMAP)if(r.test(t||""))return c;return "Outros serviços da casa";};
+const CATMAP=[["Limpeza e serviços domésticos",/diar|faxin|limpez|dom[eé]stic|sof[aá]|dedetiz/i],["Casa, obras e reparos",/el[eé]tric|encan|hidr[aá]ul|jardin|pint|mont|ar.condic|refriger|pedreir|obra|reforma|alvenar|azulej|gesso|serralh|marcen|vidra|chave/i],["Fretes, mudanças e entregas",/frete|carret|mudan|entreg|motoboy/i],["Beleza e estética",/cabel|manicure|unha|est[eé]tic|maqui|sobrancel|barb/i],["Pets",/pet|tosa|cachorr|gato|veterin/i],["Automotivo",/mec[aâ]nic|carro|moto|lava.?jato|funil/i],["Gráfica, design e publicidade",/gr[aá]fic|design|impress|banner|marketing|publicid/i],["Festas, eventos e buffet",/festa|evento|buffet|bolo|doce|marmit|salgad|decora/i],["Fotografia e vídeo",/foto|filmag|v[ií]deo/i],["Aulas e cursos",/aula|professor|refor[cç]o|curso|idioma|m[uú]sica/i],["Saúde, bem-estar e cuidados",/cuidador|enferm|fisio|psic|nutri|massag|personal|terap/i],["Consertos",/consert|celular|computador|notebook|eletrodom|bicicl|sapat/i],["Tecnologia",/site|sistema|inform[aá]tic|suporte|rede/i],["Costura e lavanderia",/costur|ajuste|lavander|roupa/i],["Serviços profissionais e escritório",/advog|contab|despach|document|escrit/i],["Segurança",/c[aâ]mera|alarme|seguran/i],["Aluguel de equipamentos",/alug/i]];
+const catDe=t=>{for(const [c,r] of CATMAP)if(r.test(t||""))return c;return "Outros serviços pessoais";};
 const soDig=t=>{let d=String(t||"").replace(/\D/g,"");if(d.startsWith("55")&&d.length>11)d=d.slice(2);return d;};
 ["#cTipo","#cSit"].forEach(x=>$(x).addEventListener("change",cadastros));
 async function cadastros(){const box=$("#cList");box.replaceChildren(el("div",{class:"empty",text:"Carregando…"}));
@@ -690,7 +713,7 @@ function cartaoEnvio(E){const d=E.dados||{};const c=el("article",{class:"card s-
    let lid;
    if(ach&&ach.length){lid=ach[0].id;const {error}=await sb.from("leads").update({status:"ficha",anotacao:nota,email:em}).eq("id",lid);if(error){info.textContent=erroTxt(error);b.disabled=false;return;}}
    else{lid="m-"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);const nome=String(d["Nome"]||"Profissional");
-    const {error}=await sb.from("leads").insert({id:lid,nome,primeiro:nome.split(/\s+/)[0],categoria:catDe(d["Serviços"]),tel,bairro:d["Bairro de saída (uso interno)"]||"",manual:true,origem:"Site",nivel:"C",nota:0,status:"ficha",anotacao:nota,email:em,responsavel:EU.id});
+    const {error}=await sb.from("leads").insert({id:lid,nome,primeiro:nome.split(/\s+/)[0],categoria:catDe(d["Serviços"]),sub:String(d["Serviços"]||"").slice(0,60),tel,bairro:d["Bairro de saída (uso interno)"]||"",manual:true,origem:"Site",nivel:"C",nota:0,status:"ficha",anotacao:nota,email:em,responsavel:EU.id});
     if(error){info.textContent=erroTxt(error);b.disabled=false;return;}}
    await marca("aprovada",{lead_id:lid});toast((d["Nome"]||"Profissional")+" está no passo 3 da Prospecção");};act.append(b);}
  if(E.situacao==="nova"){const v=el("button",{class:"btn small",type:"button",text:"Marcar como vista"});v.onclick=()=>marca("vista");act.append(v);}
