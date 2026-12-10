@@ -614,7 +614,7 @@ function card(L){const s=L.status;
  MSGS.forEach(m=>{if(!podeMsg(m,s))return;
   const a=el("a",{class:"btn wa",href:wa(L.tel,m[1](L)),target:"_blank",rel:"noopener",text:"WhatsApp: "+m[0]});
   a.addEventListener("click",()=>avancar(L,m[2],()=>{c.className="card s-"+L.status;sel.value=L.status;}));act.append(a);});
- if(isAdmin()&&["ficha","aprovado"].includes(s)&&L.email){const ml=el("a",{class:"btn",href:"mailto:"+encodeURIComponent(L.email)+"?subject="+encodeURIComponent("Cadastro aprovado na Facilita JF")+"&body="+encodeURIComponent(msg3(L)),text:"E-mail: aprovação"});
+ if(isAdmin()&&s==="ficha"){/* aprovar: o e-mail de aprovação sai sozinho pelo sistema */const ml=el("button",{class:"btn",type:"button",text:L.email?"Aprovar (e-mail sai sozinho)":"Aprovar"});
   ml.addEventListener("click",()=>avancar(L,"aprovado",()=>{c.className="card s-"+L.status;sel.value=L.status;}));act.append(ml);}
  const cp=el("button",{class:"btn small",type:"button",text:"Copiar número"});cp.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(L.tel).then(()=>toast("Número copiado"));};act.append(cp);
  c.append(act);
