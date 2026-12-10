@@ -182,7 +182,11 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
       <label>Sobre o seu trabalho<textarea class="anot" id="prSobre" maxlength="600"></textarea></label>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn main" type="submit">Salvar meu cadastro</button><span class="saved" id="prInfo"></span></div>
     </form>
-    <p class="note">Fotos (sua e dos seus serviços): mande pelo WhatsApp da Facilita, (32) 98806-2217.</p>
+  </div>
+  <div class="panel" style="display:grid;gap:12px">
+    <h2>Minhas fotos</h2>
+    <p class="note">Para aparecer no site você precisa de uma foto sua e de pelo menos 3 fotos de serviços que você já fez. Fotos bem iluminadas e do trabalho pronto trazem mais clientes.</p>
+    <div id="prFotos"></div>
   </div>
   <div class="panel" style="display:grid;gap:10px">
     <h2>Serviços para você</h2>
@@ -791,8 +795,57 @@ async function prestadores(){
    [["Nome",P.nome_exibicao],["WhatsApp",P.whatsapp],["E-mail",P.email],["Serviços",P.servicos],["Bairros",P.bairros],["Dias",P.dias],["Horários",P.horarios],["Sobre",P.sobre]].forEach(([k,v])=>{if(v)box2.append(el("div",{},el("strong",{text:k+": "}),document.createTextNode(v)));});
    if(!P.revisado){const ok=el("button",{class:"btn small",type:"button",text:"Marcar como revisado"});ok.onclick=()=>sb.from("prestador_perfil").update({revisado:true}).eq("lead_id",L.id).then(()=>prestadores());box2.append(ok);}
    d.append(box2);c.append(d);}
+  const fz=el("div");c.append(fz);const atu=async()=>fz.replaceChildren(blocoFalta(await faltaCadastro(L.id),true));atu();
+  const nf=P?((P.foto_url?1:0)+((P.fotos||[]).length)):0;
+  const df=el("details",{},el("summary",{text:"Fotos ("+nf+")"+(P&&P.foto_url?"":" — sem foto de perfil")}));
+  df.addEventListener("toggle",()=>{if(df.open&&!df.dataset.ok){df.dataset.ok="1";df.append(el("p",{class:"note",text:"Recebeu fotos pelo WhatsApp? Envie aqui por ele."}),editorFotos(L.id,P,atu));}});
+  c.append(df);
   c.append(blocoAdminPrest(L));
   box.append(c);});}
+
+/* ---------- FOTOS DO PRESTADOR (perfil + serviços) ---------- */
+const FB="fotos-prestadores",MAXF=8,MINF=3;
+const urlFoto=p=>p?sb.storage.from(FB).getPublicUrl(p).data.publicUrl:"";
+/* reduz a foto no próprio celular antes de enviar (até 1280px, JPEG) */
+function reduzFoto(file,max=1280){return new Promise((ok,ruim)=>{const img=new Image();const u=URL.createObjectURL(file);
+ img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ruim(new Error("Não consegui ler essa foto.")),"image/jpeg",0.82);};
+ img.onerror=()=>{URL.revokeObjectURL(u);ruim(new Error("Esse arquivo não é uma foto."));};img.src=u;});}
+async function sobeFoto(lid,file,tipo){const b=await reduzFoto(file);const path=lid+"/"+tipo+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+".jpg";
+ const {error}=await sb.storage.from(FB).upload(path,b,{contentType:"image/jpeg",upsert:false});if(error)throw error;return path;}
+async function salvaFotos(lid,campos){const {error}=await sb.from("prestador_perfil").upsert({lead_id:lid,...campos,atualizado:new Date().toISOString(),revisado:false},{onConflict:"lead_id"});if(error)throw error;}
+/* editor de fotos: usado pelo prestador e pela Jessica (admin) */
+function editorFotos(lid,P,aoMudar){
+ let perfil=(P&&P.foto_url)||"",fotos=[...((P&&P.fotos)||[])];
+ const box=el("div",{style:"display:grid;gap:12px"}),msg=el("span",{class:"saved"});
+ const ent=(multi)=>{const i=el("input",{type:"file",accept:"image/*"});if(multi)i.multiple=true;i.style.display="none";return i;};
+ function desenha(){box.replaceChildren();
+  const av=el("div",{style:"display:flex;gap:12px;align-items:center;flex-wrap:wrap"});
+  av.append(perfil?el("img",{src:urlFoto(perfil),alt:"Foto de perfil",style:"width:84px;height:84px;border-radius:50%;object-fit:cover;border:2px solid var(--line,#ddd)"})
+   :el("div",{style:"width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:#eef2ff;color:#1652F0;font-size:12px;text-align:center;padding:6px",text:"sem foto de perfil"}));
+  const iP=ent(false),bP=el("button",{class:"btn small",type:"button",text:perfil?"Trocar foto de perfil":"Enviar foto de perfil"});bP.onclick=()=>iP.click();
+  iP.onchange=async()=>{const f=iP.files[0];if(!f)return;msg.textContent="Enviando…";try{const antiga=perfil;perfil=await sobeFoto(lid,f,"perfil");await salvaFotos(lid,{foto_url:perfil});
+   if(antiga)sb.storage.from(FB).remove([antiga]);msg.textContent="Foto de perfil salva!";desenha();aoMudar&&aoMudar();}catch(e){msg.textContent=erroTxt(e);}};
+  av.append(bP,iP);box.append(av);
+  const g=el("div",{style:"display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px"});
+  fotos.forEach((p,i)=>{const w=el("div",{style:"position:relative"});w.append(el("img",{src:urlFoto(p),alt:"Foto de serviço "+(i+1),loading:"lazy",style:"width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px"}));
+   const x=el("button",{type:"button",title:"Tirar esta foto","aria-label":"Tirar esta foto",text:"×",style:"position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:16px;cursor:pointer"});
+   x.onclick=async()=>{msg.textContent="Tirando…";try{const nova=fotos.filter((_,j)=>j!==i);await salvaFotos(lid,{fotos:nova});sb.storage.from(FB).remove([p]);fotos=nova;msg.textContent="Foto tirada.";desenha();aoMudar&&aoMudar();}catch(e){msg.textContent=erroTxt(e);}};
+   w.append(x);g.append(w);});
+  box.append(el("div",{class:"note",text:"Fotos dos serviços: "+fotos.length+" de "+MAXF+(fotos.length<MINF?" (mínimo "+MINF+")":"")}),g);
+  if(fotos.length<MAXF){const iS=ent(true),bS=el("button",{class:"btn small",type:"button",text:"Adicionar fotos de serviços"});bS.onclick=()=>iS.click();
+   iS.onchange=async()=>{const fs=[...iS.files].slice(0,MAXF-fotos.length);if(!fs.length)return;const novas=[];
+    try{for(let k=0;k<fs.length;k++){msg.textContent="Enviando "+(k+1)+" de "+fs.length+"…";novas.push(await sobeFoto(lid,fs[k],"servico"));}
+     fotos=[...fotos,...novas];await salvaFotos(lid,{fotos});msg.textContent=novas.length+(novas.length>1?" fotos salvas!":" foto salva!");desenha();aoMudar&&aoMudar();}
+    catch(e){if(novas.length){fotos=[...fotos,...novas];salvaFotos(lid,{fotos}).catch(()=>{});desenha();}msg.textContent=erroTxt(e);}};
+   box.append(el("div",{},bS,iS));}
+  box.append(msg);}
+ desenha();return box;}
+/* lista do que falta para o cadastro entrar no site */
+async function faltaCadastro(lid){const {data,error}=await sb.rpc("falta_no_cadastro",{lid});return error?null:(data||[]);}
+function blocoFalta(f,admin){if(f==null)return el("span");
+ if(!f.length)return el("div",{class:"why",style:"border-left:4px solid var(--ok,#16a34a)"},el("strong",{text:"Cadastro completo"}),document.createTextNode(admin?" — já pode ir para o site.":" — pronto para aparecer no site."));
+ return el("div",{class:"why",style:"border-left:4px solid #f59e0b"},el("strong",{text:(admin?"Para ir ao site falta: ":"Para aparecer no site falta: ")}),document.createTextNode(f.join(", ")+"."));}
 
 /* ---------- ÁREA DO PROFISSIONAL ---------- */
 let PR_LID=null;
@@ -810,12 +863,15 @@ async function areaPrestador(lid){PR_LID=lid;
  $("#prNome").value=v(P&&P.nome_exibicao,L.nome);$("#prTel").value=v(P&&P.whatsapp,fmtTel(L.tel));$("#prEmail").value=v(P&&P.email,L.email);
  $("#prServ").value=v(P&&P.servicos,L.categoria);$("#prBairros").value=v(P&&P.bairros,L.bairro);$("#prDias").value=v(P&&P.dias,"");$("#prHoras").value=v(P&&P.horarios,"");$("#prSobre").value=v(P&&P.sobre,"");
  if(P)$("#prInfo").textContent="Última atualização: "+new Date(P.atualizado).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
+ const fb=el("div");st.append(fb);const atuFalta=async()=>fb.replaceChildren(blocoFalta(await faltaCadastro(lid),false));PR_FALTA=atuFalta;
+ $("#prFotos").replaceChildren(editorFotos(lid,P,atuFalta));atuFalta();
  prServicos();prFaturas();}
+let PR_FALTA=null;
 $("#prForm").addEventListener("submit",async ev=>{ev.preventDefault();if(!PR_LID)return;const info=$("#prInfo");info.textContent="Salvando…";
  const row={lead_id:PR_LID,nome_exibicao:$("#prNome").value.trim(),whatsapp:$("#prTel").value.trim(),email:$("#prEmail").value.trim(),servicos:$("#prServ").value.trim(),bairros:$("#prBairros").value.trim(),
   dias:$("#prDias").value.trim(),horarios:$("#prHoras").value.trim(),sobre:$("#prSobre").value.trim(),atualizado:new Date().toISOString(),revisado:false};
  const {error}=await sb.from("prestador_perfil").upsert(row,{onConflict:"lead_id"});
- info.textContent=error?erroTxt(error):"Salvo! A Jessica vai revisar.";});
+ info.textContent=error?erroTxt(error):"Salvo! A Jessica vai revisar.";if(!error&&PR_FALTA)PR_FALTA();});
 
 const SPS={novo:"Novo",orcamento:"Orçamento enviado",aceito:"Cliente aceitou",feito:"Feito",cancelado:"Cancelado"};
 const FTS={aberta:"Em aberto",paga:"Paga",atrasada:"Atrasada",cancelada:"Cancelada"};
