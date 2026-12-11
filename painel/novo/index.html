@@ -68,6 +68,11 @@ input.busca,select{width:100%;padding:11px 12px;border:1px solid var(--li);borde
 .sh-acoes{background:#fff;border-top:1px solid var(--li);padding:12px 16px;display:flex;flex-direction:column;gap:8px}
 .sh-acoes .row{display:flex;gap:8px}.sh-acoes .row>*{flex:1}
 .motivo{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px 10px;font-size:.85rem}
+.funilp{display:flex;gap:8px;overflow-x:auto;margin:12px 0;padding-bottom:4px}
+.funilp button{flex:0 0 auto;border:1px solid var(--li);background:#fff;border-radius:12px;padding:8px 12px;text-align:left;min-width:108px}
+.funilp button b{display:block;font-size:1.25rem}.funilp button span{font-size:.75rem;color:var(--mut)}
+.funilp button.on{background:var(--tx);color:#fff;border-color:var(--tx)}.funilp button.on span{color:#cbd5e1}
+.funilp .sep{flex:0 0 1px;background:var(--li)}
 nav.baixo{display:none}
 @media (max-width:860px){
  nav.side{display:none}main{padding:14px 12px 96px}
@@ -131,7 +136,7 @@ nav.baixo{display:none}
   <section data-tela="pessoas" hidden>
    <div class="card">
     <input class="busca" id="busca" type="search" placeholder="Buscar nome, telefone, bairro ou serviço" aria-label="Buscar pessoa">
-    <div class="chips" id="pesChips"><button class="chip on" data-s="">Todos</button><button class="chip" data-s="respondeu,interessado">Interessados</button><button class="chip" data-s="ficha">Fichas</button><button class="chip" data-s="aprovado">Falta pagar</button><button class="chip" data-s="assinou,nosite">Pagantes</button></div>
+    <div class="funilp" id="pesChips"></div>
     <div class="lista" id="pesLista"></div>
    </div>
   </section>
@@ -187,7 +192,8 @@ const brl=v=>Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL
 const toast=t=>{const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2600);};
 const hoje0=()=>{const d=new Date();d.setHours(0,0,0,0);return d.toISOString();};
 const quando=iso=>{if(!iso)return"";const d=new Date(iso),s=(Date.now()-d)/1000;if(s<60)return"agora";if(s<3600)return Math.floor(s/60)+" min";if(s<86400)return Math.floor(s/3600)+" h";return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});};
-const STATUS={novo:"Novo",enviada:"1ª mensagem enviada","follow-up":"Follow-up",respondeu:"Respondeu",interessado:"Interessado",negociando:"Negociando","quase-fechado":"Quase fechado",cadastro:"Ficha enviada",ficha:"Ficha preenchida",aprovado:"Aprovado (falta pagar)",assinou:"Pagou",nosite:"No site","sem-interesse":"Sem interesse",recusado:"Recusado","numero-errado":"Número errado","nao-contatar":"Não contatar"};
+const STATUS={novo:"Novo",enviada:"1ª mensagem enviada","follow-up":"Follow-up",respondeu:"Respondeu",interessado:"Interessado",negociando:"Negociando","quase-fechado":"Quase fechado",cadastro:"Ficha enviada",ficha:"Ficha preenchida",aprovado:"Aprovado (falta pagar)",assinou:"Pagou",nosite:"No site","sem-interesse":"Sem interesse",recusado:"Recusado","numero-errado":"Número errado","nao-contatar":"Não contatar","sem-whatsapp":"Sem WhatsApp","fora-do-perfil":"Fora do perfil"};
+const ETAPAS=[["","Todos (em andamento)"],["enviada,follow-up","1. Contatados"],["respondeu,interessado,negociando,quase-fechado","2. Responderam"],["cadastro","3. Ficha enviada"],["ficha","4. Ficha preenchida"],["aprovado","5. Falta pagar"],["assinou","6. Pagou"],["nosite","7. No site"],["|"],["sem-whatsapp","Sem WhatsApp"],["numero-errado","Número errado"],["sem-interesse,recusado","Perdidos"],["nao-contatar","Não contatar"],["novo","Ainda não contatados"]];
 function temp(n){if(n==null)return'<span class="temp t-n">sem nota</span>';const c=n>=70?"t-q":n>=40?"t-m":"t-f",i=n>=70?"🔥":n>=40?"🌤️":"❄️";return`<span class="temp ${c}">${i} ${n}</span>`;}
 const ini=n=>String(n||"?").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();
 let CFG={},LEADS={};
@@ -236,7 +242,7 @@ async function conversas(lim){
 }
 function itemConv(g){const L=g.L||{},nome=L.nome||g.tel,m=g.ult;
  return`<button class="item" data-lead="${esc(g.lead_id||"")}" data-tel="${esc(g.tel)}"><div class="av">${esc(ini(nome))}</div><div class="it-mid"><b>${esc(nome)}${L.assumir?'<span class="tag ass">assumir</span>':""}</b><span>${m.direcao==="recebida"?"":"Você: "}${esc(m.texto||"")}</span></div><div class="it-dir">${quando(m.criado)}<br>${temp(L.temperatura)}</div></button>`;}
-function itemLead(L,sub){return`<button class="item" data-lead="${esc(L.id)}"><div class="av">${esc(ini(L.nome))}</div><div class="it-mid"><b>${esc(L.nome)}${L.assumir?'<span class="tag ass">assumir</span>':""}</b><span>${esc(sub||[(L.sub||L.categoria||""),L.bairro].filter(Boolean).join(" · "))}</span></div><div class="it-dir">${temp(L.temperatura)}<br><span class="tag">${esc(STATUS[L.status]||L.status)}</span></div></button>`;}
+function itemLead(L,sub){if(!sub&&(L.status==="sem-whatsapp"||L.status==="numero-errado"))sub=[L.tel,L.email].filter(Boolean).join(" · ")||"sem outro contato";return`<button class="item" data-lead="${esc(L.id)}"><div class="av">${esc(ini(L.nome))}</div><div class="it-mid"><b>${esc(L.nome)}${L.assumir?'<span class="tag ass">assumir</span>':""}</b><span>${esc(sub||[(L.sub||L.categoria||""),L.bairro].filter(Boolean).join(" · "))}</span></div><div class="it-dir">${temp(L.temperatura)}<br><span class="tag">${esc(STATUS[L.status]||L.status)}</span></div></button>`;}
 
 let convFiltro="todas";
 async function telaConversas(){const box=$("#convLista");box.innerHTML='<div class="vazio">Carregando…</div>';let gs=await conversas();
@@ -244,11 +250,14 @@ async function telaConversas(){const box=$("#convLista");box.innerHTML='<div cla
  box.innerHTML=gs.length?gs.map(itemConv).join(""):'<div class="vazio">Nada por aqui.</div>';}
 
 let pesStatus="",buscaT;
-async function telaPessoas(){const box=$("#pesLista"),t=$("#busca").value.trim();
- let q=sb.from("leads").select("id,nome,primeiro,tel,sub,categoria,bairro,status,temperatura,temperatura_motivo,assumir,pag_token").limit(60);
+async function etapasUI(){const box=$("#pesChips");if(!box.dataset.ok){box.dataset.ok=1;box.innerHTML=ETAPAS.map(([k,n])=>k==="|"?'<span class="sep"></span>':`<button type="button" data-s="${k}" class="${k===pesStatus?"on":""}"><b data-n="${k}">–</b><span>${n}</span></button>`).join("");}
+ for(const [k] of ETAPAS){if(!k||k==="|")continue;const n=await contar(sb.from("leads").select("id",{count:"exact",head:true}).in("status",k.split(",")));const e=box.querySelector(`[data-n="${k}"]`);if(e)e.textContent=n;}
+ const tot=await contar(sb.from("leads").select("id",{count:"exact",head:true}).not("status","in","(novo,sem-interesse,recusado,numero-errado,nao-contatar,sem-whatsapp,fora-do-perfil)"));const e0=box.querySelector('[data-n=""]');if(e0)e0.textContent=tot;}
+async function telaPessoas(){etapasUI();const box=$("#pesLista"),t=$("#busca").value.trim();
+ let q=sb.from("leads").select("id,nome,primeiro,tel,email,sub,categoria,bairro,status,temperatura,temperatura_motivo,assumir,pag_token").limit(80);
  if(pesStatus)q=q.in("status",pesStatus.split(","));
  if(t){const d=t.replace(/\D/g,"");q=d.length>=4?q.like("tel","%"+d+"%"):q.or(`nome.ilike.%${t.replace(/[,()%]/g," ")}%,bairro.ilike.%${t.replace(/[,()%]/g," ")}%,sub.ilike.%${t.replace(/[,()%]/g," ")}%`);}
- else if(!pesStatus)q=q.neq("status","novo");
+ else if(!pesStatus)q=q.not("status","in","(novo,sem-interesse,recusado,numero-errado,nao-contatar,sem-whatsapp,fora-do-perfil)");
  q=q.order("temperatura",{ascending:false,nullsFirst:false}).order("atualizado",{ascending:false,nullsFirst:false});
  const {data,error}=await q;if(error){box.innerHTML='<div class="vazio">'+esc(error.message)+"</div>";return;}
  (data||[]).forEach(L=>LEADS[L.id]=L);box.innerHTML=(data&&data.length)?data.map(L=>itemLead(L)).join(""):'<div class="vazio">Ninguém encontrado.</div>';}
@@ -284,7 +293,7 @@ function tela(t){$$("[data-tela]").forEach(s=>s.hidden=s.dataset.tela!==t);$$("n
  ({inicio,conversas:telaConversas,pessoas:telaPessoas,financeiro:telaFinanceiro,robo:()=>{}}[t])();window.scrollTo(0,0);}
 $$("nav [data-t]").forEach(b=>b.onclick=()=>tela(b.dataset.t));
 $("#convChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;convFiltro=c.dataset.f;$$("#convChips .chip").forEach(x=>x.classList.toggle("on",x===c));telaConversas();};
-$("#pesChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;pesStatus=c.dataset.s;$$("#pesChips .chip").forEach(x=>x.classList.toggle("on",x===c));telaPessoas();};
+$("#pesChips").onclick=e=>{const c=e.target.closest("button[data-s]");if(!c)return;pesStatus=c.dataset.s;$$("#pesChips button").forEach(x=>x.classList.toggle("on",x===c));telaPessoas();};
 $("#busca").oninput=()=>{clearTimeout(buscaT);buscaT=setTimeout(telaPessoas,350);};
 $("#roboChip").onclick=()=>tela("robo");
 $("#roboLiga").onclick=async()=>{if(!confirm("Ligar o robô? Ele começa a mandar as primeiras mensagens dentro do horário."))return;if(await cfgSet("robo_ligado","sim"))toast("Robô ligado");};
