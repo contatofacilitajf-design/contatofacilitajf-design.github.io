@@ -909,7 +909,7 @@ function cartaoPedido(E){const d=E.dados||{};const et=E.etapa||"novo";
 /* ---------- HOJE: só o que precisa da Jessica ---------- */
 async function hoje(){const bx=$("#hBlocos");bx.replaceChildren(el("div",{class:"empty",text:"Carregando…"}));
  const ini=new Date();ini.setHours(0,0,0,0);
- const [as,fl,fe,pe,fo,ap,site,pag,env,ped]=await Promise.all([
+ const [as,fl,fe,pe,fo,ap,site,pag,env,ped,av]=await Promise.all([
   sb.from("leads").select("*").eq("assumir",true).order("assumir_quando",{ascending:true,nullsFirst:false}).limit(50),
   sb.from("leads").select("*").eq("status","ficha").order("atualizado",{ascending:true,nullsFirst:false}).limit(50),
   sb.from("envios").select("*").eq("tipo","profissional").eq("situacao","nova").order("criado").limit(50),
@@ -919,7 +919,8 @@ async function hoje(){const bx=$("#hBlocos");bx.replaceChildren(el("div",{class:
   sb.from("leads").select("id",{count:"exact",head:true}).eq("status","nosite"),
   sb.from("leads").select("id",{count:"exact",head:true}).in("status",["assinou","nosite"]),
   sb.from("historico").select("id",{count:"exact",head:true}).eq("status","enviada").gte("quando",ini.toISOString()),
-  sb.from("envios").select("id",{count:"exact",head:true}).eq("tipo","pedido").gte("criado",ini.toISOString())]);
+  sb.from("envios").select("id",{count:"exact",head:true}).eq("tipo","pedido").gte("criado",ini.toISOString()),
+  sb.from("envios").select("*").eq("tipo","pedido").eq("etapa","feito").lte("etapa_quando",new Date(Date.now()-864e5).toISOString()).order("etapa_quando").limit(30)]);
  const k=$("#hKpis");k.replaceChildren();
  [["No site",site.count||0,"prestadores aparecendo"],["Pagando",pag.count||0,"R$ "+((pag.count||0)*29.9).toLocaleString("pt-BR",{minimumFractionDigits:2})+"/mês"],["Pedidos hoje",ped.count||0,"de clientes pelo site"],["Abordados hoje",env.count||0,"primeiras mensagens (meta 20)"]]
   .forEach(([l,v,h])=>k.append(el("div",{class:"kpi"},el("div",{class:"l",text:l}),el("div",{class:"v",text:String(v)}),el("div",{class:"h",text:h}))));
@@ -931,6 +932,7 @@ async function hoje(){const bx=$("#hBlocos");bx.replaceChildren(el("div",{class:
  bloco("Fichas para aprovar","Fichas novas do site e quem já está na etapa de aprovação.",[...(fe.data||[]).map(E=>({E})),...(fl.data||[])],x=>x.E?cartaoEnvio(x.E):card(x));
  bloco("Pedidos sem prestador","Pedidos de clientes que ainda não foram passados para ninguém.",pe.data,cartaoPedido);
  bloco("Fotos novas","Fotos que os prestadores mandaram pelo site.",fo.data,cartaoEnvio);
+ bloco("Avaliações para pedir","Serviços feitos há mais de 1 dia. A nota vai para o perfil do prestador.",av.data,cartaoPedido);
  bloco("Esperando pagar","Aprovados que ainda não pagaram. Quando a Cakto avisar, saem daqui sozinhos.",ap.data,card);
  if(!tem)bx.append(el("div",{class:"empty",text:"Tudo em dia ✓ Nada precisa de você agora."}));
  const tab=document.querySelector('[data-aba="hoje"]');tab.textContent="Hoje"+(tem?" ("+tem+")":"");}
@@ -1062,8 +1064,10 @@ async function prestadores(){
  const ids=data.map(L=>L.id);
  const [{data:pf},{data:ac}]=ids.length?await Promise.all([sb.from("prestador_perfil").select("*").in("lead_id",ids),sb.from("prestador_acesso").select("lead_id").in("lead_id",ids)]):[{data:[]},{data:[]}];
  const PF=Object.fromEntries((pf||[]).map(x=>[x.lead_id,x]));const AC=new Set((ac||[]).map(x=>x.lead_id));
+ const {data:rz}=ids.length?await sb.from("prestador_resumo").select("*").in("lead_id",ids):{data:[]};const RZ=Object.fromEntries((rz||[]).map(x=>[x.lead_id,x]));
  data.forEach(L=>{const c=card(L);
   c.querySelector(".phone").append(el("span",{class:"pill "+(AC.has(L.id)?"lvA":"lvC"),text:AC.has(L.id)?"tem acesso":"sem acesso ainda"}));
+  const R=RZ[L.id];if(R)c.append(el("div",{class:"why",text:"Últimos 30 dias: "+R.avisados_30d+" pedidos avisados, "+R.aceitos_30d+" aceitos · "+(R.avaliacoes?R.media+" ★ ("+R.avaliacoes+" avaliações)":"sem avaliações ainda")}));
   const P=PF[L.id];if(P){const d=el("details",{},el("summary",{text:"Cadastro arrumado pelo profissional"+(P.revisado?"":" (novo)")}));
    const box2=el("div",{class:"why",style:"display:grid;gap:4px;margin-top:6px"});
    [["Nome",P.nome_exibicao],["WhatsApp",P.whatsapp],["E-mail",P.email],["Serviços",P.servicos],["Bairros",P.bairros],["Dias",P.dias],["Horários",P.horarios],["Sobre",P.sobre]].forEach(([k,v])=>{if(v)box2.append(el("div",{},el("strong",{text:k+": "}),document.createTextNode(v)));});
