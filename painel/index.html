@@ -317,7 +317,7 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
       <h2>Fichas e pedidos do site</h2>
       <p class="note">Tudo que é enviado em facilitajf.com.br cai aqui na hora. Para um profissional, toque em "Levar para aprovar": ele vai para o passo 3 da Prospecção, onde você aprova e manda o link de pagamento.</p>
       <div class="filters" style="position:static">
-        <select id="cTipo" aria-label="Tipo"><option value="profissional">Fichas de profissionais</option><option value="pedido">Pedidos de clientes</option><option value="">Tudo</option></select>
+        <select id="cTipo" aria-label="Tipo"><option value="profissional">Fichas de profissionais</option><option value="pedido">Pedidos de clientes</option><option value="fotos">Fotos de prestadores</option><option value="">Tudo</option></select>
         <select id="cSit" aria-label="Situação"><option value="nova">Novas</option><option value="vista">Já vistas</option><option value="recusada">Arquivadas</option><option value="">Todas</option></select>
         <span class="count num" id="cCount"></span>
         <button class="btn main" type="button" id="pmBtn" data-admin>+ Cadastrar prestador à mão</button>
@@ -834,11 +834,22 @@ async function cadastros(){const box=$("#cList");box.replaceChildren(el("div",{c
  data.forEach(E=>box.append(cartaoEnvio(E)));
  const {count:nn}=await sb.from("envios").select("id",{count:"exact",head:true}).eq("situacao","nova");
  const tab=document.querySelector('[data-aba="cadastros"]');tab.textContent="Cadastros"+(nn?" ("+nn+")":"");}
+/* fotos mandadas pela página /fotos/ antes de a pessoa estar no painel: liga ao cadastro */
+async function vincularFotos(lid,tel){try{
+ const {data:fs}=await sb.from("envios").select("id,dados").eq("tipo","fotos").is("lead_id",null).contains("dados",{WhatsApp:tel}).order("criado",{ascending:false}).limit(1);
+ if(!fs||!fs.length)return;const d=fs[0].dados||{};
+ const {data:P}=await sb.from("prestador_perfil").select("foto_url,fotos").eq("lead_id",lid).maybeSingle();
+ const fotos=[...((P&&P.fotos)||[]),...(d["Fotos de serviços"]||[])].slice(-MAXF);
+ await salvaFotos(lid,{foto_url:(P&&P.foto_url)||d["Foto de perfil"]||null,fotos,whatsapp:tel});
+ await sb.from("envios").update({lead_id:lid,situacao:"vista"}).eq("id",fs[0].id);}catch(e){console.warn(e);}}
 function cartaoEnvio(E){const d=E.dados||{};const c=el("article",{class:"card s-"+(E.situacao==="nova"?"interessado":E.situacao==="recusada"?"recusado":"aprovado")});
- c.append(el("div",{class:"top"},el("div",{},el("div",{class:"name",text:d["Nome"]||E.assunto}),el("div",{class:"meta",text:new Date(E.criado).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})+" · "+(E.tipo==="profissional"?"ficha de profissional":E.tipo==="pedido"?"pedido de cliente":"contato")})),
+ c.append(el("div",{class:"top"},el("div",{},el("div",{class:"name",text:d["Nome"]||E.assunto}),el("div",{class:"meta",text:new Date(E.criado).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})+" · "+(E.tipo==="profissional"?"ficha de profissional":E.tipo==="pedido"?"pedido de cliente":E.tipo==="fotos"?"fotos do prestador":"contato")})),
   el("span",{class:"pill "+(E.situacao==="nova"?"lvB":"lvC"),text:{nova:"Nova",vista:"Vista",aprovada:"Aprovada",recusada:"Arquivada"}[E.situacao]||E.situacao})));
  const dl=el("div",{class:"why",style:"display:grid;gap:4px"});
- Object.entries(d).forEach(([k,v])=>{if(["Tipo","Abrir conversa","Maior de 18","Versão da política"].includes(k)||v==null||v===""||v==="-")return;dl.append(el("div",{},el("strong",{text:k+": "}),document.createTextNode(String(v))));});
+ if(E.tipo==="fotos"){const g=el("div",{style:"display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px;margin-top:6px"});
+  [d["Foto de perfil"],...(d["Fotos de serviços"]||[])].filter(Boolean).forEach((pth,i)=>g.append(el("a",{href:urlFoto(pth),target:"_blank",rel:"noopener"},el("img",{src:urlFoto(pth),alt:i?"Foto de serviço "+i:"Foto de perfil",loading:"lazy",style:"width:100%;aspect-ratio:1;object-fit:cover;border-radius:"+(i?"8px":"50%")}))));
+  c.append(g);if(!E.lead_id)c.append(el("p",{class:"note",text:"Ainda não está no painel: as fotos entram no perfil sozinhas quando você levar a ficha para aprovar."}));}
+ Object.entries(d).forEach(([k,v])=>{if(["Tipo","Foto de perfil","Fotos de serviços","Abrir conversa","Maior de 18","Versão da política"].includes(k)||v==null||v===""||v==="-")return;dl.append(el("div",{},el("strong",{text:k+": "}),document.createTextNode(String(v))));});
  c.append(dl);
  const act=el("div",{class:"actions"});const tel=soDig(d["WhatsApp"]);const info=el("span",{class:"saved"});
  if(tel.length>=10)act.append(el("a",{class:"btn wa",href:wa(tel,"Olá, "+String(d["Nome"]||"").split(" ")[0]+"! Aqui é a Jessica, da Facilita JF. Recebi sua "+(E.tipo==="pedido"?"mensagem pedindo "+(d["Serviço"]||"um serviço"):"ficha de cadastro")+"."),target:"_blank",rel:"noopener",text:"Abrir WhatsApp"}));
@@ -853,7 +864,7 @@ function cartaoEnvio(E){const d=E.dados||{};const c=el("article",{class:"card s-
    else{lid="m-"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);const nome=String(d["Nome"]||"Profissional");
     const {error}=await sb.from("leads").insert({id:lid,nome,primeiro:nome.split(/\s+/)[0],categoria:catDe(d["Serviços"]),sub:String(d["Serviços"]||"").slice(0,60),tel,bairro:d["Bairro de saída (uso interno)"]||"",manual:true,origem:"Site",nivel:"C",nota:0,status:"ficha",anotacao:nota,email:em,responsavel:EU.id});
     if(error){info.textContent=erroTxt(error);b.disabled=false;return;}}
-   await marca("aprovada",{lead_id:lid});toast((d["Nome"]||"Profissional")+" está no passo 3 da Prospecção");};act.append(b);}
+   await marca("aprovada",{lead_id:lid});await vincularFotos(lid,tel);toast((d["Nome"]||"Profissional")+" está no passo 3 da Prospecção");};act.append(b);}
  if(E.tipo==="pedido"){const m=el("button",{class:"btn main",type:"button",text:"Mandar para um prestador"});m.onclick=()=>mandarParaPrestador(E,info);act.append(m);}
  if(E.situacao==="nova"){const v=el("button",{class:"btn small",type:"button",text:"Marcar como vista"});v.onclick=()=>marca("vista");act.append(v);}
  if(E.situacao!=="recusada"){const r=el("button",{class:"btn small",type:"button",text:"Arquivar"});r.onclick=()=>marca("recusada");act.append(r);}
