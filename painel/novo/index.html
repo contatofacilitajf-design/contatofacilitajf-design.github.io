@@ -73,6 +73,14 @@ input.busca,select{width:100%;padding:11px 12px;border:1px solid var(--li);borde
 .funilp button b{display:block;font-size:1.25rem}.funilp button span{font-size:.75rem;color:var(--mut)}
 .funilp button.on{background:var(--tx);color:#fff;border-color:var(--tx)}.funilp button.on span{color:#cbd5e1}
 .funilp .sep{flex:0 0 1px;background:var(--li)}
+.mk{display:inline-grid;grid-template-columns:repeat(2,9px);gap:2px;margin-right:4px}.mk i{width:9px;height:9px;border-radius:2px;display:block}
+.mk.mob{display:none}
+.ico{flex-shrink:0;vertical-align:-3px}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
+.card{box-shadow:0 1px 2px rgba(15,23,42,.04),0 4px 14px rgba(15,23,42,.04)}
+.big{letter-spacing:-.02em}
+.funilp{scrollbar-width:none}.funilp::-webkit-scrollbar{display:none}
+.it-dir .tag{margin:4px 0 0}
 nav.baixo{display:none}
 @media (max-width:860px){
  nav.side{display:none}main{padding:14px 12px 96px}
@@ -82,6 +90,10 @@ nav.baixo{display:none}
  nav.baixo button .ic{font-size:1.25rem}nav.baixo button.on{color:var(--pri);font-weight:700}
  nav.baixo .bdg{position:absolute;top:0;right:22%;background:#dc2626;color:#fff;border-radius:99px;font-size:.62rem;padding:0 5px}
  .funil{grid-template-columns:repeat(2,1fr)}
+ .mk.mob{display:inline-grid}
+ header.top{position:sticky;top:0;z-index:30;background:var(--bg);margin:-14px -12px 12px;padding:12px}
+ .it-dir{max-width:42%}.it-dir .tag{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;display:inline-block}
+ .big{font-size:1.7rem}
  header.top h1{font-size:1.15rem}
 }
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;display:none}
@@ -92,37 +104,37 @@ nav.baixo{display:none}
 <div id="login" hidden class="card"><h2 style="justify-content:center">Facilita JF</h2><p>Entre pelo painel para continuar.</p><a class="btn" href="/painel/">Entrar</a></div>
 <div class="app" id="app" hidden>
  <nav class="side" aria-label="Menu">
-  <div class="logo">Facilita JF <small>painel</small></div>
-  <button data-t="inicio" class="on"><span>🏠</span>Início</button>
-  <button data-t="conversas"><span>💬</span>Conversas<span class="bdg" data-bdg hidden></span></button>
-  <button data-t="pessoas"><span>👥</span>Pessoas</button>
-  <button data-t="financeiro"><span>💰</span>Financeiro</button>
-  <button data-t="robo"><span>🤖</span>Robô</button>
+  <div class="logo"><span class="mk"><i style="background:#2563eb"></i><i style="background:#16a34a"></i><i style="background:#f59e0b"></i><i style="background:#ef4444"></i></span>Facilita JF <small>painel</small></div>
+  <button data-t="inicio" class="on"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
+  <button data-t="conversas"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg>Conversas<span class="bdg" data-bdg hidden></span></button>
+  <button data-t="pessoas"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="3.5"/><path d="M22 19v-1a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8"/></svg>Pessoas</button>
+  <button data-t="financeiro"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 10v5M18 10v5"/></svg>Financeiro</button>
+  <button data-t="robo"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/></svg>Robô</button>
   <div class="fim"><a href="/painel/?antigo=1">Painel antigo</a><a href="#" id="sair">Sair</a></div>
  </nav>
  <main>
-  <header class="top"><h1 id="titulo">Início</h1><div class="robo" id="roboChip"><span class="dot" id="roboDot"></span><span id="roboTxt">Robô…</span></div></header>
+  <header class="top"><span class="mk mob"><i style="background:#2563eb"></i><i style="background:#16a34a"></i><i style="background:#f59e0b"></i><i style="background:#ef4444"></i></span><h1 id="titulo">Início</h1><div class="robo" id="roboChip"><span class="dot" id="roboDot"></span><span id="roboTxt">Robô…</span></div></header>
 
   <section data-tela="inicio">
    <div class="grid">
     <div class="card c8">
-     <h2>🎯 Meta: <span id="mAlvo">500</span> prestadores pagantes</h2>
+     <h2><svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg> Meta: <span id="mAlvo">500</span> prestadores pagantes</h2>
      <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="big" id="mAtual">–</span><span class="mut" id="mTxt"></span></div>
      <div class="bar"><i id="mBar" style="width:0"></i></div>
      <div class="mut" id="mRitmo"></div>
     </div>
     <div class="card c4">
-     <h2>🔥 Precisa de você</h2>
+     <h2><svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg> Precisa de você</h2>
      <div class="big" id="nAssumir">–</div><div class="mut">conversas para assumir</div>
      <button class="btn sec" style="margin-top:10px;width:100%" data-ir="conversas">Ver conversas</button>
     </div>
     <div class="card c12">
-     <h2>📊 Hoje</h2>
+     <h2><svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> Hoje</h2>
      <div class="funil"><div><b id="fEnv">–</b><span>mensagens enviadas</span></div><div><b id="fResp">–</b><span>responderam</span></div><div><b id="fFicha">–</b><span>fichas recebidas</span></div><div><b id="fPag">–</b><span>pagaram</span></div></div>
      <div class="mut" style="margin-top:10px" id="fTotal"></div>
     </div>
-    <div class="card c6"><h2>💬 Últimas respostas</h2><div class="lista" id="ultConv"></div></div>
-    <div class="card c6"><h2>🌡️ Mais quentes (termômetro IA)</h2><div class="lista" id="quentes"></div></div>
+    <div class="card c6"><h2><svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg> Últimas respostas</h2><div class="lista" id="ultConv"></div></div>
+    <div class="card c6"><h2><svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a7 7 0 0 0 7-7c0-4-3-6-4-9-1 2-2 3-4 3 0-2-1-4-1-6-3 2-5 6-5 10a7 7 0 0 0 7 9z"/></svg> Mais quentes (termômetro)</h2><div class="lista" id="quentes"></div></div>
    </div>
   </section>
 
@@ -165,11 +177,11 @@ nav.baixo{display:none}
   </section>
  </main>
  <nav class="baixo" aria-label="Menu">
-  <button data-t="inicio" class="on"><span class="ic">🏠</span>Início</button>
-  <button data-t="conversas"><span class="ic">💬</span>Conversas<span class="bdg" data-bdg hidden></span></button>
-  <button data-t="pessoas"><span class="ic">👥</span>Pessoas</button>
-  <button data-t="financeiro"><span class="ic">💰</span>Finanças</button>
-  <button data-t="robo"><span class="ic">🤖</span>Robô</button>
+  <button data-t="inicio" class="on"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>Início</button>
+  <button data-t="conversas"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg></span>Conversas<span class="bdg" data-bdg hidden></span></button>
+  <button data-t="pessoas"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="3.5"/><path d="M22 19v-1a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8"/></svg></span>Pessoas</button>
+  <button data-t="financeiro"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 10v5M18 10v5"/></svg></span>Finanças</button>
+  <button data-t="robo"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/></svg></span>Robô</button>
  </nav>
 </div>
 
@@ -210,7 +222,7 @@ async function inicio(){
  const [pag,ass,env,fic,pgHoje,fichaTot,aprov,interes]=await Promise.all([
   contar(sb.from("leads").select("id",{count:"exact",head:true}).in("status",["assinou","nosite"])),
   contar(sb.from("leads").select("id",{count:"exact",head:true}).eq("assumir",true)),
-  contar(sb.from("mensagens").select("id",{count:"exact",head:true}).eq("direcao","enviada").gte("criado",hoje0())),
+  contar(sb.from("mensagens").select("id",{count:"exact",head:true}).eq("direcao","enviada").neq("situacao","falhou").gte("criado",hoje0())),
   contar(sb.from("envios").select("id",{count:"exact",head:true}).eq("tipo","profissional").gte("criado",hoje0())),
   contar(sb.from("pagamentos").select("id",{count:"exact",head:true}).gte("pago_em",hoje0())),
   contar(sb.from("leads").select("id",{count:"exact",head:true}).eq("status","ficha")),
@@ -220,7 +232,7 @@ async function inicio(){
  const pct=Math.min(100,pag/alvo*100);$("#mBar").style.width=pct.toFixed(1)+"%";
  const semanasTot=Math.max(1,(fim-ini)/6048e5),semanasPass=Math.max(0,(Date.now()-ini)/6048e5),semanasRest=Math.max(.1,(fim-Date.now())/6048e5);
  const esperado=Math.round(alvo*Math.min(1,semanasPass/semanasTot));
- $("#mTxt").textContent="de "+alvo+" · "+pct.toFixed(1)+"% · faltam "+Math.ceil(semanasRest)+" semanas";
+ $("#mTxt").textContent="de "+alvo+" · "+pct.toLocaleString("pt-BR",{maximumFractionDigits:1})+"% · faltam "+Math.ceil(semanasRest)+" semanas";
  $("#mRitmo").textContent="Ritmo necessário: "+Math.ceil((alvo-pag)/semanasRest)+" novos pagantes por semana. "+(pag>=esperado?"✅ No ritmo.":"⚠️ Hoje o esperado seria "+esperado+".");
  $("#nAssumir").textContent=ass;$$("[data-bdg]").forEach(b=>{b.hidden=!ass;b.textContent=ass;});
  const {data:rec}=await sb.from("mensagens").select("telefone").eq("direcao","recebida").gte("criado",hoje0()).limit(1000);
