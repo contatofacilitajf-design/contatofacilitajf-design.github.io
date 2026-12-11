@@ -217,6 +217,7 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
 
   <nav class="tabs" id="abas" aria-label="Seções">
     <button class="tab" type="button" data-aba="hoje" data-admin>Hoje</button>
+    <button class="tab" type="button" data-aba="pedidos" data-admin>Pedidos</button>
     <button class="tab" type="button" data-aba="prestadores" data-admin>Prestadores</button>
     <button class="tab" type="button" data-aba="cadastros" data-admin>Cadastros</button>
     <button class="tab" type="button" data-aba="prospeccao" aria-selected="true">Robô</button>
@@ -230,6 +231,19 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
   <section id="aba-hoje" hidden style="display:grid;gap:14px">
     <section class="kpis" id="hKpis" aria-label="Resumo do dia"></section>
     <div id="hBlocos" style="display:grid;gap:18px"></div>
+  </section>
+
+  <!-- ABA PEDIDOS -->
+  <section id="aba-pedidos" hidden style="display:grid;gap:14px">
+    <section class="panel">
+      <h2>Pedidos de clientes</h2>
+      <p class="note">O caminho de cada pedido: avisar até 3 prestadores da categoria (primeiro quem atende o bairro e recebeu menos pedidos no mês), o primeiro que aceitar leva, depois serviço feito e avaliação. Quando o robô do WhatsApp estiver ligado, ele faz esses passos sozinho.</p>
+      <div class="filters" style="position:static">
+        <select id="dEtapa" aria-label="Etapa"><option value="abertos">Em aberto</option><option value="novo">Novos</option><option value="avisados">Prestadores avisados</option><option value="sem_prestador">Sem prestador</option><option value="aceito">Aceitos</option><option value="feito">Feitos (pedir avaliação)</option><option value="avaliado">Avaliados</option><option value="cancelado">Cancelados</option><option value="">Todos</option></select>
+        <span class="count num" id="dCount"></span>
+      </div>
+    </section>
+    <div class="list" id="dList"></div>
   </section>
 
   <!-- ABA PROSPECÇÃO (ROBÔ) -->
@@ -770,8 +784,69 @@ function tpls(){const ex={primeiro:"Maria",categoria:"Limpeza e serviços domés
 /* ---------- ABAS ---------- */
 document.querySelectorAll("[data-aba]").forEach(b=>b.addEventListener("click",()=>{
  document.querySelectorAll("[data-aba]").forEach(x=>x.setAttribute("aria-selected",x===b?"true":"false"));
- ["hoje","prospeccao","equipe","cadastros","prestadores","financeiro"].forEach(a=>$("#aba-"+a).hidden=a!==b.dataset.aba);
- if(b.dataset.aba==="hoje")hoje();if(b.dataset.aba==="equipe")equipe();if(b.dataset.aba==="cadastros")cadastros();if(b.dataset.aba==="prestadores")prestadores();if(b.dataset.aba==="prospeccao")atualizar();}));
+ ["hoje","pedidos","prospeccao","equipe","cadastros","prestadores","financeiro"].forEach(a=>$("#aba-"+a).hidden=a!==b.dataset.aba);
+ if(b.dataset.aba==="hoje")hoje();if(b.dataset.aba==="pedidos")pedidos();if(b.dataset.aba==="equipe")equipe();if(b.dataset.aba==="cadastros")cadastros();if(b.dataset.aba==="prestadores")prestadores();if(b.dataset.aba==="prospeccao")atualizar();}));
+
+/* ---------- PEDIDOS ---------- */
+const ETAPA={novo:"Novo",avisados:"Prestadores avisados",sem_prestador:"Sem prestador",aceito:"Aceito",feito:"Feito",avaliado:"Avaliado",cancelado:"Cancelado"};
+let dInit=false;
+async function pedidos(){if(!dInit){dInit=true;$("#dEtapa").addEventListener("change",pedidos);}
+ const box=$("#dList");box.replaceChildren(el("div",{class:"empty",text:"Carregando…"}));
+ let q=sb.from("envios").select("*",{count:"exact"}).eq("tipo","pedido").order("criado",{ascending:false}).limit(100);
+ const f=$("#dEtapa").value;if(f==="abertos")q=q.in("etapa",["novo","avisados","sem_prestador","aceito","feito"]);else if(f)q=q.eq("etapa",f);
+ const {data,count,error}=await q;if(error){box.replaceChildren(el("div",{class:"empty",text:erroTxt(error)}));return;}
+ $("#dCount").textContent=(count||0)+" pedidos";box.replaceChildren();
+ if(!data.length)box.append(el("div",{class:"empty",text:"Nenhum pedido aqui."}));
+ data.forEach(E=>box.append(cartaoPedido(E)));}
+async function mudaEtapa(E,etapa,extra={}){const {error}=await sb.from("envios").update(Object.assign({etapa,etapa_quando:new Date().toISOString(),situacao:"vista"},extra)).eq("id",E.id);if(error)throw error;Object.assign(E,{etapa},extra);}
+function recarregaPedidos(){if(!$("#aba-pedidos").hidden)pedidos();if(!$("#aba-hoje").hidden)hoje();}
+function cartaoPedido(E){const d=E.dados||{};const et=E.etapa||"novo";
+ const c=el("article",{class:"card s-"+(et==="aceito"||et==="feito"||et==="avaliado"?"aprovado":et==="sem_prestador"?"recusado":"interessado")});
+ c.append(el("div",{class:"top"},el("div",{},el("div",{class:"name",text:(d["Serviço"]||"Serviço")+" · "+(d["Bairro"]||"?")}),
+  el("div",{class:"meta",text:new Date(E.criado).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})+" · "+(d["Nome"]||"cliente")+(d["Para quando"]?" · "+d["Para quando"]:"")})),
+  el("span",{class:"pill "+(et==="sem_prestador"?"lvC":"lvB"),text:ETAPA[et]||et})));
+ if(d["Descrição"])c.append(el("div",{class:"why",text:d["Descrição"]}));
+ const telC=soDig(d["WhatsApp"]);const pn=String(d["Nome"]||"").split(" ")[0];
+ const info=el("span",{class:"saved"});const act=el("div",{class:"actions"});const ofs=el("div",{style:"display:grid;gap:6px"});c.append(ofs,act,info);
+ const erro=e=>{info.textContent=erroTxt(e);};
+ const msgPrest=n=>"Oi, "+n+"! Aqui é a Jessica, da Facilita JF. Chegou um pedido de "+(d["Serviço"]||"serviço").toLowerCase()+" no "+(d["Bairro"]||"seu bairro")+(d["Para quando"]?" ("+d["Para quando"]+")":"")+":\n\n"+(d["Descrição"]||"")+"\n\nTopa? Responde SIM que eu te passo o contato do cliente.";
+ const avisar=async()=>{info.textContent="Escolhendo prestadores…";
+  const {data:ps,error}=await sb.rpc("escolher_prestadores",{p_envio:E.id,n:3});if(error)return erro(error);
+  if(!ps||!ps.length){await mudaEtapa(E,"sem_prestador").catch(erro);info.textContent="Ninguém dessa categoria pagando ainda. Vale prospectar "+(d["Serviço"]||"essa categoria")+" no "+(d["Bairro"]||"bairro")+".";recarregaPedidos();return;}
+  const {error:e2}=await sb.from("pedido_ofertas").insert(ps.map(p=>({envio_id:E.id,lead_id:p.lead_id})));if(e2)return erro(e2);
+  await mudaEtapa(E,"avisados").catch(erro);recarregaPedidos();};
+ const desenhaOfertas=async()=>{const {data:os}=await sb.from("pedido_ofertas").select("*,leads(nome,tel,primeiro)").eq("envio_id",E.id).order("criado");
+  ofs.replaceChildren();if(!os||!os.length)return;
+  ofs.append(el("strong",{text:"Avisados:"}));
+  os.forEach(o=>{const L=o.leads||{};const row=el("div",{class:"actions",style:"align-items:center"},el("span",{text:(L.nome||o.lead_id)+(o.resposta?" · "+{aceitou:"aceitou",recusou:"recusou",sem_resposta:"sem resposta"}[o.resposta]:"")}));
+   if(et==="avisados"&&!o.resposta){
+    if(L.tel)row.append(el("a",{class:"btn small wa",href:wa(L.tel,msgPrest(L.primeiro||"")),target:"_blank",rel:"noopener",text:"WhatsApp"}));
+    const ac=el("button",{class:"btn small main",type:"button",text:"Aceitou"});
+    ac.onclick=async()=>{ac.disabled=true;try{
+      await sb.from("pedido_ofertas").update({resposta:"aceitou",respondido:new Date().toISOString()}).eq("id",o.id);
+      await sb.from("pedido_ofertas").update({resposta:"sem_resposta"}).eq("envio_id",E.id).is("resposta",null);
+      await sb.from("servicos_prestador").insert({lead_id:o.lead_id,envio_id:E.id,servico:d["Serviço"]||"Serviço",descricao:d["Descrição"]||"",bairro:d["Bairro"]||"",quando:d["Para quando"]||""});
+      await mudaEtapa(E,"aceito",{prestador_id:o.lead_id});toast((L.nome||"Prestador")+" ficou com o pedido");recarregaPedidos();}catch(e){erro(e);ac.disabled=false;}};
+    const rc=el("button",{class:"btn small",type:"button",text:"Recusou"});
+    rc.onclick=()=>sb.from("pedido_ofertas").update({resposta:"recusou",respondido:new Date().toISOString()}).eq("id",o.id).then(()=>desenhaOfertas());
+    row.append(ac,rc);}
+   ofs.append(row);});};
+ desenhaOfertas();
+ if(et==="novo"||et==="sem_prestador"){const b=el("button",{class:"btn main",type:"button",text:"Avisar até 3 prestadores"});b.onclick=()=>{b.disabled=true;avisar().finally(()=>b.disabled=false);};act.append(b);}
+ if(et==="avisados"){const b=el("button",{class:"btn small",type:"button",text:"Avisar mais 3"});b.onclick=()=>avisar();act.append(b);}
+ if(et==="aceito"&&E.prestador_id){sb.from("leads").select("nome,tel").eq("id",E.prestador_id).maybeSingle().then(({data:P})=>{if(!P)return;
+   if(telC.length>=10)act.prepend(el("a",{class:"btn wa",href:wa(telC,"Oi, "+pn+"! Aqui é a Jessica, da Facilita JF. Encontramos um profissional para o seu pedido de "+(d["Serviço"]||"serviço").toLowerCase()+": "+P.nome+", WhatsApp "+fmtTel(P.tel)+". Ele já sabe do pedido e vai te chamar. Qualquer coisa, estou por aqui!"),target:"_blank",rel:"noopener",text:"Avisar cliente"}));});
+  const f=el("button",{class:"btn main",type:"button",text:"Serviço feito"});f.onclick=()=>mudaEtapa(E,"feito").then(recarregaPedidos).catch(erro);act.append(f);}
+ if(et==="feito"){if(telC.length>=10)act.append(el("a",{class:"btn wa",href:wa(telC,"Oi, "+pn+"! Aqui é a Jessica, da Facilita JF. Como foi o serviço? De 1 a 5, que nota você dá para o profissional? Se quiser, conta em uma frase como foi."),target:"_blank",rel:"noopener",text:"Pedir avaliação"}));
+  const sel=el("select",{"aria-label":"Nota"},el("option",{value:"",text:"Nota"}),...[5,4,3,2,1].map(n=>el("option",{value:String(n),text:n+" ★"})));
+  const tx=el("input",{placeholder:"Comentário do cliente (opcional)",maxlength:"300"});
+  const sv=el("button",{class:"btn small main",type:"button",text:"Salvar avaliação"});
+  sv.onclick=()=>{if(!sel.value)return info.textContent="Escolha a nota.";mudaEtapa(E,"avaliado",{avaliacao:Number(sel.value),avaliacao_texto:tx.value.trim()||null}).then(recarregaPedidos).catch(erro);};
+  act.append(sel,tx,sv);}
+ if(et==="avaliado"&&E.avaliacao)c.append(el("div",{class:"why",text:"Avaliação: "+"★".repeat(E.avaliacao)+(E.avaliacao_texto?" · "+E.avaliacao_texto:"")}));
+ if(!["cancelado","avaliado"].includes(et)){const x=el("button",{class:"btn small",type:"button",text:"Cancelar pedido"});x.onclick=()=>mudaEtapa(E,"cancelado").then(recarregaPedidos).catch(erro);act.append(x);}
+ if(telC.length>=10&&et!=="aceito"&&et!=="feito")act.append(el("a",{class:"btn small",href:wa(telC,"Oi, "+pn+"! Aqui é a Jessica, da Facilita JF. Recebi seu pedido de "+(d["Serviço"]||"serviço").toLowerCase()+"."),target:"_blank",rel:"noopener",text:"Falar com cliente"}));
+ return c;}
 
 /* ---------- HOJE: só o que precisa da Jessica ---------- */
 async function hoje(){const bx=$("#hBlocos");bx.replaceChildren(el("div",{class:"empty",text:"Carregando…"}));
@@ -780,7 +855,7 @@ async function hoje(){const bx=$("#hBlocos");bx.replaceChildren(el("div",{class:
   sb.from("leads").select("*").eq("assumir",true).order("assumir_quando",{ascending:true,nullsFirst:false}).limit(50),
   sb.from("leads").select("*").eq("status","ficha").order("atualizado",{ascending:true,nullsFirst:false}).limit(50),
   sb.from("envios").select("*").eq("tipo","profissional").eq("situacao","nova").order("criado").limit(50),
-  sb.from("envios").select("*").eq("tipo","pedido").eq("situacao","nova").order("criado").limit(50),
+  sb.from("envios").select("*").eq("tipo","pedido").in("etapa",["novo","sem_prestador"]).order("criado").limit(50),
   sb.from("envios").select("*").eq("tipo","fotos").eq("situacao","nova").order("criado").limit(50),
   sb.from("leads").select("*").eq("status","aprovado").order("atualizado",{ascending:true,nullsFirst:false}).limit(50),
   sb.from("leads").select("id",{count:"exact",head:true}).eq("status","nosite"),
@@ -796,7 +871,7 @@ async function hoje(){const bx=$("#hBlocos");bx.replaceChildren(el("div",{class:
   const l=el("div",{class:"list"});itens.forEach(x=>l.append(fazer(x)));sec.append(l);bx.append(sec);};
  bloco("Conversas para assumir","A pessoa perguntou se está falando com um robô. Responda você e toque em \"Já assumi\".",as.data,card);
  bloco("Fichas para aprovar","Fichas novas do site e quem já está na etapa de aprovação.",[...(fe.data||[]).map(E=>({E})),...(fl.data||[])],x=>x.E?cartaoEnvio(x.E):card(x));
- bloco("Pedidos sem prestador","Pedidos de clientes que ainda não foram passados para ninguém.",pe.data,cartaoEnvio);
+ bloco("Pedidos sem prestador","Pedidos de clientes que ainda não foram passados para ninguém.",pe.data,cartaoPedido);
  bloco("Fotos novas","Fotos que os prestadores mandaram pelo site.",fo.data,cartaoEnvio);
  bloco("Esperando pagar","Aprovados que ainda não pagaram. Quando a Cakto avisar, saem daqui sozinhos.",ap.data,card);
  if(!tem)bx.append(el("div",{class:"empty",text:"Tudo em dia ✓ Nada precisa de você agora."}));
@@ -902,7 +977,7 @@ function cartaoEnvio(E){const d=E.dados||{};const c=el("article",{class:"card s-
     const {error}=await sb.from("leads").insert({id:lid,nome,primeiro:nome.split(/\s+/)[0],categoria:catDe(d["Serviços"]),sub:String(d["Serviços"]||"").slice(0,60),tel,bairro:d["Bairro de saída (uso interno)"]||"",manual:true,origem:"Site",nivel:"C",nota:0,status:"ficha",anotacao:nota,email:em,responsavel:EU.id});
     if(error){info.textContent=erroTxt(error);b.disabled=false;return;}}
    await marca("aprovada",{lead_id:lid});await vincularFotos(lid,tel);toast((d["Nome"]||"Profissional")+" está no passo 3 da Prospecção");};act.append(b);}
- if(E.tipo==="pedido"){const m=el("button",{class:"btn main",type:"button",text:"Mandar para um prestador"});m.onclick=()=>mandarParaPrestador(E,info);act.append(m);}
+ if(E.tipo==="pedido"){const m=el("button",{class:"btn main",type:"button",text:"Abrir em Pedidos"});m.onclick=()=>{document.querySelector('[data-aba="pedidos"]').click();};act.append(m);}
  if(E.situacao==="nova"){const v=el("button",{class:"btn small",type:"button",text:"Marcar como vista"});v.onclick=()=>marca("vista");act.append(v);}
  if(E.situacao!=="recusada"){const r=el("button",{class:"btn small",type:"button",text:"Arquivar"});r.onclick=()=>marca("recusada");act.append(r);}
  c.append(act,info);return c;}
