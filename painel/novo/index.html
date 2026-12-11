@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f172a">
+<title>Painel | Facilita JF</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--tx:#0f172a;--mut:#64748b;--li:#e2e8f0;--pri:#1d4ed8;--ok:#16a34a;--warn:#f59e0b;--bad:#dc2626;--side:#0f172a;--r:14px}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);font-size:15px}
+button{font:inherit;cursor:pointer}a{color:var(--pri)}
+.app{display:flex;min-height:100vh}
+nav.side{width:232px;background:var(--side);color:#cbd5e1;padding:18px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+.logo{color:#fff;font-weight:800;font-size:1.15rem;padding:4px 10px 16px;display:flex;align-items:center;gap:8px}
+.logo small{font-weight:500;color:#94a3b8;font-size:.75rem}
+nav.side button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:inherit;padding:11px 12px;border-radius:10px;text-align:left;font-size:.95rem}
+nav.side button:hover{background:#1e293b}nav.side button.on{background:#1d4ed8;color:#fff}
+nav.side .bdg{margin-left:auto;background:#dc2626;color:#fff;border-radius:99px;font-size:.72rem;padding:1px 7px}
+nav.side .fim{margin-top:auto;font-size:.82rem}
+nav.side .fim a{color:#93c5fd;display:block;padding:8px 12px}
+main{flex:1;min-width:0;padding:22px 26px 90px}
+header.top{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+header.top h1{font-size:1.35rem;margin:0}
+.robo{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--li);padding:6px 10px;border-radius:99px;font-size:.85rem}
+.dot{width:9px;height:9px;border-radius:50%;background:#94a3b8}.dot.on{background:var(--ok);box-shadow:0 0 0 3px #bbf7d0}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(12,1fr)}
+.card{background:var(--card);border:1px solid var(--li);border-radius:var(--r);padding:16px}
+.c12{grid-column:span 12}.c8{grid-column:span 8}.c6{grid-column:span 6}.c4{grid-column:span 4}.c3{grid-column:span 3}
+.card h2{font-size:.82rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:0 0 10px;font-weight:700;display:flex;align-items:center;gap:6px}
+.big{font-size:2rem;font-weight:800;line-height:1.1}
+.mut{color:var(--mut);font-size:.88rem}
+.bar{height:14px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin:10px 0 6px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#1d4ed8,#16a34a);border-radius:99px}
+.funil{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.funil div{background:#f8fafc;border-radius:12px;padding:10px;text-align:center}
+.funil b{display:block;font-size:1.5rem}.funil span{font-size:.78rem;color:var(--mut)}
+.lista{display:flex;flex-direction:column}
+.item{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid #f1f5f9;cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;text-align:left;width:100%;color:inherit}
+.item:hover{background:#f8fafc}.item:last-child{border-bottom:0}
+.av{width:38px;height:38px;border-radius:50%;background:#e0e7ff;color:#3730a3;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+.it-mid{flex:1;min-width:0}.it-mid b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it-mid span{display:block;color:var(--mut);font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it-dir{text-align:right;font-size:.75rem;color:var(--mut);flex-shrink:0}
+.temp{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:2px 8px;font-size:.75rem;font-weight:700}
+.t-q{background:#fee2e2;color:#b91c1c}.t-m{background:#fef3c7;color:#92400e}.t-f{background:#e0f2fe;color:#075985}.t-n{background:#f1f5f9;color:#64748b}
+.tag{display:inline-block;border-radius:6px;padding:1px 6px;font-size:.72rem;background:#eef2ff;color:#3730a3;margin-left:4px}
+.tag.ass{background:#fef9c3;color:#854d0e}
+input.busca,select{width:100%;padding:11px 12px;border:1px solid var(--li);border-radius:10px;font:inherit;background:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.chip{border:1px solid var(--li);background:#fff;border-radius:99px;padding:6px 11px;font-size:.85rem}
+.chip.on{background:var(--tx);color:#fff;border-color:var(--tx)}
+.btn{background:var(--pri);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:600}
+.btn.sec{background:#fff;color:var(--tx);border:1px solid var(--li)}.btn.ok{background:var(--ok)}.btn.bad{background:var(--bad)}
+.vazio{color:var(--mut);text-align:center;padding:24px 8px}
+/* conversa */
+.sheet{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;z-index:50}
+.sheet.on{display:flex;justify-content:flex-end}
+.sheet>div{background:var(--bg);width:min(520px,100%);height:100%;display:flex;flex-direction:column}
+.sh-top{background:#fff;padding:14px 16px;border-bottom:1px solid var(--li);display:flex;gap:10px;align-items:center}
+.sh-top b{display:block}.sh-x{margin-left:auto;background:none;border:0;font-size:1.6rem;line-height:1;color:var(--mut)}
+.chat{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:8px;background:#efeae2}
+.bal{max-width:82%;padding:8px 11px;border-radius:12px;font-size:.92rem;line-height:1.4;white-space:pre-wrap;word-wrap:break-word;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.bal.env{align-self:flex-end;background:#d9fdd3}.bal.rec{align-self:flex-start;background:#fff}
+.bal small{display:block;color:#667085;font-size:.7rem;margin-top:3px;text-align:right}
+.sh-acoes{background:#fff;border-top:1px solid var(--li);padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.sh-acoes .row{display:flex;gap:8px}.sh-acoes .row>*{flex:1}
+.motivo{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px 10px;font-size:.85rem}
+nav.baixo{display:none}
+@media (max-width:860px){
+ nav.side{display:none}main{padding:14px 12px 96px}
+ .c8,.c6,.c4,.c3{grid-column:span 12}
+ nav.baixo{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--li);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:40}
+ nav.baixo button{flex:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.7rem;color:var(--mut);padding:4px 0;position:relative}
+ nav.baixo button .ic{font-size:1.25rem}nav.baixo button.on{color:var(--pri);font-weight:700}
+ nav.baixo .bdg{position:absolute;top:0;right:22%;background:#dc2626;color:#fff;border-radius:99px;font-size:.62rem;padding:0 5px}
+ .funil{grid-template-columns:repeat(2,1fr)}
+ header.top h1{font-size:1.15rem}
+}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;display:none}
+#login{max-width:380px;margin:12vh auto;text-align:center}
+</style>
+</head>
+<body>
+<div id="login" hidden class="card"><h2 style="justify-content:center">Facilita JF</h2><p>Entre pelo painel para continuar.</p><a class="btn" href="/painel/">Entrar</a></div>
+<div class="app" id="app" hidden>
+ <nav class="side" aria-label="Menu">
+  <div class="logo">Facilita JF <small>painel</small></div>
+  <button data-t="inicio" class="on"><span>🏠</span>Início</button>
+  <button data-t="conversas"><span>💬</span>Conversas<span class="bdg" data-bdg hidden></span></button>
+  <button data-t="pessoas"><span>👥</span>Pessoas</button>
+  <button data-t="financeiro"><span>💰</span>Financeiro</button>
+  <button data-t="robo"><span>🤖</span>Robô</button>
+  <div class="fim"><a href="/painel/">Painel completo (antigo)</a><a href="#" id="sair">Sair</a></div>
+ </nav>
+ <main>
+  <header class="top"><h1 id="titulo">Início</h1><div class="robo" id="roboChip"><span class="dot" id="roboDot"></span><span id="roboTxt">Robô…</span></div></header>
+
+  <section data-tela="inicio">
+   <div class="grid">
+    <div class="card c8">
+     <h2>🎯 Meta: <span id="mAlvo">500</span> prestadores pagantes</h2>
+     <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="big" id="mAtual">–</span><span class="mut" id="mTxt"></span></div>
+     <div class="bar"><i id="mBar" style="width:0"></i></div>
+     <div class="mut" id="mRitmo"></div>
+    </div>
+    <div class="card c4">
+     <h2>🔥 Precisa de você</h2>
+     <div class="big" id="nAssumir">–</div><div class="mut">conversas para assumir</div>
+     <button class="btn sec" style="margin-top:10px;width:100%" data-ir="conversas">Ver conversas</button>
+    </div>
+    <div class="card c12">
+     <h2>📊 Hoje</h2>
+     <div class="funil"><div><b id="fEnv">–</b><span>mensagens enviadas</span></div><div><b id="fResp">–</b><span>responderam</span></div><div><b id="fFicha">–</b><span>fichas recebidas</span></div><div><b id="fPag">–</b><span>pagaram</span></div></div>
+     <div class="mut" style="margin-top:10px" id="fTotal"></div>
+    </div>
+    <div class="card c6"><h2>💬 Últimas respostas</h2><div class="lista" id="ultConv"></div></div>
+    <div class="card c6"><h2>🌡️ Mais quentes (termômetro IA)</h2><div class="lista" id="quentes"></div></div>
+   </div>
+  </section>
+
+  <section data-tela="conversas" hidden>
+   <div class="card">
+    <div class="chips" id="convChips"><button class="chip on" data-f="todas">Todas</button><button class="chip" data-f="assumir">Para assumir</button><button class="chip" data-f="quentes">Quentes</button><button class="chip" data-f="sem">Sem resposta</button></div>
+    <div class="lista" id="convLista"></div>
+   </div>
+  </section>
+
+  <section data-tela="pessoas" hidden>
+   <div class="card">
+    <input class="busca" id="busca" type="search" placeholder="Buscar nome, telefone, bairro ou serviço" aria-label="Buscar pessoa">
+    <div class="chips" id="pesChips"><button class="chip on" data-s="">Todos</button><button class="chip" data-s="respondeu,interessado">Interessados</button><button class="chip" data-s="ficha">Fichas</button><button class="chip" data-s="aprovado">Falta pagar</button><button class="chip" data-s="assinou,nosite">Pagantes</button></div>
+    <div class="lista" id="pesLista"></div>
+   </div>
+  </section>
+
+  <section data-tela="financeiro" hidden>
+   <div class="grid">
+    <div class="card c4"><h2>Recebido no mês</h2><div class="big" id="finMes">–</div></div>
+    <div class="card c4"><h2>Pagantes</h2><div class="big" id="finPag">–</div></div>
+    <div class="card c4"><h2>Receita por mês (estimada)</h2><div class="big" id="finMRR">–</div><div class="mut">pagantes × R$ 29,90</div></div>
+    <div class="card c12"><h2>Últimos pagamentos</h2><div class="lista" id="finLista"></div></div>
+   </div>
+  </section>
+
+  <section data-tela="robo" hidden>
+   <div class="grid">
+    <div class="card c6"><h2>Robô do WhatsApp</h2>
+     <p class="mut" id="roboInfo"></p>
+     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ok" id="roboLiga">Ligar robô</button><button class="btn bad" id="roboDesliga">Pausar robô</button></div>
+    </div>
+    <div class="card c6"><h2>Ritmo</h2>
+     <label class="mut">Primeiras mensagens por dia</label>
+     <select id="roboLimite"><option>10</option><option>20</option><option>30</option><option>50</option></select>
+     <p class="mut">Para bater 500 em 6 meses, com cerca de 1 em cada 20 contatos virando pagante, o ideal é chegar a 50 por dia quando o número estiver aquecido.</p>
+    </div>
+   </div>
+  </section>
+ </main>
+ <nav class="baixo" aria-label="Menu">
+  <button data-t="inicio" class="on"><span class="ic">🏠</span>Início</button>
+  <button data-t="conversas"><span class="ic">💬</span>Conversas<span class="bdg" data-bdg hidden></span></button>
+  <button data-t="pessoas"><span class="ic">👥</span>Pessoas</button>
+  <button data-t="financeiro"><span class="ic">💰</span>Finanças</button>
+  <button data-t="robo"><span class="ic">🤖</span>Robô</button>
+ </nav>
+</div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div>
+ <div class="sh-top"><div class="av" id="shAv">?</div><div><b id="shNome"></b><span class="mut" id="shSub"></span></div><button class="sh-x" id="shX" aria-label="Fechar">×</button></div>
+ <div class="chat" id="shChat"></div>
+ <div class="sh-acoes">
+  <div class="motivo" id="shMotivo" hidden></div>
+  <div class="row"><select id="shStatus" aria-label="Status"></select><button class="btn sec" id="shResolvi">Já assumi ✓</button></div>
+  <div class="row"><button class="btn sec" id="shLink">Copiar link de pagamento</button><button class="btn sec" id="shCopTel">Copiar telefone</button></div>
+ </div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const sb=supabase.createClient("https://xykztgmsdsztlljkruqx.supabase.co","sb_publishable_2LPpK6PqKvF9KZ4qhrBuoQ_un2wOKmm");
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const brl=v=>Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const toast=t=>{const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2600);};
+const hoje0=()=>{const d=new Date();d.setHours(0,0,0,0);return d.toISOString();};
+const quando=iso=>{if(!iso)return"";const d=new Date(iso),s=(Date.now()-d)/1000;if(s<60)return"agora";if(s<3600)return Math.floor(s/60)+" min";if(s<86400)return Math.floor(s/3600)+" h";return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});};
+const STATUS={novo:"Novo",enviada:"1ª mensagem enviada","follow-up":"Follow-up",respondeu:"Respondeu",interessado:"Interessado",negociando:"Negociando","quase-fechado":"Quase fechado",cadastro:"Ficha enviada",ficha:"Ficha preenchida",aprovado:"Aprovado (falta pagar)",assinou:"Pagou",nosite:"No site","sem-interesse":"Sem interesse",recusado:"Recusado","numero-errado":"Número errado","nao-contatar":"Não contatar"};
+function temp(n){if(n==null)return'<span class="temp t-n">sem nota</span>';const c=n>=70?"t-q":n>=40?"t-m":"t-f",i=n>=70?"🔥":n>=40?"🌤️":"❄️";return`<span class="temp ${c}">${i} ${n}</span>`;}
+const ini=n=>String(n||"?").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();
+let CFG={},LEADS={};
+
+async function cfgLoad(){const {data}=await sb.from("config").select("chave,valor");CFG=Object.fromEntries((data||[]).map(x=>[x.chave,x.valor]));roboUI();}
+function roboUI(){const on=CFG.robo_ligado==="sim";$("#roboDot").classList.toggle("on",on);$("#roboTxt").textContent=on?"Robô ligado":"Robô pausado";
+ $("#roboInfo").textContent=(on?"Ligado: ":"Pausado: ")+"manda até "+(CFG.robo_limite_dia||20)+" primeiras mensagens por dia, das "+(CFG.robo_hora_inicio||8)+"h às "+(CFG.robo_hora_fim||20)+"h, e registra todas as respostas aqui.";
+ $("#roboLimite").value=CFG.robo_limite_dia||"20";}
+async function cfgSet(k,v){const {error}=await sb.from("config").upsert({chave:k,valor:String(v)},{onConflict:"chave"});if(error){toast("Erro: "+error.message);return false;}CFG[k]=String(v);roboUI();return true;}
+
+async function contar(q){const {count}=await q;return count||0;}
+async function inicio(){
+ const alvo=+(CFG.meta_prestadores||500),ini=new Date(CFG.meta_data_inicio||"2026-12-11"),fim=new Date(CFG.meta_data_fim||"2027-06-11");
+ const [pag,ass,env,fic,pgHoje,fichaTot,aprov,interes]=await Promise.all([
+  contar(sb.from("leads").select("id",{count:"exact",head:true}).in("status",["assinou","nosite"])),
+  contar(sb.from("leads").select("id",{count:"exact",head:true}).eq("assumir",true)),
+  contar(sb.from("mensagens").select("id",{count:"exact",head:true}).eq("direcao","enviada").gte("criado",hoje0())),
+  contar(sb.from("envios").select("id",{count:"exact",head:true}).eq("tipo","profissional").gte("criado",hoje0())),
+  contar(sb.from("pagamentos").select("id",{count:"exact",head:true}).gte("pago_em",hoje0())),
+  contar(sb.from("leads").select("id",{count:"exact",head:true}).eq("status","ficha")),
+  contar(sb.from("leads").select("id",{count:"exact",head:true}).eq("status","aprovado")),
+  contar(sb.from("leads").select("id",{count:"exact",head:true}).in("status",["respondeu","interessado","negociando","quase-fechado"]))]);
+ $("#mAlvo").textContent=alvo;$("#mAtual").textContent=pag;
+ const pct=Math.min(100,pag/alvo*100);$("#mBar").style.width=pct.toFixed(1)+"%";
+ const semanasTot=Math.max(1,(fim-ini)/6048e5),semanasPass=Math.max(0,(Date.now()-ini)/6048e5),semanasRest=Math.max(.1,(fim-Date.now())/6048e5);
+ const esperado=Math.round(alvo*Math.min(1,semanasPass/semanasTot));
+ $("#mTxt").textContent="de "+alvo+" · "+pct.toFixed(1)+"% · faltam "+Math.ceil(semanasRest)+" semanas";
+ $("#mRitmo").textContent="Ritmo necessário: "+Math.ceil((alvo-pag)/semanasRest)+" novos pagantes por semana. "+(pag>=esperado?"✅ No ritmo.":"⚠️ Hoje o esperado seria "+esperado+".");
+ $("#nAssumir").textContent=ass;$$("[data-bdg]").forEach(b=>{b.hidden=!ass;b.textContent=ass;});
+ const {data:rec}=await sb.from("mensagens").select("telefone").eq("direcao","recebida").gte("criado",hoje0()).limit(1000);
+ $("#fEnv").textContent=env;$("#fResp").textContent=new Set((rec||[]).map(r=>r.telefone)).size;$("#fFicha").textContent=fic;$("#fPag").textContent=pgHoje;
+ $("#fTotal").textContent="No funil agora: "+interes+" interessados · "+fichaTot+" fichas para aprovar · "+aprov+" aprovados esperando pagar · "+pag+" pagantes";
+ const conv=await conversas(8);$("#ultConv").innerHTML=conv.length?conv.map(itemConv).join(""):'<div class="vazio">Nenhuma conversa ainda. Quando o robô começar a mandar, as respostas aparecem aqui.</div>';
+ const {data:q}=await sb.from("leads").select("id,nome,primeiro,tel,sub,categoria,bairro,status,temperatura,temperatura_motivo,assumir").not("temperatura","is",null).not("status","in","(assinou,nosite,nao-contatar)").order("temperatura",{ascending:false}).limit(8);
+ (q||[]).forEach(L=>LEADS[L.id]=L);
+ $("#quentes").innerHTML=(q&&q.length)?q.map(L=>itemLead(L,L.temperatura_motivo)).join(""):'<div class="vazio">O termômetro dá nota assim que alguém responder.</div>';
+}
+
+async function conversas(lim){
+ const {data:ms}=await sb.from("mensagens").select("lead_id,telefone,direcao,texto,criado,situacao").order("criado",{ascending:false}).limit(600);
+ const por={};for(const m of ms||[]){const k=m.lead_id||m.telefone;if(!por[k])por[k]={k,lead_id:m.lead_id,tel:m.telefone,ult:m,rec:0,env:0};const g=por[k];m.direcao==="recebida"?g.rec++:g.env++;}
+ let gs=Object.values(por);const ids=gs.map(g=>g.lead_id).filter(Boolean).filter(i=>!LEADS[i]);
+ for(let i=0;i<ids.length;i+=150){const {data}=await sb.from("leads").select("id,nome,primeiro,tel,sub,categoria,bairro,status,temperatura,temperatura_motivo,assumir,assumir_motivo,pag_token").in("id",ids.slice(i,i+150));(data||[]).forEach(L=>LEADS[L.id]=L);}
+ gs.forEach(g=>g.L=LEADS[g.lead_id]||null);
+ return lim?gs.filter(g=>g.rec).slice(0,lim):gs;
+}
+function itemConv(g){const L=g.L||{},nome=L.nome||g.tel,m=g.ult;
+ return`<button class="item" data-lead="${esc(g.lead_id||"")}" data-tel="${esc(g.tel)}"><div class="av">${esc(ini(nome))}</div><div class="it-mid"><b>${esc(nome)}${L.assumir?'<span class="tag ass">assumir</span>':""}</b><span>${m.direcao==="recebida"?"":"Você: "}${esc(m.texto||"")}</span></div><div class="it-dir">${quando(m.criado)}<br>${temp(L.temperatura)}</div></button>`;}
+function itemLead(L,sub){return`<button class="item" data-lead="${esc(L.id)}"><div class="av">${esc(ini(L.nome))}</div><div class="it-mid"><b>${esc(L.nome)}${L.assumir?'<span class="tag ass">assumir</span>':""}</b><span>${esc(sub||[(L.sub||L.categoria||""),L.bairro].filter(Boolean).join(" · "))}</span></div><div class="it-dir">${temp(L.temperatura)}<br><span class="tag">${esc(STATUS[L.status]||L.status)}</span></div></button>`;}
+
+let convFiltro="todas";
+async function telaConversas(){const box=$("#convLista");box.innerHTML='<div class="vazio">Carregando…</div>';let gs=await conversas();
+ if(convFiltro==="assumir")gs=gs.filter(g=>g.L&&g.L.assumir);if(convFiltro==="quentes")gs=gs.filter(g=>g.L&&g.L.temperatura>=70);if(convFiltro==="sem")gs=gs.filter(g=>!g.rec);
+ box.innerHTML=gs.length?gs.map(itemConv).join(""):'<div class="vazio">Nada por aqui.</div>';}
+
+let pesStatus="",buscaT;
+async function telaPessoas(){const box=$("#pesLista"),t=$("#busca").value.trim();
+ let q=sb.from("leads").select("id,nome,primeiro,tel,sub,categoria,bairro,status,temperatura,temperatura_motivo,assumir,pag_token").limit(60);
+ if(pesStatus)q=q.in("status",pesStatus.split(","));
+ if(t){const d=t.replace(/\D/g,"");q=d.length>=4?q.like("tel","%"+d+"%"):q.or(`nome.ilike.%${t.replace(/[,()%]/g," ")}%,bairro.ilike.%${t.replace(/[,()%]/g," ")}%,sub.ilike.%${t.replace(/[,()%]/g," ")}%`);}
+ else if(!pesStatus)q=q.neq("status","novo");
+ q=q.order("temperatura",{ascending:false,nullsFirst:false}).order("atualizado",{ascending:false,nullsFirst:false});
+ const {data,error}=await q;if(error){box.innerHTML='<div class="vazio">'+esc(error.message)+"</div>";return;}
+ (data||[]).forEach(L=>LEADS[L.id]=L);box.innerHTML=(data&&data.length)?data.map(L=>itemLead(L)).join(""):'<div class="vazio">Ninguém encontrado.</div>';}
+
+async function telaFinanceiro(){const m0=new Date();m0.setDate(1);m0.setHours(0,0,0,0);
+ const [{data:pm},{data:ult},pag]=await Promise.all([sb.from("pagamentos").select("valor").gte("pago_em",m0.toISOString()),sb.from("pagamentos").select("nome,email,valor,status,pago_em").order("pago_em",{ascending:false}).limit(30),contar(sb.from("leads").select("id",{count:"exact",head:true}).in("status",["assinou","nosite"]))]);
+ $("#finMes").textContent=brl((pm||[]).reduce((a,p)=>a+Number(p.valor||0),0));$("#finPag").textContent=pag;$("#finMRR").textContent=brl(pag*29.9);
+ $("#finLista").innerHTML=(ult&&ult.length)?ult.map(p=>`<div class="item" style="cursor:default"><div class="av">💳</div><div class="it-mid"><b>${esc(p.nome||p.email||"Pagamento")}</b><span>${esc(p.status||"")}</span></div><div class="it-dir"><b>${brl(p.valor)}</b><br>${quando(p.pago_em)}</div></div>`).join(""):'<div class="vazio">Nenhum pagamento ainda.</div>';}
+
+/* conversa */
+let atual=null;
+async function abrir(lid,tel){atual={lid,tel};const L=lid?(LEADS[lid]||(await sb.from("leads").select("*").eq("id",lid).maybeSingle()).data):null;if(L)LEADS[L.id]=L;atual.L=L;
+ $("#shAv").textContent=ini(L?.nome||tel);$("#shNome").textContent=L?.nome||tel;$("#shSub").textContent=[L?.sub||L?.categoria,L?.bairro,L?.tel||tel].filter(Boolean).join(" · ");
+ const mo=$("#shMotivo");mo.hidden=!(L&&(L.assumir||L.temperatura!=null));mo.innerHTML=L?((L.assumir?"<b>Assuma esta conversa:</b> "+esc(L.assumir_motivo||"")+"<br>":"")+(L.temperatura!=null?"Termômetro "+temp(L.temperatura)+" "+esc(L.temperatura_motivo||""):"")):"";
+ const sel=$("#shStatus");sel.innerHTML=Object.entries(STATUS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");sel.value=L?.status||"";sel.disabled=!L;
+ $("#shResolvi").hidden=!(L&&L.assumir);$("#shLink").disabled=!(L&&L.pag_token);
+ const q=lid?sb.from("mensagens").select("direcao,texto,criado,situacao").eq("lead_id",lid):sb.from("mensagens").select("direcao,texto,criado,situacao").eq("telefone",tel);
+ const {data}=await q.order("criado",{ascending:true}).limit(200);const ch=$("#shChat");
+ ch.innerHTML=(data&&data.length)?data.map(m=>`<div class="bal ${m.direcao==="recebida"?"rec":"env"}">${esc(m.texto||"")}<small>${new Date(m.criado).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}${m.direcao!=="recebida"&&m.situacao?" · "+esc(m.situacao):""}</small></div>`).join(""):'<div class="vazio" style="background:#fff;border-radius:10px">Ainda sem mensagens com esta pessoa.</div>';
+ $("#sheet").classList.add("on");ch.scrollTop=ch.scrollHeight;}
+$("#shX").onclick=()=>$("#sheet").classList.remove("on");
+$("#sheet").onclick=e=>{if(e.target.id==="sheet")$("#sheet").classList.remove("on");};
+$("#shStatus").onchange=async e=>{if(!atual?.L)return;const {error}=await sb.from("leads").update({status:e.target.value}).eq("id",atual.L.id);if(error)return toast("Erro: "+error.message);atual.L.status=e.target.value;toast("Status atualizado");};
+$("#shResolvi").onclick=async()=>{if(!atual?.L)return;const {error}=await sb.from("leads").update({assumir:false}).eq("id",atual.L.id);if(error)return toast("Erro: "+error.message);atual.L.assumir=false;$("#shResolvi").hidden=true;toast("Marcado como assumido");};
+$("#shLink").onclick=async()=>{const t=atual?.L?.pag_token;if(!t)return;const u="https://facilitajf.com.br/pagar/?t="+t;try{await navigator.clipboard.writeText(u);toast("Link copiado (cupom FUNDADOR990)");}catch(e){prompt("Copie:",u);}};
+$("#shCopTel").onclick=async()=>{const t=atual?.L?.tel||atual?.tel;try{await navigator.clipboard.writeText(t);toast("Telefone copiado");}catch(e){prompt("Copie:",t);}};
+document.addEventListener("click",e=>{const it=e.target.closest(".item[data-lead],.item[data-tel]");if(it){abrir(it.dataset.lead||null,it.dataset.tel||null);}
+ const ir=e.target.closest("[data-ir]");if(ir)tela(ir.dataset.ir);});
+
+/* navegação */
+const TIT={inicio:"Início",conversas:"Conversas",pessoas:"Pessoas",financeiro:"Financeiro",robo:"Robô"};
+function tela(t){$$("[data-tela]").forEach(s=>s.hidden=s.dataset.tela!==t);$$("nav [data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===t));$("#titulo").textContent=TIT[t];location.hash=t;
+ ({inicio,conversas:telaConversas,pessoas:telaPessoas,financeiro:telaFinanceiro,robo:()=>{}}[t])();window.scrollTo(0,0);}
+$$("nav [data-t]").forEach(b=>b.onclick=()=>tela(b.dataset.t));
+$("#convChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;convFiltro=c.dataset.f;$$("#convChips .chip").forEach(x=>x.classList.toggle("on",x===c));telaConversas();};
+$("#pesChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;pesStatus=c.dataset.s;$$("#pesChips .chip").forEach(x=>x.classList.toggle("on",x===c));telaPessoas();};
+$("#busca").oninput=()=>{clearTimeout(buscaT);buscaT=setTimeout(telaPessoas,350);};
+$("#roboChip").onclick=()=>tela("robo");
+$("#roboLiga").onclick=async()=>{if(!confirm("Ligar o robô? Ele começa a mandar as primeiras mensagens dentro do horário."))return;if(await cfgSet("robo_ligado","sim"))toast("Robô ligado");};
+$("#roboDesliga").onclick=async()=>{if(await cfgSet("robo_ligado","nao"))toast("Robô pausado");};
+$("#roboLimite").onchange=async e=>{if(await cfgSet("robo_limite_dia",e.target.value))toast("Limite: "+e.target.value+" por dia");};
+$("#sair").onclick=async e=>{e.preventDefault();await sb.auth.signOut();location.href="/painel/";};
+
+(async()=>{const {data:{session}}=await sb.auth.getSession();if(!session){$("#login").hidden=false;return;}
+ const {data:adm}=await sb.rpc("is_admin");if(!adm){$("#login").hidden=false;$("#login p").textContent="Esta área é só para a administração.";return;}
+ $("#app").hidden=false;await cfgLoad();tela(TIT[location.hash.slice(1)]?location.hash.slice(1):"inicio");
+ sb.channel("msgs").on("postgres_changes",{event:"INSERT",schema:"public",table:"mensagens"},p=>{const t=$$("[data-tela]").find(s=>!s.hidden)?.dataset.tela;
+  if(p.new.direcao==="recebida")toast("Nova resposta no WhatsApp");if(t==="inicio")inicio();if(t==="conversas")telaConversas();
+  if(atual&&$("#sheet").classList.contains("on")&&(p.new.lead_id===atual.lid||p.new.telefone===atual.tel))abrir(atual.lid,atual.tel);}).subscribe();
+ setInterval(()=>{if(!document.hidden&&!$("#sheet").classList.contains("on")){const t=$$("[data-tela]").find(s=>!s.hidden)?.dataset.tela;if(t==="inicio")inicio();}},60000);
+})();
+</script>
+</body>
+</html>
