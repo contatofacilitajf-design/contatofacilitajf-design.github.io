@@ -67,6 +67,7 @@ input.busca,select{width:100%;padding:11px 12px;border:1px solid var(--li);borde
 .bal small{display:block;color:#667085;font-size:.7rem;margin-top:3px;text-align:right}
 .sh-acoes{background:#fff;border-top:1px solid var(--li);padding:12px 16px;display:flex;flex-direction:column;gap:8px}
 .sh-acoes .row{display:flex;gap:8px}.sh-acoes .row>*{flex:1}
+.resp textarea{flex:1;border:1px solid var(--li);border-radius:10px;padding:10px;font:inherit;resize:vertical;min-height:44px}
 .motivo{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px 10px;font-size:.85rem}
 .funilp{display:flex;gap:8px;overflow-x:auto;margin:12px 0;padding-bottom:4px}
 .funilp button{flex:0 0 auto;border:1px solid var(--li);background:#fff;border-radius:12px;padding:8px 12px;text-align:left;min-width:108px}
@@ -125,7 +126,7 @@ nav.baixo{display:none}
     </div>
     <div class="card c4">
      <h2><svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg> Precisa de você</h2>
-     <div class="big" id="nAssumir">–</div><div class="mut">conversas para assumir</div>
+     <div class="big" id="nAssumir">–</div><div class="mut" id="nAssumirTxt">conversas para assumir</div>
      <button class="btn sec" style="margin-top:10px;width:100%" data-ir="conversas">Ver conversas</button>
     </div>
     <div class="card c12">
@@ -140,7 +141,7 @@ nav.baixo{display:none}
 
   <section data-tela="conversas" hidden>
    <div class="card">
-    <div class="chips" id="convChips"><button class="chip on" data-f="todas">Todas</button><button class="chip" data-f="assumir">Para assumir</button><button class="chip" data-f="quentes">Quentes</button><button class="chip" data-f="sem">Sem resposta</button></div>
+    <div class="chips" id="convChips"><button class="chip on" data-f="todas">Todas</button><button class="chip" data-f="assumir">Precisa de você</button><button class="chip" data-f="quentes">Quentes</button><button class="chip" data-f="sem">Sem resposta</button></div>
     <div class="lista" id="convLista"></div>
    </div>
   </section>
@@ -191,7 +192,9 @@ nav.baixo{display:none}
  <div class="sh-acoes">
   <div class="motivo" id="shMotivo" hidden></div>
   <div class="row"><select id="shStatus" aria-label="Status"></select><button class="btn sec" id="shResolvi">Já assumi ✓</button></div>
-  <div class="row"><button class="btn sec" id="shLink">Copiar link de pagamento</button><button class="btn sec" id="shCopTel">Copiar telefone</button></div>
+  <button class="btn ok" id="shAprovar" hidden>Aprovar e mandar link de pagamento</button>
+  <div class="row resp"><textarea id="shTexto" rows="2" placeholder="Escreva sua resposta…" aria-label="Sua resposta"></textarea><button class="btn" id="shEnviar" style="flex:0 0 auto">Enviar</button></div>
+  <div class="row"><button class="btn sec" id="shRobo" hidden>Devolver para o robô</button><button class="btn sec" id="shLink">Copiar link de pagamento</button><button class="btn sec" id="shCopTel">Copiar telefone</button></div>
  </div>
 </div></div>
 <div class="toast" id="toast"></div>
@@ -234,7 +237,7 @@ async function inicio(){
  const esperado=Math.round(alvo*Math.min(1,semanasPass/semanasTot));
  $("#mTxt").textContent="de "+alvo+" · "+pct.toLocaleString("pt-BR",{maximumFractionDigits:1})+"% · faltam "+Math.ceil(semanasRest)+" semanas";
  $("#mRitmo").textContent="Ritmo necessário: "+Math.ceil((alvo-pag)/semanasRest)+" novos pagantes por semana. "+(pag>=esperado?"✅ No ritmo.":"⚠️ Hoje o esperado seria "+esperado+".");
- $("#nAssumir").textContent=ass;$$("[data-bdg]").forEach(b=>{b.hidden=!ass;b.textContent=ass;});
+ $("#nAssumir").textContent=ass+fichaTot;$("#nAssumirTxt").textContent=ass+" conversas para assumir · "+fichaTot+" fichas para aprovar";$$("[data-bdg]").forEach(b=>{b.hidden=!(ass+fichaTot);b.textContent=ass+fichaTot;});
  const {data:rec}=await sb.from("mensagens").select("telefone").eq("direcao","recebida").gte("criado",hoje0()).limit(1000);
  $("#fEnv").textContent=env;$("#fResp").textContent=new Set((rec||[]).map(r=>r.telefone)).size;$("#fFicha").textContent=fic;$("#fPag").textContent=pgHoje;
  $("#fTotal").textContent="No funil agora: "+interes+" interessados · "+fichaTot+" fichas para aprovar · "+aprov+" aprovados esperando pagar · "+pag+" pagantes";
@@ -258,7 +261,7 @@ function itemLead(L,sub){if(!sub&&(L.status==="sem-whatsapp"||L.status==="numero
 
 let convFiltro="todas";
 async function telaConversas(){const box=$("#convLista");box.innerHTML='<div class="vazio">Carregando…</div>';let gs=await conversas();
- if(convFiltro==="assumir")gs=gs.filter(g=>g.L&&g.L.assumir);if(convFiltro==="quentes")gs=gs.filter(g=>g.L&&g.L.temperatura>=70);if(convFiltro==="sem")gs=gs.filter(g=>!g.rec);
+ if(convFiltro==="assumir")gs=gs.filter(g=>g.L&&(g.L.assumir||g.L.status==="ficha"));if(convFiltro==="quentes")gs=gs.filter(g=>g.L&&g.L.temperatura>=70);if(convFiltro==="sem")gs=gs.filter(g=>!g.rec);
  box.innerHTML=gs.length?gs.map(itemConv).join(""):'<div class="vazio">Nada por aqui.</div>';}
 
 let pesStatus="",buscaT;
@@ -285,7 +288,7 @@ async function abrir(lid,tel){atual={lid,tel};const L=lid?(LEADS[lid]||(await sb
  $("#shAv").textContent=ini(L?.nome||tel);$("#shNome").textContent=L?.nome||tel;$("#shSub").textContent=[L?.sub||L?.categoria,L?.bairro,L?.tel||tel].filter(Boolean).join(" · ");
  const mo=$("#shMotivo");mo.hidden=!(L&&(L.assumir||L.temperatura!=null));mo.innerHTML=L?((L.assumir?"<b>Assuma esta conversa:</b> "+esc(L.assumir_motivo||"")+"<br>":"")+(L.temperatura!=null?"Termômetro "+temp(L.temperatura)+" "+esc(L.temperatura_motivo||""):"")):"";
  const sel=$("#shStatus");sel.innerHTML=Object.entries(STATUS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");sel.value=L?.status||"";sel.disabled=!L;
- $("#shResolvi").hidden=!(L&&L.assumir);$("#shLink").disabled=!(L&&L.pag_token);
+ $("#shResolvi").hidden=!(L&&L.assumir);$("#shRobo").hidden=!(L&&L.assumir);$("#shAprovar").hidden=!(L&&L.status==="ficha");$("#shTexto").value="";$("#shTexto").disabled=$("#shEnviar").disabled=!L;$("#shLink").disabled=!(L&&L.pag_token);
  const q=lid?sb.from("mensagens").select("direcao,texto,criado,situacao").eq("lead_id",lid):sb.from("mensagens").select("direcao,texto,criado,situacao").eq("telefone",tel);
  const {data}=await q.order("criado",{ascending:true}).limit(200);const ch=$("#shChat");
  ch.innerHTML=(data&&data.length)?data.map(m=>`<div class="bal ${m.direcao==="recebida"?"rec":"env"}">${esc(m.texto||"")}<small>${new Date(m.criado).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}${m.direcao!=="recebida"&&m.situacao?" · "+esc(m.situacao):""}</small></div>`).join(""):'<div class="vazio" style="background:#fff;border-radius:10px">Ainda sem mensagens com esta pessoa.</div>';
@@ -295,6 +298,10 @@ $("#sheet").onclick=e=>{if(e.target.id==="sheet")$("#sheet").classList.remove("o
 $("#shStatus").onchange=async e=>{if(!atual?.L)return;const {error}=await sb.from("leads").update({status:e.target.value}).eq("id",atual.L.id);if(error)return toast("Erro: "+error.message);atual.L.status=e.target.value;toast("Status atualizado");};
 $("#shResolvi").onclick=async()=>{if(!atual?.L)return;const {error}=await sb.from("leads").update({assumir:false}).eq("id",atual.L.id);if(error)return toast("Erro: "+error.message);atual.L.assumir=false;$("#shResolvi").hidden=true;toast("Marcado como assumido");};
 $("#shLink").onclick=async()=>{const t=atual?.L?.pag_token;if(!t)return;const u="https://facilitajf.com.br/pagar/?t="+t;try{await navigator.clipboard.writeText(u);toast("Link copiado (cupom FUNDADOR990)");}catch(e){prompt("Copie:",u);}};
+async function fn(acao,body){const {data,error}=await sb.functions.invoke("robo-whatsapp?acao="+acao,{body});if(error){let m=error.message;try{const j=await error.context.json();m=j.erro||m;}catch(e){}return {ok:false,erro:m};}return data||{};}
+$("#shEnviar").onclick=async()=>{const t=$("#shTexto").value.trim();if(!t||!atual?.L)return;$("#shEnviar").disabled=true;const r=await fn("responder",{lead_id:atual.L.id,texto:t});$("#shEnviar").disabled=false;if(r.ok){$("#shTexto").value="";atual.L.assumir=true;toast("Enviada. O robô fica pausado nesta conversa.");abrir(atual.lid,atual.tel);}else toast(r.erro||"Não enviou");};
+$("#shAprovar").onclick=async()=>{if(!atual?.L)return;if(!confirm("Aprovar "+(atual.L.nome||"")+" e mandar o link de pagamento pelo WhatsApp?"))return;const r=await fn("aprovar",{lead_id:atual.L.id});if(r.ok){atual.L.status="aprovado";toast("Aprovado! Link enviado.");abrir(atual.lid,atual.tel);}else{toast(r.erro||"Erro ao aprovar");}};
+$("#shRobo").onclick=async()=>{if(!atual?.L)return;const r=await fn("reativar_robo",{lead_id:atual.L.id});if(r.ok){atual.L.assumir=false;toast("O robô volta a responder esta pessoa.");abrir(atual.lid,atual.tel);}else toast(r.erro||"Erro");};
 $("#shCopTel").onclick=async()=>{const t=atual?.L?.tel||atual?.tel;try{await navigator.clipboard.writeText(t);toast("Telefone copiado");}catch(e){prompt("Copie:",t);}};
 document.addEventListener("click",e=>{const it=e.target.closest(".item[data-lead],.item[data-tel]");if(it){abrir(it.dataset.lead||null,it.dataset.tel||null);}
  const ir=e.target.closest("[data-ir]");if(ir)tela(ir.dataset.ir);});
