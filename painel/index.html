@@ -216,16 +216,23 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
   </header>
 
   <nav class="tabs" id="abas" aria-label="Seções">
-    <button class="tab" type="button" data-aba="prospeccao" aria-selected="true">Prospecção</button>
-    <button class="tab" type="button" data-aba="equipe" data-admin>Equipe</button>
-    <button class="tab" type="button" data-aba="cadastros" data-admin>Cadastros</button>
+    <button class="tab" type="button" data-aba="hoje" data-admin>Hoje</button>
     <button class="tab" type="button" data-aba="prestadores" data-admin>Prestadores</button>
+    <button class="tab" type="button" data-aba="cadastros" data-admin>Cadastros</button>
+    <button class="tab" type="button" data-aba="prospeccao" aria-selected="true">Robô</button>
     <button class="tab" type="button" data-aba="financeiro" data-admin>Financeiro</button>
+    <button class="tab" type="button" data-aba="equipe" hidden>Equipe</button>
   </nav>
 
   <div id="banner" class="banner" hidden></div>
 
-  <!-- ABA PROSPECÇÃO -->
+  <!-- ABA HOJE -->
+  <section id="aba-hoje" hidden style="display:grid;gap:14px">
+    <section class="kpis" id="hKpis" aria-label="Resumo do dia"></section>
+    <div id="hBlocos" style="display:grid;gap:18px"></div>
+  </section>
+
+  <!-- ABA PROSPECÇÃO (ROBÔ) -->
   <section id="aba-prospeccao" style="display:grid;gap:20px">
     <section class="kpis" id="kpis" aria-label="Resumo do funil"></section>
 
@@ -320,7 +327,21 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
         <select id="cTipo" aria-label="Tipo"><option value="profissional">Fichas de profissionais</option><option value="pedido">Pedidos de clientes</option><option value="fotos">Fotos de prestadores</option><option value="">Tudo</option></select>
         <select id="cSit" aria-label="Situação"><option value="nova">Novas</option><option value="vista">Já vistas</option><option value="recusada">Arquivadas</option><option value="">Todas</option></select>
         <span class="count num" id="cCount"></span>
-        <button class="btn main" type="button" id="pmBtn" data-admin>+ Cadastrar prestador à mão</button>
+      </div>
+    </section>
+    <div class="list" id="cList"></div>
+  </section>
+  <section id="aba-prestadores" hidden style="display:grid;gap:14px">
+    <section class="kpis" id="pKpis" aria-label="Resumo dos prestadores"></section>
+    <section class="panel">
+      <h2>Meus prestadores</h2>
+      <p class="note">Cada prestador do começo ao fim: ficha, aprovação, pagamento e site. O pagamento muda sozinho para "Pagou" quando a Cakto avisa.</p>
+      <div class="filters" style="position:static">
+        <input type="search" id="pQ" placeholder="Buscar nome, bairro, telefone ou serviço" aria-label="Buscar prestador">
+        <select id="pCat" aria-label="Serviço"></select>
+        <select id="pSit" aria-label="Etapa"><option value="">Todos</option><option value="ficha">Ficha para aprovar</option><option value="aprovado">Aprovado, esperando pagar</option><option value="assinou">Pagou</option><option value="nosite">Já está no site</option></select>
+        <span class="count num" id="pCount"></span>
+        <button class="btn main" type="button" id="pmBtn">+ Cadastrar prestador à mão</button>
       </div>
     </section>
     <section class="panel" id="pmBox" hidden style="border:2px solid var(--accent)">
@@ -343,20 +364,6 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn wa" type="submit">Salvar prestador</button><span class="saved" id="pmInfo"></span></div>
       </form>
       <div id="pmFotos" style="margin-top:12px"></div>
-    </section>
-    <div class="list" id="cList"></div>
-  </section>
-  <section id="aba-prestadores" hidden style="display:grid;gap:14px">
-    <section class="kpis" id="pKpis" aria-label="Resumo dos prestadores"></section>
-    <section class="panel">
-      <h2>Meus prestadores</h2>
-      <p class="note">Todo mundo que você aprova entra aqui sozinho. Quando pagar, mude para "Pagou"; quando aparecer no site, "Já está no site".</p>
-      <div class="filters" style="position:static">
-        <input type="search" id="pQ" placeholder="Buscar nome, bairro, telefone ou serviço" aria-label="Buscar prestador">
-        <select id="pCat" aria-label="Serviço"></select>
-        <select id="pSit" aria-label="Pagamento"><option value="">Todos</option><option value="aprovado">Aprovado, esperando pagar</option><option value="assinou">Pagou</option><option value="nosite">Já está no site</option></select>
-        <span class="count num" id="pCount"></span>
-      </div>
     </section>
     <div class="list" id="pList"></div>
   </section>
@@ -487,6 +494,7 @@ async function iniciar(){
  montarFiltros();tpls();
  if(isAdmin()){await conferirImportacao();await importarServicos();sb.from("envios").select("id",{count:"exact",head:true}).eq("situacao","nova").then(({count})=>{if(count)document.querySelector('[data-aba="cadastros"]').textContent="Cadastros ("+count+")";});}
  await atualizar();
+ if(isAdmin())document.querySelector('[data-aba="hoje"]').click();
 }
 
 /* ---------- IMPORTAÇÃO (uma vez só) ---------- */
@@ -762,8 +770,37 @@ function tpls(){const ex={primeiro:"Maria",categoria:"Limpeza e serviços domés
 /* ---------- ABAS ---------- */
 document.querySelectorAll("[data-aba]").forEach(b=>b.addEventListener("click",()=>{
  document.querySelectorAll("[data-aba]").forEach(x=>x.setAttribute("aria-selected",x===b?"true":"false"));
- ["prospeccao","equipe","cadastros","prestadores","financeiro"].forEach(a=>$("#aba-"+a).hidden=a!==b.dataset.aba);
- if(b.dataset.aba==="equipe")equipe();if(b.dataset.aba==="cadastros")cadastros();if(b.dataset.aba==="prestadores")prestadores();if(b.dataset.aba==="prospeccao")atualizar();}));
+ ["hoje","prospeccao","equipe","cadastros","prestadores","financeiro"].forEach(a=>$("#aba-"+a).hidden=a!==b.dataset.aba);
+ if(b.dataset.aba==="hoje")hoje();if(b.dataset.aba==="equipe")equipe();if(b.dataset.aba==="cadastros")cadastros();if(b.dataset.aba==="prestadores")prestadores();if(b.dataset.aba==="prospeccao")atualizar();}));
+
+/* ---------- HOJE: só o que precisa da Jessica ---------- */
+async function hoje(){const bx=$("#hBlocos");bx.replaceChildren(el("div",{class:"empty",text:"Carregando…"}));
+ const ini=new Date();ini.setHours(0,0,0,0);
+ const [as,fl,fe,pe,fo,ap,site,pag,env,ped]=await Promise.all([
+  sb.from("leads").select("*").eq("assumir",true).order("assumir_quando",{ascending:true,nullsFirst:false}).limit(50),
+  sb.from("leads").select("*").eq("status","ficha").order("atualizado",{ascending:true,nullsFirst:false}).limit(50),
+  sb.from("envios").select("*").eq("tipo","profissional").eq("situacao","nova").order("criado").limit(50),
+  sb.from("envios").select("*").eq("tipo","pedido").eq("situacao","nova").order("criado").limit(50),
+  sb.from("envios").select("*").eq("tipo","fotos").eq("situacao","nova").order("criado").limit(50),
+  sb.from("leads").select("*").eq("status","aprovado").order("atualizado",{ascending:true,nullsFirst:false}).limit(50),
+  sb.from("leads").select("id",{count:"exact",head:true}).eq("status","nosite"),
+  sb.from("leads").select("id",{count:"exact",head:true}).in("status",["assinou","nosite"]),
+  sb.from("historico").select("id",{count:"exact",head:true}).eq("status","enviada").gte("quando",ini.toISOString()),
+  sb.from("envios").select("id",{count:"exact",head:true}).eq("tipo","pedido").gte("criado",ini.toISOString())]);
+ const k=$("#hKpis");k.replaceChildren();
+ [["No site",site.count||0,"prestadores aparecendo"],["Pagando",pag.count||0,"R$ "+((pag.count||0)*29.9).toLocaleString("pt-BR",{minimumFractionDigits:2})+"/mês"],["Pedidos hoje",ped.count||0,"de clientes pelo site"],["Abordados hoje",env.count||0,"primeiras mensagens (meta 20)"]]
+  .forEach(([l,v,h])=>k.append(el("div",{class:"kpi"},el("div",{class:"l",text:l}),el("div",{class:"v",text:String(v)}),el("div",{class:"h",text:h}))));
+ bx.replaceChildren();let tem=0;
+ const bloco=(titulo,dica,itens,fazer)=>{if(!itens||!itens.length)return;tem+=itens.length;
+  const sec=el("section",{style:"display:grid;gap:10px"},el("h2",{text:titulo+" ("+itens.length+")"}),el("p",{class:"note",text:dica}));
+  const l=el("div",{class:"list"});itens.forEach(x=>l.append(fazer(x)));sec.append(l);bx.append(sec);};
+ bloco("Conversas para assumir","A pessoa perguntou se está falando com um robô. Responda você e toque em \"Já assumi\".",as.data,card);
+ bloco("Fichas para aprovar","Fichas novas do site e quem já está na etapa de aprovação.",[...(fe.data||[]).map(E=>({E})),...(fl.data||[])],x=>x.E?cartaoEnvio(x.E):card(x));
+ bloco("Pedidos sem prestador","Pedidos de clientes que ainda não foram passados para ninguém.",pe.data,cartaoEnvio);
+ bloco("Fotos novas","Fotos que os prestadores mandaram pelo site.",fo.data,cartaoEnvio);
+ bloco("Esperando pagar","Aprovados que ainda não pagaram. Quando a Cakto avisar, saem daqui sozinhos.",ap.data,card);
+ if(!tem)bx.append(el("div",{class:"empty",text:"Tudo em dia ✓ Nada precisa de você agora."}));
+ const tab=document.querySelector('[data-aba="hoje"]');tab.textContent="Hoje"+(tem?" ("+tem+")":"");}
 
 /* ---------- EQUIPE (só admin) ---------- */
 const PAPEL={admin:"Administradora",equipe:"Equipe",pendente:"Aguardando",bloqueado:"Bloqueado"};
@@ -853,7 +890,7 @@ function cartaoEnvio(E){const d=E.dados||{};const c=el("article",{class:"card s-
  c.append(dl);
  const act=el("div",{class:"actions"});const tel=soDig(d["WhatsApp"]);const info=el("span",{class:"saved"});
  if(tel.length>=10)act.append(el("a",{class:"btn wa",href:wa(tel,"Olá, "+String(d["Nome"]||"").split(" ")[0]+"! Aqui é a Jessica, da Facilita JF. Recebi sua "+(E.tipo==="pedido"?"mensagem pedindo "+(d["Serviço"]||"um serviço"):"ficha de cadastro")+"."),target:"_blank",rel:"noopener",text:"Abrir WhatsApp"}));
- const marca=(sit,extra={})=>sb.from("envios").update(Object.assign({situacao:sit},extra)).eq("id",E.id).then(({error})=>{if(error){info.textContent=erroTxt(error);return;}cadastros();});
+ const marca=(sit,extra={})=>sb.from("envios").update(Object.assign({situacao:sit},extra)).eq("id",E.id).then(({error})=>{if(error){info.textContent=erroTxt(error);return;}cadastros();if(!$("#aba-hoje").hidden)hoje();});
  if(E.tipo==="profissional"&&E.situacao!=="aprovada"&&tel.length>=10){const b=el("button",{class:"btn main",type:"button",text:"Levar para aprovar"});
   b.onclick=async()=>{b.disabled=true;info.textContent="Procurando na Prospecção…";
    const nota=("Ficha "+new Date(E.criado).toLocaleDateString("pt-BR")+": "+[d["Serviços"],d["Outro serviço"]!=="-"?d["Outro serviço"]:"",d["Experiência"],d["Sobre o trabalho"]!=="-"?d["Sobre o trabalho"]:"","Sai de "+(d["Bairro de saída (uso interno)"]||"?"),"Atende "+(d["Atende"]||"?"),d["Dias"],d["Horários"]].filter(Boolean).join(". ")).slice(0,500);
@@ -871,7 +908,7 @@ function cartaoEnvio(E){const d=E.dados||{};const c=el("article",{class:"card s-
  c.append(act,info);return c;}
 
 /* ---------- PRESTADORES (aprovados) ---------- */
-const PREST=["aprovado","assinou","nosite"];
+const PREST=["ficha","aprovado","assinou","nosite"];
 let pInit=false,tpq;
 async function prestadores(){
  if(!pInit){pInit=true;const pc=$("#pCat");pc.append(el("option",{value:"",text:"Todos os serviços"}));CATS.forEach(c=>pc.append(el("option",{value:c,text:c})));
@@ -888,7 +925,7 @@ async function prestadores(){
  const {data,count,error}=await q.order("atualizado",{ascending:false,nullsFirst:false}).limit(200);
  const box=$("#pList");box.replaceChildren();if(error){box.append(el("div",{class:"empty",text:erroTxt(error)}));return;}
  $("#pCount").textContent=(count||0)+" prestadores";
- if(!data.length)box.append(el("div",{class:"empty",text:"Ninguém aqui ainda. Quem você aprovar na Prospecção aparece aqui."}));
+ if(!data.length)box.append(el("div",{class:"empty",text:"Ninguém aqui ainda. Quem mandar a ficha ou for cadastrado à mão aparece aqui."}));
  const ids=data.map(L=>L.id);
  const [{data:pf},{data:ac}]=ids.length?await Promise.all([sb.from("prestador_perfil").select("*").in("lead_id",ids),sb.from("prestador_acesso").select("lead_id").in("lead_id",ids)]):[{data:[]},{data:[]}];
  const PF=Object.fromEntries((pf||[]).map(x=>[x.lead_id,x]));const AC=new Set((ac||[]).map(x=>x.lead_id));
