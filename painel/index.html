@@ -68,6 +68,10 @@ input,select,button,textarea{font:inherit;color:var(--fg)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px;min-width:0;border-left:4px solid var(--line)}
 .card.s-interessado,.card.s-cadastro,.card.s-ficha{border-left-color:var(--accent)}
 .card.s-aprovado,.card.s-assinou,.card.s-nosite{border-left-color:var(--ok)}
+.conversa{display:grid;gap:6px;margin-top:8px;max-height:360px;overflow:auto;padding:4px}
+.bolha{max-width:85%;padding:8px 10px;border-radius:12px;white-space:pre-wrap;font-size:14px;line-height:1.35}
+.bolha.enviada{justify-self:end;background:#DCF8C6}.bolha.recebida{justify-self:start;background:#F1F3F7}
+.bolha small{display:block;opacity:.6;font-size:11px;margin-top:2px}
 .assumir{background:#FFF4D6;border:1px solid #F2C94C;border-radius:10px;padding:10px 12px;margin:8px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.assumir .btn{margin-left:auto}
 .card.s-sem-interesse,.card.s-recusado,.card.s-numero-errado,.card.s-nao-contatar{border-left-color:var(--bad);opacity:.75}
 .card.s-enviada,.card.s-respondeu{border-left-color:var(--warn)}
@@ -248,6 +252,25 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
 
   <!-- ABA PROSPECÇÃO (ROBÔ) -->
   <section id="aba-prospeccao" style="display:grid;gap:20px">
+    <section class="panel" id="roboBox" data-admin>
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+        <h2>Robô de prospecção</h2>
+        <button class="btn" type="button" id="roboLiga"></button>
+      </div>
+      <p class="note" id="roboAviso"></p>
+      <section class="kpis" id="roboKpis" aria-label="Robô hoje"></section>
+      <details style="margin-top:8px"><summary>Ajustes do robô</summary>
+        <div class="form" style="margin-top:8px">
+          <label>Primeiras mensagens por dia<select id="roboLimite"><option>10</option><option>20</option><option>30</option><option>40</option></select></label>
+          <label>Começa às<select id="roboIni"></select></label>
+          <label>Para às<select id="roboFim"></select></label>
+          <label>Espera do prestador num pedido<select id="pedEspera"><option value="30">30 minutos</option><option value="60">1 hora</option><option value="120">2 horas</option></select></label>
+          <span class="saved" id="roboInfo"></span>
+        </div>
+      </details>
+      <h3 style="margin-top:14px">Últimas respostas</h3>
+      <div id="roboFeed" style="display:grid;gap:6px"></div>
+    </section>
     <section class="kpis" id="kpis" aria-label="Resumo do funil"></section>
 
     <section class="panel" id="passos">
@@ -655,6 +678,14 @@ function card(L){const s=L.status;
  const ph=el("div",{class:"phone"},el("code",{text:fmtTel(L.tel)}));
  if(isAdmin()&&L.responsavel){const p=PERFIS.find(x=>x.id===L.responsavel);if(p&&p.id!==EU.id)ph.append(el("span",{class:"pill tag",text:"com "+((p.nome||p.email).split(" ")[0])}));}
  c.append(ph);
+ if(isAdmin()){const dc=el("details",{},el("summary",{text:"Conversa no WhatsApp"}));
+  dc.addEventListener("toggle",async()=>{if(!dc.open||dc.dataset.ok)return;dc.dataset.ok="1";const cv=el("div",{class:"conversa"},el("div",{class:"note",text:"Carregando…"}));dc.append(cv);
+   const {data:ms,error}=await sb.from("mensagens").select("direcao,texto,modelo,situacao,criado").eq("lead_id",L.id).order("criado").limit(200);
+   cv.replaceChildren();if(error)return cv.append(el("div",{class:"note",text:erroTxt(error)}));
+   if(!ms||!ms.length)return cv.append(el("div",{class:"note",text:"Nenhuma mensagem pelo robô ainda."}));
+   ms.forEach(m=>cv.append(el("div",{class:"bolha "+m.direcao},document.createTextNode(m.texto||("[modelo "+(m.modelo||"")+"]")),el("small",{text:new Date(m.criado).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})+(m.direcao==="enviada"?" · "+m.situacao:"")}))));
+   cv.scrollTop=cv.scrollHeight;});
+  c.append(dc);}
  if(L.assumir){const av=el("div",{class:"assumir"},el("strong",{text:"Assuma esta conversa"}),el("span",{text:" "+(L.assumir_motivo||"A pessoa perguntou se está falando com um robô.")}));
   const ok=el("button",{class:"btn",type:"button",text:"Já assumi"});
   ok.addEventListener("click",()=>salvar(L,{assumir:false}).then(()=>{av.remove();toast("Conversa assumida")}).catch(e=>toast(erroTxt(e))));
@@ -785,7 +816,34 @@ function tpls(){const ex={primeiro:"Maria",categoria:"Limpeza e serviços domés
 document.querySelectorAll("[data-aba]").forEach(b=>b.addEventListener("click",()=>{
  document.querySelectorAll("[data-aba]").forEach(x=>x.setAttribute("aria-selected",x===b?"true":"false"));
  ["hoje","pedidos","prospeccao","equipe","cadastros","prestadores","financeiro"].forEach(a=>$("#aba-"+a).hidden=a!==b.dataset.aba);
- if(b.dataset.aba==="hoje")hoje();if(b.dataset.aba==="pedidos")pedidos();if(b.dataset.aba==="equipe")equipe();if(b.dataset.aba==="cadastros")cadastros();if(b.dataset.aba==="prestadores")prestadores();if(b.dataset.aba==="prospeccao")atualizar();}));
+ if(b.dataset.aba==="hoje")hoje();if(b.dataset.aba==="pedidos")pedidos();if(b.dataset.aba==="equipe")equipe();if(b.dataset.aba==="cadastros")cadastros();if(b.dataset.aba==="prestadores")prestadores();if(b.dataset.aba==="prospeccao"){atualizar();if(isAdmin())robo();}}));
+
+/* ---------- ROBÔ ---------- */
+let rInit=false,CFG={};
+const salvaCfg=(chave,valor)=>sb.from("config").upsert({chave,valor:String(valor)},{onConflict:"chave"});
+async function robo(){
+ const {data:cf}=await sb.from("config").select("chave,valor").or("chave.like.robo_%,chave.like.pedido_%");CFG=Object.fromEntries((cf||[]).map(x=>[x.chave,x.valor]));
+ if(!rInit){rInit=true;
+  for(let h=6;h<=23;h++){$("#roboIni").append(el("option",{value:String(h),text:h+"h"}));$("#roboFim").append(el("option",{value:String(h),text:h+"h"}));}
+  const liga=(id,chave)=>$(id).addEventListener("change",async e=>{const {error}=await salvaCfg(chave,e.target.value);$("#roboInfo").textContent=error?erroTxt(error):"Salvo";robo();});
+  liga("#roboLimite","robo_limite_dia");liga("#roboIni","robo_hora_inicio");liga("#roboFim","robo_hora_fim");liga("#pedEspera","pedido_espera_min");
+  $("#roboLiga").onclick=async()=>{const novo=CFG.robo_ligado==="sim"?"nao":"sim";const {error}=await salvaCfg("robo_ligado",novo);if(error)return toast(erroTxt(error));toast(novo==="sim"?"Robô ligado":"Robô pausado");robo();};}
+ $("#roboLimite").value=CFG.robo_limite_dia||"20";$("#roboIni").value=CFG.robo_hora_inicio||"8";$("#roboFim").value=CFG.robo_hora_fim||"20";$("#pedEspera").value=CFG.pedido_espera_min||"60";
+ const lig=CFG.robo_ligado==="sim";const bt=$("#roboLiga");bt.textContent=lig?"Pausar robô":"Ligar robô";bt.className="btn "+(lig?"":"wa");
+ $("#roboAviso").textContent=(lig?"Ligado: ":"Pausado: ")+"manda até "+(CFG.robo_limite_dia||20)+" primeiras mensagens por dia, das "+(CFG.robo_hora_inicio||8)+"h às "+(CFG.robo_hora_fim||20)+"h, e responde quem escrever a qualquer hora. Começa a enviar de verdade quando a AiSensy estiver conectada.";
+ const ini=new Date();ini.setHours(0,0,0,0);const d7=new Date(Date.now()-7*864e5).toISOString();
+ const [env,rec,int,blq,feed]=await Promise.all([
+  sb.from("mensagens").select("id",{count:"exact",head:true}).eq("direcao","enviada").eq("tipo","modelo").gte("criado",ini.toISOString()),
+  sb.from("mensagens").select("id",{count:"exact",head:true}).eq("direcao","recebida").gte("criado",ini.toISOString()),
+  sb.from("leads").select("id",{count:"exact",head:true}).in("status",["interessado","negociando","quase-fechado"]),
+  sb.from("leads").select("id",{count:"exact",head:true}).eq("status","nao-contatar"),
+  sb.from("mensagens").select("lead_id,texto,criado,leads(nome)").eq("direcao","recebida").gte("criado",d7).order("criado",{ascending:false}).limit(15)]);
+ const k=$("#roboKpis");k.replaceChildren();
+ [["Enviadas hoje",(env.count||0)+" / "+(CFG.robo_limite_dia||20),"primeiras mensagens"],["Respostas hoje",rec.count||0,"mensagens recebidas"],["Em negociação",int.count||0,"interessados, negociando, quase fechado"],["Bloqueados",blq.count||0,"pediram para não receber"]]
+  .forEach(([l,v,h])=>k.append(el("div",{class:"kpi"},el("div",{class:"l",text:l}),el("div",{class:"v",text:String(v)}),el("div",{class:"h",text:h}))));
+ const f=$("#roboFeed");f.replaceChildren();
+ if(!feed.data||!feed.data.length)f.append(el("div",{class:"note",text:"Nenhuma resposta nos últimos 7 dias."}));
+ (feed.data||[]).forEach(m=>f.append(el("div",{class:"bolha recebida",style:"max-width:100%"},el("strong",{text:((m.leads&&m.leads.nome)||"Contato")+": "}),document.createTextNode(m.texto||""),el("small",{text:new Date(m.criado).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}))));}
 
 /* ---------- PEDIDOS ---------- */
 const ETAPA={novo:"Novo",avisados:"Prestadores avisados",sem_prestador:"Sem prestador",aceito:"Aceito",feito:"Feito",avaliado:"Avaliado",cancelado:"Cancelado"};
