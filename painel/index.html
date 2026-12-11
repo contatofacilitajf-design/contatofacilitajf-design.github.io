@@ -607,7 +607,7 @@ async function iniciar(){
  montarFiltros();tpls();
  if(isAdmin()){await conferirImportacao();await importarServicos();sb.from("envios").select("id",{count:"exact",head:true}).eq("situacao","nova").then(({count})=>{if(count)document.querySelector('[data-aba="cadastros"]').textContent="Cadastros ("+count+")";});}
  await atualizar();
- if(isAdmin()){document.querySelector('[data-aba="hoje"]').click();abrirApp2();}
+ if(isAdmin()){if(!/[?&]antigo=1/.test(location.search)){location.replace('/painel/novo/');return;}document.querySelector('[data-aba="hoje"]').click();abrirApp2();}
 }
 
 /* ---------- IMPORTAÇÃO (uma vez só) ---------- */
