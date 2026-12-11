@@ -270,6 +270,7 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
     <section id="a2-numeros" class="a2-tela" hidden>
       <h2 class="a2-h">Números</h2>
       <div id="a2Nums" class="a2-grade"></div>
+      <div class="a2-card" style="margin-top:16px"><span class="a2-tag av">Ligar as vendas</span><div class="t">Webhook da Cakto</div><div class="d">Toque no botão para copiar o endereço completo. Depois cole no campo URL do webhook na Cakto (Integrações → Webhooks) e salve.</div><button class="a2-btn" type="button" id="a2CopiaCakto">Copiar endereço da Cakto</button></div>
       <p class="a2-sub" style="margin-top:18px"><a href="#" id="a2Completo">Abrir painel completo (modo avançado)</a></p>
     </section>
   </main>
@@ -1384,6 +1385,9 @@ function a2FecharFolha(){const pm=$("#pmBox");if(pm&&$("#a2FolhaC").contains(pm)
 $("#a2Fechar").onclick=a2FecharFolha;$("#a2Folha").addEventListener("click",e=>{if(e.target.id==="a2Folha")a2FecharFolha();});
 
 /* ----- NÚMEROS ----- */
+$("#a2CopiaCakto").onclick=async()=>{const {data,error}=await sb.from("config").select("valor").eq("chave","token_webhook_cakto").maybeSingle();if(error||!data)return toast("Não consegui ler o endereço.");
+ const url="https://xykztgmsdsztlljkruqx.supabase.co/functions/v1/cakto-webhook?t="+data.valor;
+ try{await navigator.clipboard.writeText(url);toast("Endereço copiado! Agora cole na Cakto.");}catch(e){prompt("Copie este endereço:",url);}};
 async function a2Numeros(){const box=$("#a2Nums");box.replaceChildren(el("div",{class:"a2-vazio",text:"Carregando…"}));
  const ini=new Date();ini.setHours(0,0,0,0);const mes=new Date(ini.getFullYear(),ini.getMonth(),1).toISOString();const sem=new Date(Date.now()-7*864e5).toISOString();
  const c=k=>sb.from("leads").select("id",{count:"exact",head:true}).in("status",k);
