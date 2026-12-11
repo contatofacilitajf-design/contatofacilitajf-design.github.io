@@ -320,7 +320,29 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
         <select id="cTipo" aria-label="Tipo"><option value="profissional">Fichas de profissionais</option><option value="pedido">Pedidos de clientes</option><option value="">Tudo</option></select>
         <select id="cSit" aria-label="Situação"><option value="nova">Novas</option><option value="vista">Já vistas</option><option value="recusada">Arquivadas</option><option value="">Todas</option></select>
         <span class="count num" id="cCount"></span>
+        <button class="btn main" type="button" id="pmBtn" data-admin>+ Cadastrar prestador à mão</button>
       </div>
+    </section>
+    <section class="panel" id="pmBox" hidden style="border:2px solid var(--accent)">
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h2>Cadastrar prestador à mão</h2><button class="btn small" type="button" id="pmFechar">Fechar</button></div>
+      <p class="note">Para quem mandou os dados pelo WhatsApp, por telefone ou pessoalmente. Primeiro salve os dados; depois aparecem os campos de foto.</p>
+      <form id="pmForm" class="form" novalidate>
+        <label>Nome *<input id="pmNome" maxlength="80"></label>
+        <label>Nome que aparece no site<input id="pmExib" maxlength="80" placeholder="ex.: João Pintor"></label>
+        <label>WhatsApp com DDD *<input id="pmTel" inputmode="tel" placeholder="(32) 99999-9999"></label>
+        <label>E-mail<input id="pmEmail" type="email" maxlength="120"></label>
+        <label>Categoria *<select id="pmCat"></select></label>
+        <label>Serviços que faz *<input id="pmServ" maxlength="200" placeholder="ex.: pintura residencial, textura, grafiato"></label>
+        <label>Bairro de onde sai<input id="pmBairro" maxlength="60"></label>
+        <label>Bairros que atende<input id="pmBairros" maxlength="300" placeholder="ex.: Centro, São Pedro, Cascatinha"></label>
+        <label>Dias<input id="pmDias" maxlength="100" placeholder="ex.: segunda a sábado"></label>
+        <label>Horários<input id="pmHoras" maxlength="100" placeholder="ex.: 7h às 18h"></label>
+        <label>Faixa de preço<input id="pmPreco" maxlength="120" placeholder="ex.: a partir de R$ 150 a diária"></label>
+        <label>Sobre o trabalho<textarea id="pmSobre" maxlength="600" rows="3"></textarea></label>
+        <label>Situação<select id="pmSit"><option value="ficha">Ficha recebida (para aprovar)</option><option value="aprovado">Aprovado, esperando pagar</option><option value="assinou">Pagou</option><option value="nosite">Já está no site</option></select></label>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn wa" type="submit">Salvar prestador</button><span class="saved" id="pmInfo"></span></div>
+      </form>
+      <div id="pmFotos" style="margin-top:12px"></div>
     </section>
     <div class="list" id="cList"></div>
   </section>
@@ -782,6 +804,27 @@ const CATMAP=[["Limpeza e serviços domésticos",/diar|faxin|limpez|dom[eé]stic
 const catDe=t=>{for(const [c,r] of CATMAP)if(r.test(t||""))return c;return "Outros serviços pessoais";};
 const soDig=t=>{let d=String(t||"").replace(/\D/g,"");if(d.startsWith("55")&&d.length>11)d=d.slice(2);return d;};
 ["#cTipo","#cSit"].forEach(x=>$(x).addEventListener("change",cadastros));
+/* ---------- CADASTRAR PRESTADOR À MÃO ---------- */
+(()=>{const pc=$("#pmCat");CATS.forEach(c=>pc.append(el("option",{value:c,text:c})));})();
+$("#pmBtn").onclick=()=>{$("#pmBox").hidden=false;$("#pmFotos").replaceChildren();$("#pmNome").focus();};
+$("#pmFechar").onclick=()=>{$("#pmBox").hidden=true;};
+$("#pmForm").addEventListener("submit",async ev=>{ev.preventDefault();const info=$("#pmInfo");const v=id=>$(id).value.trim();
+ const nome=v("#pmNome");let tel=$("#pmTel").value.replace(/\D/g,"");if(tel.startsWith("55")&&tel.length>11)tel=tel.slice(2);
+ if(!nome)return info.textContent="Falta o nome.";if(tel.length<10||tel.length>11)return info.textContent="Telefone com DDD, ex.: (32) 99999-9999.";
+ if(!v("#pmServ"))return info.textContent="Falta dizer os serviços.";
+ info.textContent="Salvando…";
+ const sit=$("#pmSit").value;const nota=("Cadastro à mão "+new Date().toLocaleDateString("pt-BR")+": "+[v("#pmServ"),v("#pmPreco"),v("#pmSobre")].filter(Boolean).join(". ")).slice(0,500);
+ const {data:ach,error:e1}=await sb.from("leads").select("id,nome").eq("tel",tel).limit(1);if(e1)return info.textContent=erroTxt(e1);
+ let lid;
+ const campos={nome,primeiro:nome.split(/\s+/)[0],categoria:$("#pmCat").value,sub:v("#pmServ").slice(0,60),bairro:v("#pmBairro"),email:v("#pmEmail")||null,status:sit,anotacao:nota};
+ if(ach&&ach.length){lid=ach[0].id;const {error}=await sb.from("leads").update(campos).eq("id",lid);if(error)return info.textContent=erroTxt(error);}
+ else{lid="m-"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  const {error}=await sb.from("leads").insert(Object.assign({id:lid,tel,manual:true,origem:"Cadastro à mão",nivel:"C",nota:0,responsavel:EU.id},campos));if(error)return info.textContent=erroTxt(error);}
+ const perfil={lead_id:lid,nome_exibicao:v("#pmExib")||nome,whatsapp:tel,email:v("#pmEmail")||null,servicos:v("#pmServ"),bairros:v("#pmBairros"),dias:v("#pmDias"),horarios:v("#pmHoras"),sobre:v("#pmSobre"),faixa_preco:v("#pmPreco"),atualizado:new Date().toISOString(),revisado:true};
+ const {data:P,error:e2}=await sb.from("prestador_perfil").upsert(perfil,{onConflict:"lead_id"}).select().maybeSingle();if(e2)return info.textContent=erroTxt(e2);
+ info.textContent=(ach&&ach.length?"Atualizado (já estava na lista como "+ach[0].nome+")":"Salvo!")+" Agora envie as fotos.";
+ const box=$("#pmFotos");box.replaceChildren(el("h3",{text:"Fotos de "+nome}),editorFotos(lid,P,()=>{}));
+ toast(nome+": "+STL[sit]);});
 async function cadastros(){const box=$("#cList");box.replaceChildren(el("div",{class:"empty",text:"Carregando…"}));
  let q=sb.from("envios").select("*",{count:"exact"}).order("criado",{ascending:false}).limit(100);
  if($("#cTipo").value)q=q.eq("tipo",$("#cTipo").value);if($("#cSit").value)q=q.eq("situacao",$("#cSit").value);
