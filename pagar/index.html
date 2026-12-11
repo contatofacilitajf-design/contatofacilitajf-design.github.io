@@ -9,7 +9,8 @@ const fala=(h)=>{m.innerHTML=h+'<p>Dúvidas: <a href="https://wa.me/553298806221
 if(!/^[a-f0-9]{12,40}$/.test(t)){fala("<p>Este link de pagamento está incompleto. Peça um novo para a Jessica.</p>");return;}
 try{const r=await fetch("https://xykztgmsdsztlljkruqx.supabase.co/functions/v1/abacate-pay?acao=link",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t})});
 const j=await r.json();
-if(j.url){location.replace(j.url);return;}
+if(j.url){m.innerHTML='<p>1º mês por <strong>R$ 9,90</strong>, depois R$ 29,90 por mês, sem fidelidade.</p><div style="background:#fff7ed;border:2px dashed #f59e0b;border-radius:12px;padding:14px;margin:14px 0"><p style="margin:0 0 6px">Na tela de pagamento, no campo <strong>Desconto</strong>, digite o cupom:</p><p style="font-size:1.5rem;font-weight:800;letter-spacing:2px;margin:6px 0">FUNDADOR990</p><button id="cp" type="button" style="border:0;background:#f59e0b;color:#fff;padding:8px 14px;border-radius:8px;font-weight:600">Copiar cupom</button></div><a class="b" href="'+encodeURI(j.url)+'">Ir para o pagamento seguro</a><p style="font-size:.85rem;color:#6b7280;margin-top:14px">Pagamento com cartão de crédito pela Abacate Pay.</p>';
+ document.getElementById("cp").onclick=async()=>{try{await navigator.clipboard.writeText("FUNDADOR990");document.getElementById("cp").textContent="Copiado!";}catch(e){}};return;}
 if(j.erro==="pago"){fala("<p><strong>Seu pagamento já está confirmado.</strong> Obrigada!</p>");return;}
 fala("<p>Não consegui abrir o pagamento agora ("+String(j.erro||"erro").replace(/[<>&]/g,"")+"). Tente de novo em alguns minutos.</p>");
 }catch(e){fala("<p>Sem conexão. Tente de novo em alguns minutos.</p>");}})();
