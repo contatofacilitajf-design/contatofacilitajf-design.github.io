@@ -68,6 +68,45 @@ input,select,button,textarea{font:inherit;color:var(--fg)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px;min-width:0;border-left:4px solid var(--line)}
 .card.s-interessado,.card.s-cadastro,.card.s-ficha{border-left-color:var(--accent)}
 .card.s-aprovado,.card.s-assinou,.card.s-nosite{border-left-color:var(--ok)}
+
+/* ---------- painel novo ---------- */
+body.modo2 #telaApp{display:none!important}
+#app2{max-width:640px;margin:0 auto;min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.a2-top{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line,rgba(0,0,0,.08))}
+.a2-marca{display:flex;align-items:center;gap:8px;font-size:1.05rem}.a2-marca svg{width:26px;height:26px}
+.a2-robo{font-size:.8rem;padding:6px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:600;cursor:pointer;border:0}
+.a2-main{padding:8px 16px}
+.a2-h{font-size:1.6rem;margin:12px 0 2px}.a2-sub{color:var(--muted);margin:0 0 14px}
+.a2-lista{display:grid;gap:12px}
+.a2-card{background:var(--card,#fff);border-radius:18px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.08);display:grid;gap:10px}
+.a2-card .t{font-size:1.05rem;font-weight:700;line-height:1.3}.a2-card .d{color:var(--muted);font-size:.92rem;line-height:1.35}
+.a2-tag{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.02em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);width:max-content}
+.a2-tag.urg{background:var(--bad-soft);color:var(--bad)}.a2-tag.ok{background:var(--ok-soft);color:var(--ok)}.a2-tag.av{background:var(--warn-soft);color:var(--warn)}
+.a2-btn{display:block;width:100%;text-align:center;font:inherit;font-weight:700;font-size:1.02rem;padding:15px;border-radius:14px;border:0;background:var(--accent);color:#fff;cursor:pointer;text-decoration:none}
+.a2-btn.wa{background:var(--wa)}.a2-btn.a2-sec{background:var(--accent-soft);color:var(--accent);margin-top:14px}
+.a2-link{background:none;border:0;color:var(--muted);font:inherit;font-size:.88rem;text-decoration:underline;cursor:pointer;padding:2px 0;justify-self:start}
+.a2-vazio{text-align:center;padding:48px 16px;color:var(--muted)}.a2-vazio b{display:block;font-size:2.4rem;margin-bottom:6px}
+.a2-busca{width:100%;font:inherit;font-size:1.05rem;padding:14px 16px;border-radius:14px;border:1px solid var(--line,#d5dbe8);background:var(--card,#fff);color:var(--fg);margin-bottom:10px}
+.a2-chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
+.a2-chips button{flex:none;font:inherit;font-size:.88rem;padding:8px 14px;border-radius:999px;border:1px solid var(--line,#d5dbe8);background:var(--card,#fff);color:var(--fg);cursor:pointer}
+.a2-chips button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.a2-pes{display:flex;gap:12px;align-items:center;cursor:pointer}
+.a2-av{flex:none;width:44px;height:44px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:800;overflow:hidden}.a2-av img{width:100%;height:100%;object-fit:cover}
+.a2-pes .info{flex:1;min-width:0}.a2-pes .n{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.a2-pes .m{color:var(--muted);font-size:.86rem}
+.a2-barra{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px}.a2-barra span{height:6px;border-radius:3px;background:var(--line,#dfe4ef)}.a2-barra span.on{background:var(--ok)}
+.a2-passos{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;font-size:.68rem;color:var(--muted);text-align:center;margin-top:4px}
+.a2-grade{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.a2-num{background:var(--card,#fff);border-radius:18px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}.a2-num .v{font-size:1.7rem;font-weight:800}.a2-num .l{color:var(--muted);font-size:.85rem}.a2-num.full{grid-column:1/-1}
+.a2-nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--card,#fff);border-top:1px solid var(--line,rgba(0,0,0,.08));padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px));z-index:10}
+.a2-nav button{flex:1;max-width:213px;background:none;border:0;font:inherit;font-size:.78rem;color:var(--muted);display:grid;justify-items:center;gap:2px;padding:6px;cursor:pointer;position:relative}
+.a2-nav button[aria-current="page"]{color:var(--accent);font-weight:700}.a2-ic{font-size:1.35rem}
+.a2-nav i{position:absolute;top:2px;left:calc(50% + 8px);background:var(--bad);color:#fff;font-style:normal;font-size:.7rem;font-weight:700;border-radius:999px;padding:1px 6px}
+.a2-folha{position:fixed;inset:0;background:rgba(10,15,30,.45);z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.a2-folha-in{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom,0px));position:relative}
+.a2-fechar{position:absolute;top:10px;right:12px;border:0;background:var(--accent-soft);color:var(--accent);width:36px;height:36px;border-radius:50%;font-size:1rem;cursor:pointer}
+.a2-folha details{margin-top:12px}.a2-folha summary{cursor:pointer;font-weight:600;padding:8px 0}
+@media (min-width:900px){#app2{max-width:900px}.a2-lista{grid-template-columns:1fr 1fr}.a2-grade{grid-template-columns:repeat(3,1fr)}}
+
 .conversa{display:grid;gap:6px;margin-top:8px;max-height:360px;overflow:auto;padding:4px}
 .bolha{max-width:85%;padding:8px 10px;border-radius:12px;white-space:pre-wrap;font-size:14px;line-height:1.35}
 .bolha.enviada{justify-self:end;background:#DCF8C6}.bolha.recebida{justify-self:start;background:#F1F3F7}
@@ -209,6 +248,39 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
 </div>
 
 <!-- PAINEL -->
+<!-- PAINEL NOVO (app de celular): Agora · Pessoas · Números -->
+<div id="app2" hidden>
+  <header class="a2-top">
+    <div class="a2-marca"><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="18" height="18" rx="5" fill="#FDB022"/><rect x="24" y="2" width="18" height="18" rx="5" fill="#12B76A"/><rect x="2" y="24" width="18" height="18" rx="5" fill="#1652F0"/><rect x="24" y="24" width="18" height="18" rx="5" fill="#E0392D"/></svg><b>Facilita JF</b></div>
+    <div class="a2-robo" id="a2Robo"></div>
+  </header>
+  <main class="a2-main">
+    <section id="a2-agora" class="a2-tela">
+      <h2 class="a2-h">Agora</h2>
+      <p class="a2-sub" id="a2AgoraSub">Só o que precisa de você.</p>
+      <div id="a2Tarefas" class="a2-lista"></div>
+    </section>
+    <section id="a2-pessoas" class="a2-tela" hidden>
+      <h2 class="a2-h">Pessoas</h2>
+      <input id="a2Busca" class="a2-busca" type="search" placeholder="Buscar nome, bairro ou telefone" aria-label="Buscar pessoa">
+      <div class="a2-chips" id="a2Chips"></div>
+      <div id="a2Pessoas" class="a2-lista"></div>
+      <button class="a2-btn a2-sec" type="button" id="a2Novo">+ Cadastrar prestador</button>
+    </section>
+    <section id="a2-numeros" class="a2-tela" hidden>
+      <h2 class="a2-h">Números</h2>
+      <div id="a2Nums" class="a2-grade"></div>
+      <p class="a2-sub" style="margin-top:18px"><a href="#" id="a2Completo">Abrir painel completo (modo avançado)</a></p>
+    </section>
+  </main>
+  <nav class="a2-nav" aria-label="Telas">
+    <button type="button" data-t="agora" aria-current="page"><span class="a2-ic">✅</span>Agora<i id="a2Badge" hidden></i></button>
+    <button type="button" data-t="pessoas"><span class="a2-ic">👥</span>Pessoas</button>
+    <button type="button" data-t="numeros"><span class="a2-ic">📊</span>Números</button>
+  </nav>
+  <div id="a2Folha" class="a2-folha" hidden><div class="a2-folha-in"><button type="button" class="a2-fechar" id="a2Fechar" aria-label="Fechar">✕</button><div id="a2FolhaC"></div></div></div>
+</div>
+
 <div class="wrap" id="telaApp" hidden>
   <header>
     <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="18" height="18" rx="5" fill="#FDB022"/><rect x="24" y="2" width="18" height="18" rx="5" fill="#12B76A"/><rect x="2" y="24" width="18" height="18" rx="5" fill="#1652F0"/><rect x="24" y="24" width="18" height="18" rx="5" fill="#F04438"/></svg>
@@ -531,7 +603,7 @@ async function iniciar(){
  montarFiltros();tpls();
  if(isAdmin()){await conferirImportacao();await importarServicos();sb.from("envios").select("id",{count:"exact",head:true}).eq("situacao","nova").then(({count})=>{if(count)document.querySelector('[data-aba="cadastros"]').textContent="Cadastros ("+count+")";});}
  await atualizar();
- if(isAdmin())document.querySelector('[data-aba="hoje"]').click();
+ if(isAdmin()){document.querySelector('[data-aba="hoje"]').click();abrirApp2();}
 }
 
 /* ---------- IMPORTAÇÃO (uma vez só) ---------- */
@@ -1210,6 +1282,124 @@ async function mandarParaPrestador(E,info){const d=E.dados||{};
   await sb.from("envios").update({situacao:"vista"}).eq("id",E.id);
   const p=ps.find(x=>x.id===sel.value);info.replaceChildren(document.createTextNode("Mandado para "+p.nome.split(" ")[0]+". Avise no WhatsApp que tem pedido novo na área dele."));};
  info.replaceChildren(sel,ok);}
+
+/* ================= PAINEL NOVO: Agora · Pessoas · Números ================= */
+const PASSO_DE={novo:0,enviada:0,"follow-up":0,respondeu:0,interessado:0,negociando:0,"quase-fechado":0,cadastro:1,ficha:1,aprovado:2,assinou:3,nosite:4};
+const FORA={"sem-interesse":"Sem interesse",recusado:"Recusado","numero-errado":"Número errado","nao-contatar":"Não quer contato"};
+const PASSOS=["Contato","Ficha","Aprovado","Pagou","No site"];
+let A2_TELA="agora",A2_FILTRO="todos",A2_T;
+const primeiroNome=n=>String(n||"").trim().split(/\s+/)[0]||"";
+function a2Barra(st){const p=PASSO_DE[st];const b=el("div",{class:"a2-barra"});for(let i=0;i<5;i++)b.append(el("span",{class:p!=null&&i<=p?"on":""}));return b;}
+function a2Passos(){const d=el("div",{class:"a2-passos"});PASSOS.forEach(p=>d.append(el("span",{text:p})));return d;}
+function a2Card(tag,tagCls,titulo,desc,...acoes){const c=el("article",{class:"a2-card"});if(tag)c.append(el("span",{class:"a2-tag "+(tagCls||""),text:tag}));c.append(el("div",{class:"t",text:titulo}));if(desc)c.append(el("div",{class:"d",text:desc}));acoes.forEach(a=>a&&c.append(a));return c;}
+function a2Btn(txt,fn,cls){const b=el("button",{class:"a2-btn "+(cls||""),type:"button",text:txt});b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){toast(erroTxt(e));}b.disabled=false;};return b;}
+function a2Wa(txt,tel,msg){return el("a",{class:"a2-btn wa",href:wa(tel,msg),target:"_blank",rel:"noopener",text:txt});}
+function a2Link(txt,fn){const b=el("button",{class:"a2-link",type:"button",text:txt});b.onclick=fn;return b;}
+
+function abrirApp2(){document.body.classList.add("modo2");$("#app2").hidden=false;a2Ir(A2_TELA);a2RoboChip();}
+function a2Ir(t){A2_TELA=t;["agora","pessoas","numeros"].forEach(x=>$("#a2-"+x).hidden=x!==t);
+ document.querySelectorAll(".a2-nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.t===t?"page":"false"));
+ window.scrollTo(0,0);if(t==="agora")a2Agora();if(t==="pessoas")a2Pessoas();if(t==="numeros")a2Numeros();}
+document.querySelectorAll(".a2-nav button").forEach(b=>b.onclick=()=>a2Ir(b.dataset.t));
+$("#a2Completo").onclick=e=>{e.preventDefault();document.body.classList.remove("modo2");$("#app2").hidden=true;const v=el("button",{class:"btn small",type:"button",text:"← Voltar ao painel simples"});v.onclick=()=>{v.remove();abrirApp2();};$("#telaApp header").append(v);};
+
+async function a2RoboChip(){const {data}=await sb.from("config").select("valor").eq("chave","robo_ligado").maybeSingle();const lig=data&&data.valor==="sim";
+ const c=$("#a2Robo");c.textContent=lig?"🤖 Robô ligado":"⏸ Robô pausado";c.style.background=lig?"var(--ok-soft)":"var(--warn-soft)";c.style.color=lig?"var(--ok)":"var(--warn)";
+ c.onclick=async()=>{const novo=lig?"nao":"sim";if(!confirmaRobo(novo))return;const {error}=await sb.from("config").upsert({chave:"robo_ligado",valor:novo},{onConflict:"chave"});if(error)return toast(erroTxt(error));toast(novo==="sim"?"Robô ligado":"Robô pausado");a2RoboChip();};}
+function confirmaRobo(novo){return true;}
+
+/* ----- AGORA: fila de tarefas ----- */
+async function a2Agora(){const box=$("#a2Tarefas");box.replaceChildren(el("div",{class:"a2-vazio",text:"Carregando…"}));
+ const ini=new Date(Date.now()-864e5).toISOString();
+ const [as,fi,pe,pg,fo,av]=await Promise.all([
+  sb.from("leads").select("id,nome,primeiro,tel,assumir_motivo,assumir_quando").eq("assumir",true).limit(30),
+  sb.from("leads").select("id,nome,primeiro,tel,categoria,bairro").eq("status","ficha").limit(30),
+  sb.from("envios").select("*").eq("tipo","pedido").eq("etapa","sem_prestador").order("criado").limit(30),
+  sb.from("leads").select("id,nome,primeiro,tel,categoria,bairro").eq("status","assinou").limit(30),
+  sb.from("envios").select("*").eq("tipo","fotos").eq("situacao","nova").order("criado").limit(30),
+  sb.from("envios").select("*").eq("tipo","pedido").eq("etapa","feito").lte("etapa_quando",ini).limit(30)]);
+ box.replaceChildren();let n=0;const add=c=>{box.append(c);n++;};
+ (as.data||[]).forEach(L=>add(a2Card("Responder você","urg",primeiroNome(L.nome)+" quer falar com uma pessoa",L.assumir_motivo||"Perguntou se está falando com um robô.",
+  a2Wa("Responder no WhatsApp",L.tel,"Oi, "+primeiroNome(L.nome)+"! Aqui é a Jessica, da Facilita JF 😊"),
+  a2Link("Já respondi",async()=>{await sb.from("leads").update({assumir:false}).eq("id",L.id);a2Agora();}))));
+ for(const L of (fi.data||[])){const falta=await faltaCadastro(L.id).catch(()=>[]);
+  add(a2Card("Ficha incompleta","av",primeiroNome(L.nome)+" mandou a ficha",falta&&falta.length?"Falta: "+falta.join(", ")+". O robô aprova sozinho quando estiver completa.":"Está completa: o robô vai aprovar e mandar o link de pagamento.",
+   falta&&falta.length?a2Wa("Pedir o que falta",L.tel,"Oi, "+primeiroNome(L.nome)+"! Aqui é a Jessica, da Facilita JF. Pra terminar seu cadastro falta: "+falta.join(", ")+". Pode mandar por aqui: https://facilitajf.com.br/fotos/?w="+L.tel):null,
+   a2Link("Ver pessoa",()=>a2Pessoa(L.id))));}
+ (pe.data||[]).forEach(E=>{const d=E.dados||{};add(a2Card("Pedido parado","urg","Ninguém aceitou: "+(d["Serviço"]||"serviço")+" no "+(d["Bairro"]||"?"),"O robô não achou prestador pagando dessa categoria. Ele já está priorizando prospectar essa área.",
+  soDig(d["WhatsApp"]).length>=10?a2Wa("Avisar o cliente",soDig(d["WhatsApp"]),"Oi, "+primeiroNome(d["Nome"])+"! Aqui é a Jessica, da Facilita JF. Ainda estou procurando um profissional de "+String(d["Serviço"]||"").toLowerCase()+" pro seu pedido. Assim que achar, te aviso por aqui!"):null,
+  a2Link("Encerrar pedido",async()=>{await sb.from("envios").update({etapa:"cancelado",etapa_quando:new Date().toISOString()}).eq("id",E.id);a2Agora();})));});
+ for(const L of (pg.data||[])){const falta=await faltaCadastro(L.id).catch(()=>[]);
+  if(falta&&falta.length)add(a2Card("Pagou","ok",primeiroNome(L.nome)+" pagou, falta o perfil","Falta: "+falta.join(", ")+".",a2Wa("Pedir fotos e dados",L.tel,"Oi, "+primeiroNome(L.nome)+"! Pagamento confirmado, bem-vindo(a) à Facilita JF! 🎉 Pra você aparecer no site, manda sua foto e 3 fotos de serviços aqui: https://facilitajf.com.br/fotos/?w="+L.tel)));
+  else add(a2Card("Pagou","ok",primeiroNome(L.nome)+" está pronto para o site","Perfil completo e pagamento confirmado.",a2Btn("Publicar no site",async()=>{const {error}=await sb.from("leads").update({status:"nosite"}).eq("id",L.id);if(error)throw error;toast(primeiroNome(L.nome)+" está no site");a2Agora();})));}
+ (fo.data||[]).forEach(E=>{const d=E.dados||{};add(a2Card("Fotos","",(d["Nome"]||"Um prestador")+" mandou fotos","Confira se estão boas. Se estiverem, não precisa fazer nada.",
+  a2Btn("Ver fotos",async()=>a2Fotos(E)),a2Link("Estão boas",async()=>{await sb.from("envios").update({situacao:"vista"}).eq("id",E.id);a2Agora();})));});
+ (av.data||[]).forEach(E=>{const d=E.dados||{};if(soDig(d["WhatsApp"]).length<10)return;add(a2Card("Avaliação","",""+primeiroNome(d["Nome"])+" já teve o serviço feito","Peça a nota de 1 a 5 para o perfil do prestador.",
+  a2Wa("Pedir avaliação",soDig(d["WhatsApp"]),"Oi, "+primeiroNome(d["Nome"])+"! Aqui é a Jessica, da Facilita JF. Como foi o serviço? De 1 a 5, que nota você dá pro profissional?"),
+  a2Link("Já pedi",async()=>{await sb.from("envios").update({etapa:"avaliado",etapa_quando:new Date().toISOString()}).eq("id",E.id);a2Agora();})));});
+ if(!n)box.append(el("div",{class:"a2-vazio"},el("b",{text:"✓"}),document.createTextNode("Tudo em dia. O robô está cuidando do resto.")));
+ $("#a2AgoraSub").textContent=n?n+(n>1?" coisas precisam":" coisa precisa")+" de você.":"Só o que precisa de você.";
+ const bd=$("#a2Badge");bd.hidden=!n;bd.textContent=n;}
+function a2Fotos(E){const d=E.dados||{};const g=el("div",{style:"display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px"});
+ [d["Foto de perfil"],...(d["Fotos de serviços"]||[])].filter(Boolean).forEach(p=>g.append(el("img",{src:urlFoto(p),alt:"Foto",style:"width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px"})));
+ a2AbrirFolha(el("div",{},el("h3",{text:"Fotos de "+(d["Nome"]||"prestador")}),g));}
+
+/* ----- PESSOAS: busca única ----- */
+const A2_FILTROS=[["todos","Todos"],["andamento","Em andamento"],["site","No site"],["pagou","Pagou"],["contato","Contato"],["fora","Fora"]];
+(()=>{const ch=$("#a2Chips");A2_FILTROS.forEach(([k,t])=>{const b=el("button",{type:"button","aria-pressed":k===A2_FILTRO?"true":"false",text:t});b.onclick=()=>{A2_FILTRO=k;ch.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));a2Pessoas();};ch.append(b);});})();
+$("#a2Busca").addEventListener("input",()=>{clearTimeout(A2_T);A2_T=setTimeout(a2Pessoas,300);});
+$("#a2Novo").onclick=()=>{a2AbrirFolha(el("div",{},el("h3",{text:"Cadastrar prestador"})));const f=$("#pmBox");f.hidden=false;$("#a2FolhaC").append(f);};
+async function a2Pessoas(){const box=$("#a2Pessoas");box.replaceChildren(el("div",{class:"a2-vazio",text:"Carregando…"}));
+ let q=sb.from("leads").select("id,nome,primeiro,tel,categoria,sub,bairro,status,atualizado").order("atualizado",{ascending:false,nullsFirst:false}).limit(60);
+ const b=$("#a2Busca").value.trim().replace(/[,()*%\\]/g," ").trim();
+ if(b){const dg=b.replace(/\D/g,"");q=q.or("nome.ilike.%"+b+"%,bairro.ilike.%"+b+"%,sub.ilike.%"+b+"%"+(dg.length>=4?",tel.ilike.%"+dg+"%":""));}
+ else if(A2_FILTRO==="todos")q=q.neq("status","novo");
+ if(A2_FILTRO==="andamento")q=q.in("status",["respondeu","interessado","negociando","quase-fechado","cadastro","ficha","aprovado"]);
+ if(A2_FILTRO==="site")q=q.eq("status","nosite");if(A2_FILTRO==="pagou")q=q.eq("status","assinou");
+ if(A2_FILTRO==="contato")q=q.in("status",["enviada","follow-up","respondeu","interessado","negociando","quase-fechado"]);
+ if(A2_FILTRO==="fora")q=q.in("status",Object.keys(FORA));
+ const {data,error}=await q;box.replaceChildren();if(error)return box.append(el("div",{class:"a2-vazio",text:erroTxt(error)}));
+ if(!data.length)return box.append(el("div",{class:"a2-vazio",text:b?"Ninguém encontrado.":"Ninguém aqui ainda."}));
+ const ids=data.map(x=>x.id);const {data:pf}=await sb.from("prestador_perfil").select("lead_id,foto_url").in("lead_id",ids);const FT=Object.fromEntries((pf||[]).map(x=>[x.lead_id,x.foto_url]));
+ data.forEach(L=>{const av=el("div",{class:"a2-av"});if(FT[L.id])av.append(el("img",{src:urlFoto(FT[L.id]),alt:""}));else av.textContent=(L.nome||"?").trim().charAt(0).toUpperCase();
+  const info=el("div",{class:"info"},el("div",{class:"n",text:L.nome||"Sem nome"}),el("div",{class:"m",text:[L.sub||L.categoria,L.bairro].filter(Boolean).join(" · ")+(FORA[L.status]?" · "+FORA[L.status]:"")}));
+  if(!FORA[L.status])info.append(a2Barra(L.status));
+  const c=el("article",{class:"a2-card a2-pes"},av,info);c.onclick=()=>a2Pessoa(L.id);box.append(c);});}
+async function a2Pessoa(id){const {data:L}=await sb.from("leads").select("*").eq("id",id).maybeSingle();if(!L)return toast("Não encontrei essa pessoa.");
+ const {data:P}=await sb.from("prestador_perfil").select("*").eq("lead_id",id).maybeSingle();
+ const c=el("div",{},el("h3",{style:"margin:0 40px 2px 0",text:L.nome}),el("div",{class:"a2-sub",text:[L.sub||L.categoria,L.bairro,fmtTel(L.tel)].filter(Boolean).join(" · ")}));
+ if(FORA[L.status])c.append(el("span",{class:"a2-tag urg",text:FORA[L.status]}));else c.append(a2Barra(L.status),a2Passos());
+ c.append(el("div",{style:"height:12px"}),a2Wa("Abrir WhatsApp",L.tel,"Oi, "+primeiroNome(L.nome)+"! Aqui é a Jessica, da Facilita JF."));
+ if(L.anotacao)c.append(el("p",{class:"a2-sub",style:"margin-top:12px",text:L.anotacao}));
+ const conv=el("details",{},el("summary",{text:"Conversa no WhatsApp"}));conv.addEventListener("toggle",async()=>{if(!conv.open||conv.dataset.ok)return;conv.dataset.ok=1;
+  const {data:ms}=await sb.from("mensagens").select("direcao,texto,modelo,criado").eq("lead_id",id).order("criado").limit(200);const cv=el("div",{class:"conversa"});
+  if(!ms||!ms.length)cv.append(el("div",{class:"note",text:"Nenhuma mensagem pelo robô ainda."}));
+  (ms||[]).forEach(m=>cv.append(el("div",{class:"bolha "+m.direcao},document.createTextNode(m.texto||"[modelo "+(m.modelo||"")+"]"),el("small",{text:new Date(m.criado).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}))));conv.append(cv);});
+ c.append(conv);
+ if(PASSO_DE[L.status]>=1){const fs=el("details",{},el("summary",{text:"Fotos do perfil"}));fs.addEventListener("toggle",()=>{if(fs.open&&!fs.dataset.ok){fs.dataset.ok=1;fs.append(editorFotos(id,P,()=>{}));}});c.append(fs);}
+ const mais=el("details",{},el("summary",{text:"Mais opções (mudar etapa à mão, anotações)"}));mais.addEventListener("toggle",()=>{if(mais.open&&!mais.dataset.ok){mais.dataset.ok=1;mais.append(card(L));}});c.append(mais);
+ a2AbrirFolha(c);}
+function a2AbrirFolha(conteudo){const f=$("#a2Folha");$("#a2FolhaC").replaceChildren(conteudo);f.hidden=false;document.body.style.overflow="hidden";}
+function a2FecharFolha(){const pm=$("#pmBox");if(pm&&$("#a2FolhaC").contains(pm)){pm.hidden=true;$("#pList").before(pm);}$("#a2Folha").hidden=true;document.body.style.overflow="";if(A2_TELA==="pessoas")a2Pessoas();if(A2_TELA==="agora")a2Agora();}
+$("#a2Fechar").onclick=a2FecharFolha;$("#a2Folha").addEventListener("click",e=>{if(e.target.id==="a2Folha")a2FecharFolha();});
+
+/* ----- NÚMEROS ----- */
+async function a2Numeros(){const box=$("#a2Nums");box.replaceChildren(el("div",{class:"a2-vazio",text:"Carregando…"}));
+ const ini=new Date();ini.setHours(0,0,0,0);const mes=new Date(ini.getFullYear(),ini.getMonth(),1).toISOString();const sem=new Date(Date.now()-7*864e5).toISOString();
+ const c=k=>sb.from("leads").select("id",{count:"exact",head:true}).in("status",k);
+ const [pag,site,ped,aten,envH,envS,resp,inter]=await Promise.all([c(["assinou","nosite"]),c(["nosite"]),
+  sb.from("envios").select("id",{count:"exact",head:true}).eq("tipo","pedido").gte("criado",mes),
+  sb.from("envios").select("id",{count:"exact",head:true}).eq("tipo","pedido").gte("criado",mes).in("etapa",["aceito","feito","avaliado"]),
+  sb.from("mensagens").select("id",{count:"exact",head:true}).eq("direcao","enviada").eq("tipo","modelo").gte("criado",ini.toISOString()),
+  sb.from("mensagens").select("id",{count:"exact",head:true}).eq("direcao","enviada").eq("tipo","modelo").gte("criado",sem),
+  sb.from("mensagens").select("id",{count:"exact",head:true}).eq("direcao","recebida").gte("criado",sem),
+  c(["interessado","negociando","quase-fechado","cadastro","ficha"])]);
+ const n=x=>(x.count||0).toLocaleString("pt-BR");const reais=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+ box.replaceChildren();
+ [["Entra por mês",reais((pag.count||0)*29.9),"prestadores pagando × R$ 29,90",true],["Pagando",n(pag),"prestadores"],["No site",n(site),"aparecendo para clientes"],
+  ["Pedidos no mês",n(ped),"de clientes pelo site"],["Atendidos",n(aten),"pedidos que alguém aceitou"],
+  ["Robô hoje",n(envH),"primeiras mensagens"],["Robô na semana",n(envS),"primeiras mensagens"],["Respostas",n(resp),"nos últimos 7 dias"],["Interessados",n(inter),"conversando ou com ficha"]]
+  .forEach(([l,v,h,full])=>box.append(el("div",{class:"a2-num"+(full?" full":"")},el("div",{class:"l",text:l}),el("div",{class:"v",text:String(v)}),el("div",{class:"l",text:h}))));}
 
 iniciar();
 </script>
