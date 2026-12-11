@@ -68,6 +68,7 @@ input,select,button,textarea{font:inherit;color:var(--fg)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px;min-width:0;border-left:4px solid var(--line)}
 .card.s-interessado,.card.s-cadastro,.card.s-ficha{border-left-color:var(--accent)}
 .card.s-aprovado,.card.s-assinou,.card.s-nosite{border-left-color:var(--ok)}
+.assumir{background:#FFF4D6;border:1px solid #F2C94C;border-radius:10px;padding:10px 12px;margin:8px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.assumir .btn{margin-left:auto}
 .card.s-sem-interesse,.card.s-recusado,.card.s-numero-errado,.card.s-nao-contatar{border-left-color:var(--bad);opacity:.75}
 .card.s-enviada,.card.s-respondeu{border-left-color:var(--warn)}
 .top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
@@ -354,15 +355,16 @@ const PAYL="https://pay.cakto.com.br/nvumtx3_1445128?coupon=bemvindo"; /* assina
 const CATS=["Casa, obras e reparos","Limpeza e serviços domésticos","Fretes, mudanças e entregas","Beleza e estética","Serviços profissionais e escritório","Aulas e cursos","Saúde, bem-estar e cuidados","Festas, eventos e buffet","Gráfica, design e publicidade","Automotivo","Consertos","Tecnologia","Fotografia e vídeo","Pets","Costura e lavanderia","Outros serviços pessoais","Manutenção de máquinas","Aluguel de equipamentos","Segurança"];
 const PRI=CATS;
 const META_PAGANTES=200;
-const ST=[["novo","Novo (não contatado)"],["enviada","1ª mensagem enviada"],["respondeu","Respondeu"],["interessado","Interessado"],
- ["cadastro","Ficha de cadastro enviada"],["ficha","Ficha preenchida (aprovar)"],["aprovado","Aprovado, esperando pagar"],["assinou","Pagou"],["nosite","Já está no site"],
- ["sem-interesse","Sem interesse"],["recusado","Cadastro recusado"],["numero-errado","Número errado / sem WhatsApp"],["nao-contatar","Não contatar"]];
+const ST=[["novo","NOVO (não abordado)"],["enviada","ABORDADO (mensagem enviada)"],["follow-up","FOLLOW-UP (acompanhar)"],["respondeu","RESPONDEU"],["interessado","INTERESSADO"],
+ ["negociando","NEGOCIANDO (dúvidas ou objeções)"],["quase-fechado","QUASE FECHADO (falta um empurrão)"],
+ ["cadastro","CADASTRO PENDENTE: ficha enviada"],["ficha","CADASTRO PENDENTE: ficha preenchida (aprovar)"],["aprovado","QUASE FECHADO: aprovado, esperando pagar"],["assinou","CONVERTIDO: pagou"],["nosite","CONVERTIDO: já está no site"],
+ ["sem-interesse","PERDIDO: sem interesse"],["recusado","PERDIDO: cadastro recusado"],["numero-errado","PERDIDO: número errado / sem WhatsApp"],["nao-contatar","BLOQUEADO: não contatar"]];
 const STL=Object.fromEntries(ST);
-const EQ_ST=["novo","enviada","respondeu","interessado","cadastro","sem-interesse","numero-errado","nao-contatar"];
-const ORDEM=["novo","enviada","respondeu","interessado","cadastro","ficha","aprovado","assinou","nosite"];
+const EQ_ST=["novo","enviada","follow-up","respondeu","interessado","negociando","quase-fechado","cadastro","sem-interesse","numero-errado","nao-contatar"];
+const ORDEM=["novo","enviada","follow-up","respondeu","interessado","negociando","quase-fechado","cadastro","ficha","aprovado","assinou","nosite"];
 const PAGOU=["assinou","nosite"];
 const STEPS=[
- ["1","Mandar a ficha",["respondeu","interessado"],"Quem respondeu ou se interessou. Toque em \"WhatsApp: 2ª mensagem (ficha)\" no cartão."],
+ ["1","Mandar a ficha",["respondeu","interessado","negociando","quase-fechado"],"Quem respondeu ou se interessou. Toque em \"WhatsApp: 2ª mensagem (ficha)\" no cartão."],
  ["2","Esperando a ficha",["cadastro"],"A ficha chega no e-mail comercial@facilitajf.com.br com o assunto \"Novo profissional\". Quando chegar, a Jessica marca \"Ficha preenchida\"."],
  ["3","Aprovar",["ficha"],"Leia a ficha. Se estiver tudo certo, toque em \"Aprovar e mandar link de pagamento\"."],
  ["4","Esperando pagar",["aprovado"],"Confira na Cakto, em Assinaturas. Quando pagar, mude para \"Pagou\"."],
@@ -407,7 +409,7 @@ function msg4(L){const oi=L.primeiro?"Seja bem-vindo(a), "+L.primeiro+"!":"Seja 
 function msgL(L){const oi=L.primeiro?"Oi, "+L.primeiro+",":"Oi,";
  return oi+" é a "+meuNome()+", da Facilita JF, de novo. Só passando para saber se você quer receber o link da ficha. Se não for o momento, é só responder SAIR que eu não mando mais.";}
 // [rótulo, texto, status depois, quando aparece, só admin]
-const MSGS=[["1ª mensagem",msg1,"enviada",["novo","enviada"],false],["Lembrete (não respondeu)",msgL,null,["enviada"],false],["2ª mensagem (ficha)",msg2,"cadastro",["enviada","respondeu","interessado","cadastro"],false],["Aprovar e mandar link de pagamento",msg3,"aprovado",["ficha","aprovado"],true],["Boas-vindas (pagou)",msg4,null,["assinou","nosite"],true]];
+const MSGS=[["1ª mensagem",msg1,"enviada",["novo","enviada"],false],["Lembrete (não respondeu)",msgL,"follow-up",["enviada","follow-up"],false],["2ª mensagem (ficha)",msg2,"cadastro",["enviada","follow-up","respondeu","interessado","negociando","quase-fechado","cadastro"],false],["Aprovar e mandar link de pagamento",msg3,"aprovado",["ficha","aprovado"],true],["Boas-vindas (pagou)",msg4,null,["assinou","nosite"],true]];
 
 function toast(txt,desfazer){const t=$("#toast");t.replaceChildren(el("span",{text:txt}));
  if(desfazer){const u=el("button",{class:"btn small",type:"button",text:"Desfazer"});u.addEventListener("click",()=>{t.hidden=true;desfazer();});t.append(u);}
@@ -545,7 +547,7 @@ async function resumo(){
  const {data}=await sb.rpc("resumo_status");RESUMO=data||[];
  const c={};let total=0;RESUMO.forEach(r=>{c[r.status]=(c[r.status]||0)+Number(r.n);total+=Number(r.n);});
  const contat=total-(c.novo||0);
- const resp=["respondeu","interessado","cadastro","ficha","aprovado","assinou","nosite","sem-interesse","recusado"].reduce((a,k)=>a+(c[k]||0),0);
+ const resp=["respondeu","interessado","negociando","quase-fechado","cadastro","ficha","aprovado","assinou","nosite","sem-interesse","recusado"].reduce((a,k)=>a+(c[k]||0),0);
  const items=[[isAdmin()?"Na lista":"Seus contatos",total.toLocaleString("pt-BR"),isAdmin()?"com celular, prontos para abordar":"que a Jessica separou para você"],
   ["Contatados",contat.toLocaleString("pt-BR"),contat?Math.round(resp/contat*100)+"% responderam":"nenhum ainda"],
   ["Interessados",((c.interessado||0)+(c.cadastro||0)+(c.ficha||0)).toLocaleString("pt-BR"),"inclui ficha enviada e preenchida"],
@@ -579,7 +581,7 @@ function catTable(){const t=$("#catTable");t.replaceChildren();
 /* ---------- LISTA ---------- */
 async function carregar(){
  const list=$("#list");
- let q=sb.from("leads").select("*",{count:"exact"});q=aplicarFiltros(q).order("nota",{ascending:false}).order("id").range(page*PER,page*PER+PER-1);
+ let q=sb.from("leads").select("*",{count:"exact"});q=aplicarFiltros(q).order("assumir",{ascending:false}).order("nota",{ascending:false}).order("id").range(page*PER,page*PER+PER-1);
  const {data,count,error}=await q;
  if(error){list.replaceChildren(el("div",{class:"empty",text:erroTxt(error)}));return;}
  $("#count").textContent=(count||0).toLocaleString("pt-BR")+" contatos";
@@ -609,6 +611,10 @@ function card(L){const s=L.status;
  const ph=el("div",{class:"phone"},el("code",{text:fmtTel(L.tel)}));
  if(isAdmin()&&L.responsavel){const p=PERFIS.find(x=>x.id===L.responsavel);if(p&&p.id!==EU.id)ph.append(el("span",{class:"pill tag",text:"com "+((p.nome||p.email).split(" ")[0])}));}
  c.append(ph);
+ if(L.assumir){const av=el("div",{class:"assumir"},el("strong",{text:"Assuma esta conversa"}),el("span",{text:" "+(L.assumir_motivo||"A pessoa perguntou se está falando com um robô.")}));
+  const ok=el("button",{class:"btn",type:"button",text:"Já assumi"});
+  ok.addEventListener("click",()=>salvar(L,{assumir:false}).then(()=>{av.remove();toast("Conversa assumida")}).catch(e=>toast(erroTxt(e))));
+  av.append(ok);c.append(av);}
  if(L.porque)c.append(el("div",{class:"why",text:L.porque}));
  const act=el("div",{class:"actions"});
  MSGS.forEach(m=>{if(!podeMsg(m,s))return;
