@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Facilita JF</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml" sizes="any">
+<style>
+  body{margin:0;background:#f4f6fb;font-family:Arial,Helvetica,sans-serif;color:#1f2937;display:flex;min-height:100vh;align-items:center;justify-content:center}
+  .c{background:#fff;border-radius:16px;padding:32px 28px;max-width:440px;margin:24px;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+  .m{color:#1652F0;font-weight:800;font-size:20px;margin:0 0 16px}
+  h1{font-size:20px;margin:0 0 12px}
+  p{line-height:1.5;margin:0 0 12px}
+  a{color:#1652F0}
+</style>
+</head>
+<body>
+<div class="c">
+  <p class="m">Facilita JF</p>
+  <div id="ok">
+    <h1>Pronto, você saiu da lista</h1>
+    <p>Não vamos mais te mandar mensagens de divulgação. Desculpe o incômodo!</p>
+  </div>
+  <div id="erro" hidden>
+    <h1>Não conseguimos confirmar</h1>
+    <p>O link parece incompleto. Responda o e-mail com a palavra <strong>SAIR</strong> ou chame no WhatsApp <a href="https://wa.me/5532988062217">(32) 98806-2217</a> que a gente tira você na hora.</p>
+  </div>
+  <p style="margin-top:20px;font-size:13px;color:#6b7280">Se mudar de ideia, é só acessar <a href="https://facilitajf.com.br/">facilitajf.com.br</a>.</p>
+</div>
+<script>
+  if (new URLSearchParams(location.search).get("ok") === "0") {
+    document.getElementById("ok").hidden = true;
+    document.getElementById("erro").hidden = false;
+  }
+</script>
+</body>
+</html>
