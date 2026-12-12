@@ -291,6 +291,8 @@ nav.baixo{display:none}
      <div class="lista" id="mailFila"></div>
     </div>
     <div class="card c12"><h2>Já enviados <span class="tag" id="envN">–</span></h2>
+     <p class="mut" id="envResumo" style="margin:0 0 4px"></p>
+     <p class="mut" style="margin:0 0 6px;font-size:.8rem">"Abriu" é aproximado: alguns celulares marcam como aberto sozinhos. "Clicou" é confiável.</p>
      <div class="lista" id="mailEnv"></div>
     </div>
    </div>
@@ -635,7 +637,7 @@ $("#pedEspera").onchange=async e=>{if(await cfgSet("pedido_espera_min",e.target.
 const MAIL_CATS=["Casa, obras e reparos","Limpeza e serviços domésticos","Beleza e estética","Fretes, mudanças e entregas","Consertos","Costura e lavanderia"];
 const MAIL_RUIM=/(contab|contador|contabil|escritorio|assessoria|fiscal|despachante|^cont\.|nfe|nota|financeiro)/i,MAIL_OK=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const MAIL_FORA=/(contabil|escola|educacion|col[eé]gio|creche|locadora|loja|com[eé]rcio|distribuidora|ltda|associa[cç][aã]o|igreja|farm[aá]cia|supermercado|restaurante|hotel)/i;
-const MAIL_SIT={enviado:"✅ enviado",falhou:"❌ falhou",delivered:"✅ entregue",bounced:"❌ voltou",opened:"👀 aberto",clicked:"👆 clicou"};
+const MAIL_SIT={enviado:"✅ enviado",falhou:"❌ falhou",delivered:"✅ entregue",bounced:"❌ voltou",opened:"👀 abriu",clicked:"👆 clicou",complained:"🚫 marcou spam"};
 async function mailFila(){const prio=(CFG.email_prosp_prioridade_sub||"").trim();
  let q=sb.from("leads").select("id,nome,primeiro,email,sub,bairro,status,tel,temperatura,ficha,nota").in("status",["novo","enviada"]).not("email","is",null).eq("tipo","MEI/individual").in("categoria",MAIL_CATS).gt("nota",0).is("apagado_em",null);
  if(prio)q=q.ilike("sub","%"+prio+"%");
@@ -648,13 +650,13 @@ async function telaEmails(){await cfgLoad();const on=CFG.email_prosp_ligado==="s
  $("#mailLimite").value=String(lim);if(![...$("#mailLimite").options].some(o=>o.value===String(lim))){const o=document.createElement("option");o.textContent=String(lim);$("#mailLimite").append(o);$("#mailLimite").value=String(lim);}
  $("#mailCamp").value=prio;if($("#mailCamp").value!==prio){const o=document.createElement("option");o.value=prio;o.textContent="Só: "+prio;$("#mailCamp").append(o);$("#mailCamp").value=prio;}
  $("#mailCampTxt").textContent=prio?"Assunto: \"Nome, estamos com muita demanda de montagem de móveis\". Quando acabar a fila, para sozinho.":"Assunto: \"Nome, quer receber pedidos de (serviço) em Juiz de Fora?\"";
- const hoje=await contar(sb.from("emails").select("id",{count:"exact",head:true}).eq("tipo","prospeccao").eq("situacao","enviado").gte("criado",hoje0()));
+ const hoje=await contar(sb.from("emails").select("id",{count:"exact",head:true}).eq("tipo","prospeccao").neq("situacao","falhou").gte("criado",hoje0()));
  $("#mailHoje").textContent=hoje+" / "+lim;$("#mailHojeTxt").textContent=on?"o próximo sai em até 10 minutos":"pausado";
  $("#mailFila").innerHTML='<div class="vazio">Carregando…</div>';$("#mailEnv").innerHTML='<div class="vazio">Carregando…</div>';
  mailFila().then(ls=>{$("#filaN").textContent=ls.length;ls.forEach(L=>LEADS[L.id]=LEADS[L.id]||L);
   $("#mailFila").innerHTML=ls.length?ls.slice(0,200).map((L,i)=>itemLead(L,(i+1)+"º · "+[L.email,L.sub,L.bairro].filter(Boolean).join(" · "))).join("")+(ls.length>200?`<div class="vazio">+ ${ls.length-200} depois desses</div>`:""):'<div class="vazio">Fila vazia: todo mundo dessa campanha já recebeu.</div>';}).catch(e=>$("#mailFila").innerHTML='<div class="vazio">'+esc(e.message)+"</div>");
  (async()=>{const {data,count,error}=await sb.from("emails").select("para,situacao,criado,lead_id,erro",{count:"exact"}).eq("tipo","prospeccao").order("criado",{ascending:false}).limit(300);if(error)throw error;
-  $("#envN").textContent=count||0;const ids=[...new Set((data||[]).map(e=>e.lead_id).filter(Boolean))];let N={};
+  $("#envN").textContent=count||0;{const ct=s=>(data||[]).filter(e=>s.includes(e.situacao)).length;$("#envResumo").textContent=`📬 ${ct(["delivered","opened","clicked"])} entregues · 👀 ${ct(["opened","clicked"])} abriram · 👆 ${ct(["clicked"])} clicaram`+(ct(["bounced","falhou"])?` · ❌ ${ct(["bounced","falhou"])} voltaram`:"");}const ids=[...new Set((data||[]).map(e=>e.lead_id).filter(Boolean))];let N={};
   if(ids.length){const {data:ls}=await sb.from("leads").select("id,nome,primeiro,sub,bairro,status,tel,email,temperatura").in("id",ids);(ls||[]).forEach(L=>{N[L.id]=L;LEADS[L.id]=LEADS[L.id]||L;});}
   $("#mailEnv").innerHTML=(data||[]).length?(data||[]).map(e=>{const L=N[e.lead_id]||{id:e.lead_id,nome:e.para};const d=new Date(e.criado);
    return `<button class="item" data-lead="${esc(e.lead_id||"")}"><div class="av">${esc(ini(L.nome))}</div><div class="it-mid"><b>${esc(L.nome||e.para)}</b><span>${esc([e.para,L.sub,L.bairro].filter(Boolean).join(" · "))}</span></div><div class="it-dir">${d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})} ${d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}<br><span class="tag">${esc(MAIL_SIT[e.situacao]||e.situacao)}</span></div></button>`;}).join(""):'<div class="vazio">Nenhum e-mail enviado ainda.</div>';
