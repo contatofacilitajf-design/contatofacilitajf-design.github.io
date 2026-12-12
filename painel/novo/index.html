@@ -86,6 +86,7 @@ nav.baixo{display:none}
 @media (max-width:860px){
  nav.side{display:none}main{padding:14px 12px 96px}
  .c8,.c6,.c4,.c3{grid-column:span 12}
+ nav.baixo{overflow-x:auto;scrollbar-width:none}nav.baixo button{min-width:62px}
  nav.baixo{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--li);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:40}
  nav.baixo button{flex:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.7rem;color:var(--mut);padding:4px 0;position:relative}
  nav.baixo button .ic{font-size:1.25rem}nav.baixo button.on{color:var(--pri);font-weight:700}
@@ -107,6 +108,14 @@ nav.baixo{display:none}
 .post textarea{width:100%;min-height:150px;border:1px solid var(--li);border-radius:10px;padding:8px;font:inherit;font-size:.88rem;resize:vertical}
 .post .pa{display:flex;gap:6px;flex-wrap:wrap}.post .pa .btn{flex:1;min-width:90px;padding:8px 10px;font-size:.85rem}
 .st-rascunho{background:#fef3c7;color:#92400e}.st-aprovado{background:#dbeafe;color:#1e40af}.st-publicado{background:#dcfce7;color:#166534}.st-erro{background:#fee2e2;color:#991b1b}.st-recusado{background:#f1f5f9;color:#475569}.st-publicando{background:#e0e7ff;color:#3730a3}
+.pop{position:fixed;inset:0;z-index:70;background:rgba(15,23,42,.5);display:flex;align-items:flex-end;justify-content:center}
+.pop>div{background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:560px;max-height:85vh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.pop .pt{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--li)}
+.pop .pt b{font-size:1.05rem}.pop .pl{overflow:auto;padding:4px 16px 16px}
+@media (min-width:640px){.pop{align-items:center}.pop>div{border-radius:16px}}
+.clic{cursor:pointer}.clic:hover{outline:2px solid #bfdbfe}
+.prog{height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin-top:5px}.prog>i{display:block;height:100%;border-radius:99px}
+.kv{width:100%;font-size:.88rem;border-collapse:collapse}.kv td{padding:6px 8px 6px 0;vertical-align:top;border-bottom:1px solid #f1f5f9}.kv td:first-child{color:var(--mut);white-space:nowrap}
 .post .perr{font-size:.8rem;color:#991b1b;background:#fef2f2;border-radius:8px;padding:6px 8px}
 </style>
 </head>
@@ -118,6 +127,8 @@ nav.baixo{display:none}
   <button data-t="inicio" class="on"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
   <button data-t="conversas"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg>Conversas<span class="bdg" data-bdg hidden></span></button>
   <button data-t="pessoas"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="3.5"/><path d="M22 19v-1a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8"/></svg>Pessoas</button>
+  <button data-t="prestadores"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>Prestadores<span class="bdg" data-bdgf hidden></span></button>
+  <button data-t="clientes"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg>Clientes<span class="bdg" data-bdgc hidden></span></button>
   <button data-t="financeiro"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 10v5M18 10v5"/></svg>Financeiro</button>
   <button data-t="posts"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>Posts<span class="bdg" data-bdgp hidden></span></button>
   <button data-t="robo"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/></svg>Robô</button>
@@ -161,6 +172,22 @@ nav.baixo{display:none}
     <input class="busca" id="busca" type="search" placeholder="Buscar nome, telefone, bairro ou serviço" aria-label="Buscar pessoa">
     <div class="funilp" id="pesChips"></div>
     <div class="lista" id="pesLista"></div>
+   </div>
+  </section>
+
+  <section data-tela="prestadores" hidden>
+   <div class="card">
+    <p class="mut" style="margin:0 0 6px">Quem preencheu a ficha de cadastro entra aqui sozinho. A barra mostra quanto da ficha está completa; toque na pessoa para ver o que falta.</p>
+    <div class="chips" id="preChips"><button class="chip on" data-f="">Todos</button><button class="chip" data-f="ficha">Para aprovar</button><button class="chip" data-f="aprovado">Falta pagar</button><button class="chip" data-f="assinou">Pagou</button><button class="chip" data-f="nosite">No site</button><button class="chip" data-f="incompleto">Ficha incompleta</button></div>
+    <div class="lista" id="preLista"></div>
+   </div>
+  </section>
+
+  <section data-tela="clientes" hidden>
+   <div class="card">
+    <p class="mut" style="margin:0 0 6px">Pessoas que pediram um serviço pelo site.</p>
+    <div class="chips" id="cliChips"><button class="chip on" data-f="abertos">Em aberto</button><button class="chip" data-f="">Todos</button><button class="chip" data-f="feito">Feitos</button><button class="chip" data-f="cancelado">Cancelados</button></div>
+    <div class="lista" id="cliLista"></div>
    </div>
   </section>
 
@@ -212,6 +239,8 @@ nav.baixo{display:none}
   <button data-t="inicio" class="on"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>Início</button>
   <button data-t="conversas"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg></span>Conversas<span class="bdg" data-bdg hidden></span></button>
   <button data-t="pessoas"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="3.5"/><path d="M22 19v-1a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8"/></svg></span>Pessoas</button>
+  <button data-t="prestadores"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></span>Prestadores<span class="bdg" data-bdgf hidden></span></button>
+  <button data-t="clientes"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg></span>Clientes<span class="bdg" data-bdgc hidden></span></button>
   <button data-t="financeiro"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 10v5M18 10v5"/></svg></span>Finanças</button>
   <button data-t="posts"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg></span>Posts<span class="bdg" data-bdgp hidden></span></button>
   <button data-t="robo"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/></svg></span>Robô</button>
@@ -227,6 +256,7 @@ nav.baixo{display:none}
   <button class="btn ok" id="shAprovar" hidden>Aprovar e mandar link de pagamento</button>
   <div class="row resp"><textarea id="shTexto" rows="2" placeholder="Escreva sua resposta…" aria-label="Sua resposta"></textarea><button class="btn" id="shEnviar" style="flex:0 0 auto">Enviar</button></div>
   <div class="row"><button class="btn sec" id="shRobo" hidden>Devolver para o robô</button><button class="btn sec" id="shLink">Copiar link de pagamento</button><button class="btn sec" id="shCopTel">Copiar telefone</button></div>
+  <div class="row"><button class="btn sec" id="shApagar" style="color:var(--bad)">🗑 Apagar</button><button class="btn sec" id="shRestaurar" hidden>↩ Restaurar</button><button class="btn bad" id="shApagarVez" hidden>Apagar de vez</button></div>
  </div>
 </div></div>
 <div class="toast" id="toast"></div>
@@ -239,8 +269,8 @@ const brl=v=>Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL
 const toast=t=>{const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2600);};
 const hoje0=()=>{const d=new Date();d.setHours(0,0,0,0);return d.toISOString();};
 const quando=iso=>{if(!iso)return"";const d=new Date(iso),s=(Date.now()-d)/1000;if(s<60)return"agora";if(s<3600)return Math.floor(s/60)+" min";if(s<86400)return Math.floor(s/3600)+" h";return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});};
-const STATUS={novo:"Novo",enviada:"1ª mensagem enviada","follow-up":"Follow-up",respondeu:"Respondeu",interessado:"Interessado",negociando:"Negociando","quase-fechado":"Quase fechado",cadastro:"Ficha enviada",ficha:"Ficha preenchida",aprovado:"Aprovado (falta pagar)",assinou:"Pagou",nosite:"No site","sem-interesse":"Sem interesse",recusado:"Recusado","numero-errado":"Número errado","nao-contatar":"Não contatar","sem-whatsapp":"Sem WhatsApp","fora-do-perfil":"Fora do perfil"};
-const ETAPAS=[["","Todos (em andamento)"],["enviada,follow-up","1. Contatados"],["respondeu,interessado,negociando,quase-fechado","2. Responderam"],["cadastro","3. Ficha enviada"],["ficha","4. Ficha preenchida"],["aprovado","5. Falta pagar"],["assinou","6. Pagou"],["nosite","7. No site"],["|"],["sem-whatsapp","Sem WhatsApp"],["numero-errado","Número errado"],["sem-interesse,recusado","Perdidos"],["nao-contatar","Não contatar"],["novo","Ainda não contatados"]];
+const STATUS={novo:"Novo",enviada:"1ª mensagem enviada","follow-up":"Follow-up",respondeu:"Respondeu",interessado:"Interessado",negociando:"Negociando","quase-fechado":"Quase fechado",cadastro:"Ficha enviada",ficha:"Ficha preenchida",aprovado:"Aprovado (falta pagar)",assinou:"Pagou",nosite:"No site","sem-interesse":"Sem interesse",recusado:"Recusado","numero-errado":"Número errado","nao-contatar":"Não contatar","sem-whatsapp":"Sem WhatsApp","fora-do-perfil":"Fora do perfil",lixeira:"Lixeira (apagado)"};
+const ETAPAS=[["","Todos (em andamento)"],["enviada,follow-up","1. Contatados"],["respondeu,interessado,negociando,quase-fechado","2. Responderam"],["cadastro","3. Ficha enviada"],["ficha","4. Ficha preenchida"],["aprovado","5. Falta pagar"],["assinou","6. Pagou"],["nosite","7. No site"],["|"],["sem-whatsapp","Sem WhatsApp"],["numero-errado","Número errado"],["sem-interesse,recusado","Perdidos"],["nao-contatar","Não contatar"],["novo","Ainda não contatados"],["lixeira","🗑 Lixeira"]];
 function temp(n){if(n==null)return'<span class="temp t-n">sem nota</span>';const c=n>=70?"t-q":n>=40?"t-m":"t-f",i=n>=70?"🔥":n>=40?"🌤️":"❄️";return`<span class="temp ${c}">${i} ${n}</span>`;}
 const ini=n=>String(n||"?").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();
 let CFG={},LEADS={};
@@ -299,12 +329,13 @@ async function telaConversas(){const box=$("#convLista");box.innerHTML='<div cla
 let pesStatus="",buscaT;
 async function etapasUI(){const box=$("#pesChips");if(!box.dataset.ok){box.dataset.ok=1;box.innerHTML=ETAPAS.map(([k,n])=>k==="|"?'<span class="sep"></span>':`<button type="button" data-s="${k}" class="${k===pesStatus?"on":""}"><b data-n="${k}">–</b><span>${n}</span></button>`).join("");}
  for(const [k] of ETAPAS){if(!k||k==="|")continue;const n=await contar(sb.from("leads").select("id",{count:"exact",head:true}).in("status",k.split(",")));const e=box.querySelector(`[data-n="${k}"]`);if(e)e.textContent=n;}
- const tot=await contar(sb.from("leads").select("id",{count:"exact",head:true}).not("status","in","(novo,sem-interesse,recusado,numero-errado,nao-contatar,sem-whatsapp,fora-do-perfil)"));const e0=box.querySelector('[data-n=""]');if(e0)e0.textContent=tot;}
+ const tot=await contar(sb.from("leads").select("id",{count:"exact",head:true}).not("status","in","(novo,sem-interesse,recusado,numero-errado,nao-contatar,sem-whatsapp,fora-do-perfil,lixeira)"));const e0=box.querySelector('[data-n=""]');if(e0)e0.textContent=tot;}
 async function telaPessoas(){etapasUI();const box=$("#pesLista"),t=$("#busca").value.trim();
  let q=sb.from("leads").select("id,nome,primeiro,tel,email,sub,categoria,bairro,status,temperatura,temperatura_motivo,assumir,pag_token").limit(80);
  if(pesStatus)q=q.in("status",pesStatus.split(","));
  if(t){const d=t.replace(/\D/g,"");q=d.length>=4?q.like("tel","%"+d+"%"):q.or(`nome.ilike.%${t.replace(/[,()%]/g," ")}%,bairro.ilike.%${t.replace(/[,()%]/g," ")}%,sub.ilike.%${t.replace(/[,()%]/g," ")}%`);}
- else if(!pesStatus)q=q.not("status","in","(novo,sem-interesse,recusado,numero-errado,nao-contatar,sem-whatsapp,fora-do-perfil)");
+ else if(!pesStatus)q=q.not("status","in","(novo,sem-interesse,recusado,numero-errado,nao-contatar,sem-whatsapp,fora-do-perfil,lixeira)");
+ if(t&&pesStatus!=="lixeira")q=q.neq("status","lixeira");
  q=q.order("temperatura",{ascending:false,nullsFirst:false}).order("atualizado",{ascending:false,nullsFirst:false});
  const {data,error}=await q;if(error){box.innerHTML='<div class="vazio">'+esc(error.message)+"</div>";return;}
  (data||[]).forEach(L=>LEADS[L.id]=L);box.innerHTML=(data&&data.length)?data.map(L=>itemLead(L)).join(""):'<div class="vazio">Ninguém encontrado.</div>';}
@@ -320,6 +351,8 @@ async function abrir(lid,tel){atual={lid,tel};const L=lid?(LEADS[lid]||(await sb
  $("#shAv").textContent=ini(L?.nome||tel);$("#shNome").textContent=L?.nome||tel;$("#shSub").textContent=[L?.sub||L?.categoria,L?.bairro,L?.tel||tel].filter(Boolean).join(" · ");
  const mo=$("#shMotivo");const FF=L&&L.ficha&&L.ficha.formulario;mo.hidden=!(L&&(L.assumir||L.temperatura!=null||FF));mo.innerHTML=L?((L.assumir?"<b>Assuma esta conversa:</b> "+esc(L.assumir_motivo||"")+"<br>":"")+(L.temperatura!=null?"Termômetro "+temp(L.temperatura)+" "+esc(L.temperatura_motivo||""):"")+(FF?`<details open style="margin-top:6px"><summary><b>📋 Formulário de cadastro</b></summary><table style="width:100%;font-size:.85rem;margin-top:6px">${Object.entries(FF).filter(([k])=>!/Versão da política|Tipo/.test(k)).map(([k,v])=>`<tr><td style="color:var(--mut);padding:3px 8px 3px 0;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:3px 0">${esc(v)}</td></tr>`).join("")}</table></details>`:"")):"";
  const sel=$("#shStatus");sel.innerHTML=Object.entries(STATUS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");sel.value=L?.status||"";sel.disabled=!L;
+ const lx=L&&L.status==="lixeira";$("#shApagar").hidden=!L||lx;$("#shRestaurar").hidden=!lx;$("#shApagarVez").hidden=!lx;
+ if(L&&["ficha","aprovado","assinou","nosite"].includes(L.status)){const {data:P}=await sb.from("prestador_perfil").select("*").eq("lead_id",L.id).maybeSingle();const c=compl(L,P);mo.hidden=false;mo.innerHTML+=`<div style="margin-top:6px"><b>Ficha ${c.pct}% completa</b><div class="prog"><i style="width:${c.pct}%;background:${corPct(c.pct)}"></i></div>${c.falta.length?'<span class="mut">Falta: '+esc(c.falta.join(", "))+"</span>":""}</div>`;}
  $("#shResolvi").hidden=!(L&&L.assumir);$("#shRobo").hidden=!(L&&L.assumir);$("#shAprovar").hidden=!(L&&L.status==="ficha");$("#shTexto").value="";$("#shTexto").disabled=$("#shEnviar").disabled=!L;$("#shLink").disabled=!(L&&L.pag_token);
  const q=lid?sb.from("mensagens").select("direcao,texto,criado,situacao").eq("lead_id",lid):sb.from("mensagens").select("direcao,texto,criado,situacao").eq("telefone",tel);
  const {data}=await q.order("criado",{ascending:true}).limit(200);const ch=$("#shChat");
@@ -377,15 +410,86 @@ $("#igSalvar").onclick=async()=>{const t=$("#igToken").value.trim();if(t.length<
  if(e2||!data?.ok){$("#igStatus").textContent="⚠️ "+(data?.erro||e2?.message||"Não conectou");return;}
  CFG.ig_user_id="ok";$("#igStatus").textContent="✅ Conectado ao @"+(data.usuario||"facilitajf")+". Os posts aprovados saem sozinhos.";toast("Instagram conectado!");telaPosts();};
 
-function iaUI(){const el=$("#iaInfo");if(el)el.textContent=CFG.ia_api_key?"✅ IA ligada: o robô responde qualquer dúvida sozinho.":"⚠️ IA desligada: o robô responde só as perguntas prontas (42 temas) e passa o resto para você.";}
+function iaUI(){const el=$("#iaInfo");if(el)el.textContent=CFG.ia_api_key?"✅ IA ligada: o robô responde qualquer dúvida sozinho.":"⚠️ IA desligada: o robô responde só as perguntas prontas (56 temas) e passa o resto para você.";}
 async function iaLista(){const {data}=await sb.from("faq_pendentes").select("*").order("id",{ascending:false}).limit(30);const el=$("#iaLista");if(!el)return;el.innerHTML=(data||[]).length?data.map(x=>`<div style="border-top:1px solid var(--li);padding:6px 0"><b>${esc(x.pergunta||"")}</b><br>${esc(x.resposta_ia||"")}</div>`).join(""):"Nenhuma ainda.";}
 $("#iaSalvar").onclick=async()=>{const t=$("#iaKey").value.trim();if(!/^sk-ant-/.test(t))return toast("A chave começa com sk-ant-");const {error}=await sb.from("config").upsert({chave:"ia_api_key",valor:t},{onConflict:"chave"});if(error)return toast("Erro: "+error.message);$("#iaKey").value="";CFG.ia_api_key="ok";iaUI();toast("IA ligada!");};
 async function postsBadge(){const n=await contar(sb.from("posts").select("id",{count:"exact",head:true}).eq("status","rascunho"));$$("[data-bdgp]").forEach(b=>{b.hidden=!n;b.textContent=n;});}
 
+
+/* ---------- PRESTADORES (quem preencheu a ficha) ---------- */
+const PRE_ST=["ficha","aprovado","assinou","nosite"];
+function compl(L,P){const F=(L.ficha&&L.ficha.formulario)||{},fi=L.ficha||{};P=P||{};
+ const it=[["Nome",!!String(L.nome||"").trim()],["WhatsApp",String(L.tel||"").replace(/\D/g,"").length>=10],["E-mail",/@/.test(L.email||F["E-mail"]||P.email||"")],
+  ["Serviços",!!(F["Serviços"]||P.servicos||fi.servicos)],["Onde atende",!!(F["Atende"]||F["Bairros atendidos"]||P.bairros||fi.bairros)],["Dias",!!(F["Dias"]||P.dias)],["Horários",!!(F["Horários"]||P.horarios)],
+  ["Experiência",!!F["Experiência"]],["Sobre o trabalho (30+ letras)",String(F["Sobre o trabalho"]||P.sobre||"").trim().length>=30],
+  ["Pagamento",["assinou","nosite"].includes(L.status)],["Foto de perfil",!!P.foto_url],["3 fotos de serviços",(P.fotos||[]).length>=3]];
+ const ok=it.filter(x=>x[1]).length;return {pct:Math.round(ok/it.length*100),falta:it.filter(x=>!x[1]).map(x=>x[0])};}
+const corPct=p=>p>=80?"#16a34a":p>=50?"#f59e0b":"#dc2626";
+let preFiltro="";
+async function telaPrestadores(){const box=$("#preLista");box.innerHTML='<div class="vazio">Carregando…</div>';
+ const cols="id,nome,primeiro,tel,email,sub,categoria,bairro,status,temperatura,assumir,pag_token,ficha,atualizado";
+ const [a,b]=await Promise.all([sb.from("leads").select(cols).in("status",PRE_ST).limit(500),sb.from("leads").select(cols).not("ficha->formulario","is",null).neq("status","lixeira").limit(500)]);
+ if(a.error){box.innerHTML='<div class="vazio">'+esc(a.error.message)+"</div>";return;}
+ const M={};[...(a.data||[]),...(b.data||[])].forEach(L=>{if(L.status!=="lixeira")M[L.id]=L;});let ls=Object.values(M);
+ const ids=ls.map(L=>L.id);const P={};for(let i=0;i<ids.length;i+=150){const {data}=await sb.from("prestador_perfil").select("*").in("lead_id",ids.slice(i,i+150));(data||[]).forEach(x=>P[x.lead_id]=x);}
+ ls.forEach(L=>{LEADS[L.id]=L;L._c=compl(L,P[L.id]);});
+ $$("[data-bdgf]").forEach(x=>{const n=ls.filter(L=>L.status==="ficha").length;x.hidden=!n;x.textContent=n;});
+ if(preFiltro==="incompleto")ls=ls.filter(L=>L._c.pct<100);else if(preFiltro)ls=ls.filter(L=>L.status===preFiltro);
+ const ord={ficha:0,aprovado:1,assinou:2,nosite:3};ls.sort((x,y)=>(ord[x.status]??-1)-(ord[y.status]??-1)||String(y.atualizado).localeCompare(String(x.atualizado)));
+ box.innerHTML=ls.length?ls.map(L=>`<button class="item" data-lead="${esc(L.id)}"><div class="av">${esc(ini(L.nome))}</div><div class="it-mid"><b>${esc(L.nome)}</b><span>${esc((L.ficha&&L.ficha.servicos)||L.sub||L.categoria||"")}${L.bairro?" · "+esc(L.bairro):""}</span><div class="prog"><i style="width:${L._c.pct}%;background:${corPct(L._c.pct)}"></i></div><span style="font-size:.78rem">${L._c.pct}% da ficha${L._c.falta.length?" · falta: "+esc(L._c.falta.slice(0,3).join(", "))+(L._c.falta.length>3?"…":""):" ✓"}</span></div><div class="it-dir"><b style="font-size:1rem;color:${corPct(L._c.pct)}">${L._c.pct}%</b><br><span class="tag">${esc(STATUS[L.status]||L.status)}</span></div></button>`).join(""):'<div class="vazio">Ninguém aqui.</div>';}
+$("#preChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;preFiltro=c.dataset.f;$$("#preChips .chip").forEach(x=>x.classList.toggle("on",x===c));telaPrestadores();};
+
+/* ---------- CLIENTES (quem pediu serviço) ---------- */
+let cliFiltro="abertos",CLI={};
+const ETP={novo:"Novo",avisados:"Prestadores avisados",sem_prestador:"Sem prestador",aceito:"Aceito",feito:"Feito",avaliado:"Avaliado",cancelado:"Cancelado"};
+async function telaClientes(){const box=$("#cliLista");box.innerHTML='<div class="vazio">Carregando…</div>';
+ let q=sb.from("envios").select("id,criado,dados,etapa,situacao,obs").eq("tipo","pedido").order("criado",{ascending:false}).limit(200);
+ if(cliFiltro==="abertos")q=q.not("etapa","in","(feito,avaliado,cancelado)");else if(cliFiltro==="feito")q=q.in("etapa",["feito","avaliado"]);else if(cliFiltro)q=q.eq("etapa",cliFiltro);
+ const {data,error}=await q;if(error){box.innerHTML='<div class="vazio">'+esc(error.message)+"</div>";return;}
+ (data||[]).forEach(E=>CLI[E.id]=E);
+ if(cliFiltro==="abertos")$$("[data-bdgc]").forEach(x=>{const n=(data||[]).filter(E=>E.etapa==="novo").length;x.hidden=!n;x.textContent=n;});
+ box.innerHTML=(data&&data.length)?data.map(E=>{const d=E.dados||{};return`<button class="item" data-cli="${E.id}"><div class="av">${esc(ini(d["Nome"]||"?"))}</div><div class="it-mid"><b>${esc(d["Nome"]||"Cliente")}</b><span>${esc([d["Serviço"],d["Bairro"]].filter(Boolean).join(" · "))}</span><span>${esc(d["Descrição"]||"")}</span></div><div class="it-dir">${quando(E.criado)}<br><span class="tag">${esc(ETP[E.etapa]||E.etapa||"")}</span></div></button>`;}).join(""):'<div class="vazio">Nenhum pedido aqui ainda.</div>';}
+$("#cliChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;cliFiltro=c.dataset.f;$$("#cliChips .chip").forEach(x=>x.classList.toggle("on",x===c));telaClientes();};
+document.addEventListener("click",e=>{const it=e.target.closest(".item[data-cli]");if(!it)return;const E=CLI[it.dataset.cli];if(!E)return;const d=E.dados||{};
+ const tel=String(d["WhatsApp"]||"").replace(/\D/g,"");
+ popAbrir(d["Nome"]||"Cliente",async()=>`<table class="kv">${Object.entries(d).filter(([k])=>!/Versão da política|Tipo|Abrir conversa/.test(k)).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}<tr><td>Etapa</td><td>${esc(ETP[E.etapa]||E.etapa||"")}</td></tr><tr><td>Pedido em</td><td>${new Date(E.criado).toLocaleString("pt-BR")}</td></tr></table>
+  ${tel?`<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><a class="btn ok" target="_blank" rel="noopener" href="https://wa.me/55${tel}">Chamar no WhatsApp</a><button class="btn sec" onclick="navigator.clipboard.writeText('${tel}').then(()=>toast('Telefone copiado'))">Copiar telefone</button></div>`:""}`);});
+
+/* ---------- POP-UP DE LISTA ---------- */
+function popAbrir(titulo,carregar){const ov=document.createElement("div");ov.className="pop";ov.innerHTML=`<div role="dialog" aria-modal="true"><div class="pt"><b>${esc(titulo)}</b><button class="btn sec" data-fecha>Fechar</button></div><div class="pl"><div class="vazio">Carregando…</div></div></div>`;
+ const sai=()=>{ov.remove();document.removeEventListener("keydown",k);};const k=e=>{if(e.key==="Escape")sai();};
+ ov.onclick=e=>{if(e.target===ov||e.target.closest("[data-fecha]"))sai();else if(e.target.closest(".item"))sai();};document.addEventListener("keydown",k);document.body.append(ov);
+ Promise.resolve(carregar()).then(h=>{ov.querySelector(".pl").innerHTML=h||'<div class="vazio">Ninguém aqui ainda.</div>';}).catch(er=>{ov.querySelector(".pl").innerHTML='<div class="vazio">'+esc(er.message||er)+"</div>";});}
+async function listaLeads(f){let q=sb.from("leads").select("id,nome,primeiro,tel,email,sub,categoria,bairro,status,temperatura,temperatura_motivo,assumir,pag_token");q=f(q);const {data,error}=await q.limit(150);if(error)throw error;(data||[]).forEach(L=>LEADS[L.id]=L);return (data||[]).map(L=>itemLead(L)).join("");}
+async function listaMsgs(dir){let q=sb.from("mensagens").select("lead_id,telefone,texto,criado,situacao").eq("direcao",dir).gte("criado",hoje0()).order("criado",{ascending:false}).limit(150);if(dir==="enviada")q=q.neq("situacao","falhou");
+ const {data,error}=await q;if(error)throw error;const ids=[...new Set((data||[]).map(m=>m.lead_id).filter(Boolean))].filter(i=>!LEADS[i]);
+ if(ids.length){const {data:ls}=await sb.from("leads").select("id,nome,primeiro,tel,sub,categoria,bairro,status,temperatura,assumir,pag_token").in("id",ids);(ls||[]).forEach(L=>LEADS[L.id]=L);}
+ const SITN={sent:"enviada",delivered:"entregue",read:"lida",failed:"falhou",enviada:"enviada",recebida:"recebida"};
+ return (data||[]).map(m=>{const L=LEADS[m.lead_id]||{};return`<button class="item" data-lead="${esc(m.lead_id||"")}" data-tel="${esc(m.telefone)}"><div class="av">${esc(ini(L.nome||m.telefone))}</div><div class="it-mid"><b>${esc(L.nome||m.telefone)}</b><span>${esc(m.texto||"")}</span></div><div class="it-dir">${quando(m.criado)}<br><span class="tag">${esc(SITN[m.situacao]||m.situacao||"")}</span></div></button>`;}).join("");}
+async function listaPag(desde){let q=sb.from("pagamentos").select("nome,email,valor,status,pago_em").order("pago_em",{ascending:false}).limit(150);if(desde)q=q.gte("pago_em",desde);const {data,error}=await q;if(error)throw error;
+ return (data||[]).map(p=>`<div class="item" style="cursor:default"><div class="av">💳</div><div class="it-mid"><b>${esc(p.nome||p.email||"Pagamento")}</b><span>${esc(p.email||"")}</span></div><div class="it-dir"><b>${brl(p.valor)}</b><br>${quando(p.pago_em)}</div></div>`).join("");}
+const CLIQUES={
+ "#fEnv":["Mensagens enviadas hoje",()=>listaMsgs("enviada")],
+ "#fResp":["Responderam hoje",()=>listaMsgs("recebida")],
+ "#fFicha":["Fichas recebidas hoje",async()=>{const {data,error}=await sb.from("envios").select("dados,criado").eq("tipo","profissional").gte("criado",hoje0()).order("criado",{ascending:false});if(error)throw error;return (data||[]).map(E=>{const d=E.dados||{};return`<div class="item" style="cursor:default"><div class="av">${esc(ini(d["Nome"]))}</div><div class="it-mid"><b>${esc(d["Nome"]||"")}</b><span>${esc(d["Serviços"]||"")}</span></div><div class="it-dir">${quando(E.criado)}</div></div>`;}).join("");}],
+ "#fPag":["Pagamentos de hoje",()=>listaPag(hoje0())],
+ "#mAtual":["Prestadores pagantes",()=>listaLeads(q=>q.in("status",["assinou","nosite"]))],
+ "#nAssumir":["Precisa de você",()=>listaLeads(q=>q.or("assumir.eq.true,status.eq.ficha").neq("status","lixeira"))],
+ "#finPag":["Pagantes",()=>listaLeads(q=>q.in("status",["assinou","nosite"]))],
+ "#finMes":["Recebido no mês",()=>{const m0=new Date();m0.setDate(1);m0.setHours(0,0,0,0);return listaPag(m0.toISOString());}]};
+for(const [sel,[t,f]] of Object.entries(CLIQUES)){const e=$(sel);if(!e)continue;const alvo=e.closest(".funil>div")||e.closest(".card")||e;alvo.classList.add("clic");alvo.title="Toque para ver a lista";alvo.addEventListener("click",ev=>{if(ev.target.closest("button,a"))return;popAbrir(t,f);});}
+
+/* ---------- LIXEIRA ---------- */
+$("#shApagar").onclick=async()=>{const L=atual?.L;if(!L)return;const prev=L.status;const {error}=await sb.from("leads").update({status:"lixeira",status_antes:prev,apagado_em:new Date().toISOString(),assumir:false}).eq("id",L.id);if(error)return toast("Erro: "+error.message);
+ L.status="lixeira";$("#sheet").classList.remove("on");toast(L.nome+" foi para a lixeira (Pessoas › 🗑 Lixeira)");const t=$$("[data-tela]").find(s=>!s.hidden)?.dataset.tela;if(t)tela(t);};
+$("#shRestaurar").onclick=async()=>{const L=atual?.L;if(!L)return;const {data:x}=await sb.from("leads").select("status_antes").eq("id",L.id).maybeSingle();const volta=x&&x.status_antes&&x.status_antes!=="lixeira"?x.status_antes:"novo";
+ const {error}=await sb.from("leads").update({status:volta,status_antes:null,apagado_em:null}).eq("id",L.id);if(error)return toast("Erro: "+error.message);L.status=volta;$("#sheet").classList.remove("on");toast("Restaurado: "+(STATUS[volta]||volta));telaPessoas();};
+$("#shApagarVez").onclick=async()=>{const L=atual?.L;if(!L)return;if(!confirm("Apagar "+L.nome+" de vez? Isso não tem volta: some também o histórico de mensagens."))return;const {error}=await sb.from("leads").delete().eq("id",L.id);if(error)return toast("Erro: "+error.message);delete LEADS[L.id];$("#sheet").classList.remove("on");toast("Apagado de vez");telaPessoas();};
+
 /* navegação */
-const TIT={inicio:"Início",conversas:"Conversas",pessoas:"Pessoas",financeiro:"Financeiro",robo:"Robô",posts:"Posts do Instagram"};
+const TIT={inicio:"Início",conversas:"Conversas",pessoas:"Pessoas",prestadores:"Prestadores",clientes:"Clientes",financeiro:"Financeiro",robo:"Robô",posts:"Posts do Instagram"};
 function tela(t){$$("[data-tela]").forEach(s=>s.hidden=s.dataset.tela!==t);$$("nav [data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===t));$("#titulo").textContent=TIT[t];location.hash=t;
- ({inicio,conversas:telaConversas,pessoas:telaPessoas,financeiro:telaFinanceiro,posts:telaPosts,robo:()=>{}}[t])();window.scrollTo(0,0);}
+ ({inicio,conversas:telaConversas,pessoas:telaPessoas,prestadores:telaPrestadores,clientes:telaClientes,financeiro:telaFinanceiro,posts:telaPosts,robo:()=>{}}[t])();window.scrollTo(0,0);}
 $$("nav [data-t]").forEach(b=>b.onclick=()=>tela(b.dataset.t));
 $("#convChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;convFiltro=c.dataset.f;$$("#convChips .chip").forEach(x=>x.classList.toggle("on",x===c));telaConversas();};
 $("#pesChips").onclick=e=>{const c=e.target.closest("button[data-s]");if(!c)return;pesStatus=c.dataset.s;$$("#pesChips button").forEach(x=>x.classList.toggle("on",x===c));telaPessoas();};
