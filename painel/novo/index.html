@@ -86,7 +86,6 @@ nav.baixo{display:none}
 @media (max-width:860px){
  nav.side{display:none}main{padding:14px 12px 96px}
  .c8,.c6,.c4,.c3{grid-column:span 12}
- nav.baixo{overflow-x:auto;scrollbar-width:none}nav.baixo button{min-width:62px}
  nav.baixo{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--li);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:40}
  nav.baixo button{flex:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.7rem;color:var(--mut);padding:4px 0;position:relative}
  nav.baixo button .ic{font-size:1.25rem}nav.baixo button.on{color:var(--pri);font-weight:700}
@@ -126,7 +125,7 @@ nav.baixo{display:none}
   <div class="logo"><span class="mk"><i style="background:#2563eb"></i><i style="background:#16a34a"></i><i style="background:#f59e0b"></i><i style="background:#ef4444"></i></span>Facilita JF <small>painel</small></div>
   <button data-t="inicio" class="on"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
   <button data-t="conversas"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg>Conversas<span class="bdg" data-bdg hidden></span></button>
-  <button data-t="pessoas"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="3.5"/><path d="M22 19v-1a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8"/></svg>Pessoas</button>
+  <button data-t="pessoas"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="3.5"/><path d="M22 19v-1a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8"/></svg>Contatos</button>
   <button data-t="prestadores"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>Prestadores<span class="bdg" data-bdgf hidden></span></button>
   <button data-t="clientes"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg>Clientes<span class="bdg" data-bdgc hidden></span></button>
   <button data-t="financeiro"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 10v5M18 10v5"/></svg>Financeiro</button>
@@ -169,7 +168,7 @@ nav.baixo{display:none}
 
   <section data-tela="pessoas" hidden>
    <div class="card">
-    <input class="busca" id="busca" type="search" placeholder="Buscar nome, telefone, bairro ou serviço" aria-label="Buscar pessoa">
+    <input class="busca" id="busca" type="search" placeholder="Buscar em todos os contatos: nome, telefone, bairro ou serviço" aria-label="Buscar pessoa">
     <div class="funilp" id="pesChips"></div>
     <div class="lista" id="pesLista"></div>
    </div>
@@ -178,7 +177,7 @@ nav.baixo{display:none}
   <section data-tela="prestadores" hidden>
    <div class="card">
     <p class="mut" style="margin:0 0 6px">Quem preencheu a ficha de cadastro entra aqui sozinho. A barra mostra quanto da ficha está completa; toque na pessoa para ver o que falta.</p>
-    <div class="chips" id="preChips"><button class="chip on" data-f="">Todos</button><button class="chip" data-f="ficha">Para aprovar</button><button class="chip" data-f="aprovado">Falta pagar</button><button class="chip" data-f="assinou">Pagou</button><button class="chip" data-f="nosite">No site</button><button class="chip" data-f="incompleto">Ficha incompleta</button></div>
+    <div class="chips" id="preChips"><button class="chip on" data-f="">Todos <b data-pc=""></b></button><button class="chip" data-f="ficha">Aprovar <b data-pc="ficha"></b></button><button class="chip" data-f="aprovado">Falta pagar <b data-pc="aprovado"></b></button><button class="chip" data-f="assinou,nosite">Ativos <b data-pc="assinou,nosite"></b></button></div>
     <div class="lista" id="preLista"></div>
    </div>
   </section>
@@ -238,12 +237,9 @@ nav.baixo{display:none}
  <nav class="baixo" aria-label="Menu">
   <button data-t="inicio" class="on"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>Início</button>
   <button data-t="conversas"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg></span>Conversas<span class="bdg" data-bdg hidden></span></button>
-  <button data-t="pessoas"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="3.5"/><path d="M22 19v-1a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8"/></svg></span>Pessoas</button>
   <button data-t="prestadores"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></span>Prestadores<span class="bdg" data-bdgf hidden></span></button>
   <button data-t="clientes"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg></span>Clientes<span class="bdg" data-bdgc hidden></span></button>
-  <button data-t="financeiro"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 10v5M18 10v5"/></svg></span>Finanças</button>
-  <button data-t="posts"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg></span>Posts<span class="bdg" data-bdgp hidden></span></button>
-  <button data-t="robo"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/></svg></span>Robô</button>
+  <button data-mais><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></span>Mais</button>
  </nav>
 </div>
 
@@ -270,7 +266,7 @@ const toast=t=>{const e=$("#toast");e.textContent=t;e.style.display="block";clea
 const hoje0=()=>{const d=new Date();d.setHours(0,0,0,0);return d.toISOString();};
 const quando=iso=>{if(!iso)return"";const d=new Date(iso),s=(Date.now()-d)/1000;if(s<60)return"agora";if(s<3600)return Math.floor(s/60)+" min";if(s<86400)return Math.floor(s/3600)+" h";return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});};
 const STATUS={novo:"Novo",enviada:"1ª mensagem enviada","follow-up":"Follow-up",respondeu:"Respondeu",interessado:"Interessado",negociando:"Negociando","quase-fechado":"Quase fechado",cadastro:"Ficha enviada",ficha:"Ficha preenchida",aprovado:"Aprovado (falta pagar)",assinou:"Pagou",nosite:"No site","sem-interesse":"Sem interesse",recusado:"Recusado","numero-errado":"Número errado","nao-contatar":"Não contatar","sem-whatsapp":"Sem WhatsApp","fora-do-perfil":"Fora do perfil",lixeira:"Lixeira (apagado)"};
-const ETAPAS=[["","Todos (em andamento)"],["enviada,follow-up","1. Contatados"],["respondeu,interessado,negociando,quase-fechado","2. Responderam"],["cadastro","3. Ficha enviada"],["ficha","4. Ficha preenchida"],["aprovado","5. Falta pagar"],["assinou","6. Pagou"],["nosite","7. No site"],["|"],["sem-whatsapp","Sem WhatsApp"],["numero-errado","Número errado"],["sem-interesse,recusado","Perdidos"],["nao-contatar","Não contatar"],["novo","Ainda não contatados"],["lixeira","🗑 Lixeira"]];
+const ETAPAS=[["respondeu,interessado,negociando,quase-fechado,cadastro","Responderam"],["enviada,follow-up","Aguardando resposta"],["sem-interesse,recusado,numero-errado,nao-contatar,sem-whatsapp,fora-do-perfil","Encerrados"],["lixeira","🗑 Lixeira"]];
 function temp(n){if(n==null)return'<span class="temp t-n">sem nota</span>';const c=n>=70?"t-q":n>=40?"t-m":"t-f",i=n>=70?"🔥":n>=40?"🌤️":"❄️";return`<span class="temp ${c}">${i} ${n}</span>`;}
 const ini=n=>String(n||"?").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();
 let CFG={},LEADS={};
@@ -326,16 +322,16 @@ async function telaConversas(){const box=$("#convLista");box.innerHTML='<div cla
  if(convFiltro==="assumir")gs=gs.filter(g=>g.L&&g.L.assumir);if(convFiltro==="quentes")gs=gs.filter(g=>g.L&&g.L.temperatura>=70);if(convFiltro==="sem")gs=gs.filter(g=>!g.rec);
  box.innerHTML=gs.length?gs.map(itemConv).join(""):'<div class="vazio">Nada por aqui.</div>';}
 
-let pesStatus="",buscaT;
+let pesStatus="respondeu,interessado,negociando,quase-fechado,cadastro",buscaT;
 async function etapasUI(){const box=$("#pesChips");if(!box.dataset.ok){box.dataset.ok=1;box.innerHTML=ETAPAS.map(([k,n])=>k==="|"?'<span class="sep"></span>':`<button type="button" data-s="${k}" class="${k===pesStatus?"on":""}"><b data-n="${k}">–</b><span>${n}</span></button>`).join("");}
  for(const [k] of ETAPAS){if(!k||k==="|")continue;const n=await contar(sb.from("leads").select("id",{count:"exact",head:true}).in("status",k.split(",")));const e=box.querySelector(`[data-n="${k}"]`);if(e)e.textContent=n;}
  const tot=await contar(sb.from("leads").select("id",{count:"exact",head:true}).not("status","in","(novo,sem-interesse,recusado,numero-errado,nao-contatar,sem-whatsapp,fora-do-perfil,lixeira)"));const e0=box.querySelector('[data-n=""]');if(e0)e0.textContent=tot;}
 async function telaPessoas(){etapasUI();const box=$("#pesLista"),t=$("#busca").value.trim();
  let q=sb.from("leads").select("id,nome,primeiro,tel,email,sub,categoria,bairro,status,temperatura,temperatura_motivo,assumir,pag_token").limit(80);
- if(pesStatus)q=q.in("status",pesStatus.split(","));
+ if(pesStatus&&!t)q=q.in("status",pesStatus.split(","));
  if(t){const d=t.replace(/\D/g,"");q=d.length>=4?q.like("tel","%"+d+"%"):q.or(`nome.ilike.%${t.replace(/[,()%]/g," ")}%,bairro.ilike.%${t.replace(/[,()%]/g," ")}%,sub.ilike.%${t.replace(/[,()%]/g," ")}%`);}
  else if(!pesStatus)q=q.not("status","in","(novo,sem-interesse,recusado,numero-errado,nao-contatar,sem-whatsapp,fora-do-perfil,lixeira)");
- if(t&&pesStatus!=="lixeira")q=q.neq("status","lixeira");
+ if(t)q=q.neq("status","lixeira");
  q=q.order("temperatura",{ascending:false,nullsFirst:false}).order("atualizado",{ascending:false,nullsFirst:false});
  const {data,error}=await q;if(error){box.innerHTML='<div class="vazio">'+esc(error.message)+"</div>";return;}
  (data||[]).forEach(L=>LEADS[L.id]=L);box.innerHTML=(data&&data.length)?data.map(L=>itemLead(L)).join(""):'<div class="vazio">Ninguém encontrado.</div>';}
@@ -434,9 +430,10 @@ async function telaPrestadores(){const box=$("#preLista");box.innerHTML='<div cl
  const ids=ls.map(L=>L.id);const P={};for(let i=0;i<ids.length;i+=150){const {data}=await sb.from("prestador_perfil").select("*").in("lead_id",ids.slice(i,i+150));(data||[]).forEach(x=>P[x.lead_id]=x);}
  ls.forEach(L=>{LEADS[L.id]=L;L._c=compl(L,P[L.id]);});
  $$("[data-bdgf]").forEach(x=>{const n=ls.filter(L=>L.status==="ficha").length;x.hidden=!n;x.textContent=n;});
- if(preFiltro==="incompleto")ls=ls.filter(L=>L._c.pct<100);else if(preFiltro)ls=ls.filter(L=>L.status===preFiltro);
+ $$("[data-pc]").forEach(b=>{const k=b.dataset.pc;b.textContent="("+(k?ls.filter(L=>k.split(",").includes(L.status)).length:ls.length)+")";});
+ if(preFiltro)ls=ls.filter(L=>preFiltro.split(",").includes(L.status));
  const ord={ficha:0,aprovado:1,assinou:2,nosite:3};ls.sort((x,y)=>(ord[x.status]??-1)-(ord[y.status]??-1)||String(y.atualizado).localeCompare(String(x.atualizado)));
- box.innerHTML=ls.length?ls.map(L=>`<button class="item" data-lead="${esc(L.id)}"><div class="av">${esc(ini(L.nome))}</div><div class="it-mid"><b>${esc(L.nome)}</b><span>${esc((L.ficha&&L.ficha.servicos)||L.sub||L.categoria||"")}${L.bairro?" · "+esc(L.bairro):""}</span><div class="prog"><i style="width:${L._c.pct}%;background:${corPct(L._c.pct)}"></i></div><span style="font-size:.78rem">${L._c.pct}% da ficha${L._c.falta.length?" · falta: "+esc(L._c.falta.slice(0,3).join(", "))+(L._c.falta.length>3?"…":""):" ✓"}</span></div><div class="it-dir"><b style="font-size:1rem;color:${corPct(L._c.pct)}">${L._c.pct}%</b><br><span class="tag">${esc(STATUS[L.status]||L.status)}</span></div></button>`).join(""):'<div class="vazio">Ninguém aqui.</div>';}
+ box.innerHTML=ls.length?ls.map(L=>`<button class="item" data-ficha="${esc(L.id)}"><div class="av">${esc(ini(L.nome))}</div><div class="it-mid"><b>${esc(L.nome)}</b><span>${esc((L.ficha&&L.ficha.servicos)||L.sub||L.categoria||"")}${L.bairro?" · "+esc(L.bairro):""}</span><div class="prog"><i style="width:${L._c.pct}%;background:${corPct(L._c.pct)}"></i></div><span style="font-size:.78rem">${L._c.pct}% da ficha${L._c.falta.length?" · falta: "+esc(L._c.falta.slice(0,3).join(", "))+(L._c.falta.length>3?"…":""):" ✓"}</span></div><div class="it-dir"><b style="font-size:1rem;color:${corPct(L._c.pct)}">${L._c.pct}%</b><br><span class="tag">${esc(STATUS[L.status]||L.status)}</span></div></button>`).join(""):'<div class="vazio">Ninguém aqui.</div>';}
 $("#preChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;preFiltro=c.dataset.f;$$("#preChips .chip").forEach(x=>x.classList.toggle("on",x===c));telaPrestadores();};
 
 /* ---------- CLIENTES (quem pediu serviço) ---------- */
@@ -455,6 +452,42 @@ document.addEventListener("click",e=>{const it=e.target.closest(".item[data-cli]
  popAbrir(d["Nome"]||"Cliente",async()=>`<table class="kv">${Object.entries(d).filter(([k])=>!/Versão da política|Tipo|Abrir conversa/.test(k)).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}<tr><td>Etapa</td><td>${esc(ETP[E.etapa]||E.etapa||"")}</td></tr><tr><td>Pedido em</td><td>${new Date(E.criado).toLocaleString("pt-BR")}</td></tr></table>
   ${tel?`<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><a class="btn ok" target="_blank" rel="noopener" href="https://wa.me/55${tel}">Chamar no WhatsApp</a><button class="btn sec" onclick="navigator.clipboard.writeText('${tel}').then(()=>toast('Telefone copiado'))">Copiar telefone</button></div>`:""}`);});
 
+
+/* ---------- FICHA DO PRESTADOR ---------- */
+async function fichaAbrir(id){const {data:L}=await sb.from("leads").select("*").eq("id",id).maybeSingle();if(!L)return toast("Cadastro não encontrado");LEADS[id]=L;
+ const {data:P}=await sb.from("prestador_perfil").select("*").eq("lead_id",id).maybeSingle();const c=compl(L,P),F=(L.ficha&&L.ficha.formulario)||{},fi=L.ficha||{};
+ const v=x=>x&&x!=="-"?String(x):"";const pago=["assinou","nosite"].includes(L.status);const nf=(P&&P.fotos||[]).length;
+ const tel=String(L.tel||"").replace(/\D/g,""),telF=tel.length>=10?"("+tel.slice(0,2)+") "+tel.slice(2,tel.length-4)+"-"+tel.slice(-4):tel;
+ const rows=[["WhatsApp",telF],["E-mail",v(L.email||F["E-mail"])],["Serviços",v(F["Serviços"]||fi.servicos||L.sub)],["Onde atende",v(F["Atende"]||(P&&P.bairros)||fi.bairros)],["Dias e horários",[v(F["Dias"]||(P&&P.dias)),v(F["Horários"]||(P&&P.horarios))].filter(Boolean).join(" · ")],["Experiência",v(F["Experiência"])],["Emite nota fiscal",v(F["Emite nota fiscal"])],["Redes sociais",v(F["Redes sociais"])],["Sobre o trabalho",v(F["Sobre o trabalho"]||(P&&P.sobre))],["Pagamento",pago?"Pago":""],["Foto de perfil",P&&P.foto_url?"Enviada":""],["Fotos de serviços",nf>=3?nf+" fotos":""]];
+ const lin=([k,x])=>`<div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #f1f5f9"><span style="font-weight:800;color:${x?"var(--ok)":"var(--bad)"}">${x?"✓":"✗"}</span><div style="flex:1;min-width:0"><div class="mut" style="font-size:.78rem">${esc(k)}</div><div>${x?esc(x):'<span style="color:var(--bad)">Falta</span>'}</div></div></div>`;
+ const p=String(L.primeiro||String(L.nome||"").split(/\s+/)[0]||"");
+ const linkPag="https://facilitajf.com.br/pagar/?t="+(L.pag_token||""),linkFotos="https://facilitajf.com.br/fotos/?w="+encodeURIComponent(telF)+"&n="+encodeURIComponent(L.nome||"");
+ let acao=null;
+ if(L.status==="ficha")acao=["Aprovar e mandar link","aprovar"];
+ else if(L.status==="aprovado")acao=["Cobrar pagamento no WhatsApp","cobrar"];
+ else if(L.status==="assinou"&&(!(P&&P.foto_url)||nf<3))acao=["Pedir fotos no WhatsApp","fotos"];
+ else if(L.status==="assinou")acao=["Colocar no site","site"];
+ else if(L.status==="nosite")acao=["Ver no site","ver"];
+ const ov=document.createElement("div");ov.className="pop";
+ ov.innerHTML=`<div role="dialog" aria-modal="true"><div class="pt"><div><b>${esc(L.nome)}</b><div class="mut" style="font-size:.82rem">${esc(STATUS[L.status]||L.status)} · ficha ${c.pct}% completa</div></div><button class="btn sec" data-fecha>Fechar</button></div>
+ <div class="pl"><div class="prog" style="margin:10px 0 4px"><i style="width:${c.pct}%;background:${corPct(c.pct)}"></i></div>${rows.map(lin).join("")}
+ ${acao?`<button class="btn" data-ac="${acao[1]}" style="width:100%;margin-top:14px">${esc(acao[0])}</button>`:""}
+ <div style="display:flex;gap:8px;margin-top:8px"><a class="btn sec" style="flex:1;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/55${tel}">WhatsApp</a><button class="btn sec" style="flex:1" data-ac="conversa">Ver conversa</button><button class="btn sec" data-ac="apagar" aria-label="Apagar" style="color:var(--bad)">🗑</button></div></div></div>`;
+ const sai=()=>ov.remove();
+ ov.onclick=async e=>{if(e.target===ov||e.target.closest("[data-fecha]"))return sai();const b=e.target.closest("[data-ac]");if(!b)return;const a=b.dataset.ac;
+  const manda=async t=>{b.disabled=true;const r=await fn("responder",{lead_id:L.id,texto:t});if(r.ok){await fn("reativar_robo",{lead_id:L.id});toast("Mensagem enviada");}else toast(r.erro||"Não enviou");b.disabled=false;};
+  if(a==="conversa"){sai();return abrir(L.id,L.tel);}
+  if(a==="apagar"){const {error}=await sb.from("leads").update({status:"lixeira",status_antes:L.status,apagado_em:new Date().toISOString(),assumir:false}).eq("id",L.id);if(error)return toast("Erro: "+error.message);sai();toast(L.nome+" foi para a lixeira");return telaPrestadores();}
+  if(a==="aprovar"){if(!confirm("Aprovar "+L.nome+" e mandar o link de pagamento pelo WhatsApp?"))return;b.disabled=true;const r=await fn("aprovar",{lead_id:L.id});b.disabled=false;if(r.ok){toast("Aprovado! Link enviado.");sai();telaPrestadores();}else toast(r.erro||"Erro ao aprovar");return;}
+  if(a==="cobrar")return manda(`Oi${p?", "+p:""}! Seu cadastro na Facilita JF já está aprovado 😊 Falta só ativar para começar a receber pedidos: 1º mês por R$ 9,90 (Pix ou cartão)\n${linkPag}`);
+  if(a==="fotos")return manda(`Oi${p?", "+p:""}! Para o seu perfil aparecer no site da Facilita JF, falta mandar uma foto sua e 3 fotos de serviços que você já fez. É rapidinho por aqui:\n${linkFotos}`);
+  if(a==="site"){const {error}=await sb.from("leads").update({status:"nosite"}).eq("id",L.id);if(error)return toast(error.message);toast("No site!");sai();return telaPrestadores();}
+  if(a==="ver")window.open("https://facilitajf.com.br/","_blank");};
+ document.body.append(ov);}
+document.addEventListener("click",e=>{const it=e.target.closest(".item[data-ficha]");if(it)fichaAbrir(it.dataset.ficha);const m=e.target.closest("[data-mais]");if(m)maisAbrir();});
+function maisAbrir(){const ov=document.createElement("div");ov.className="pop";
+ ov.innerHTML=`<div role="dialog" aria-modal="true"><div class="pt"><b>Mais</b><button class="btn sec" data-fecha>Fechar</button></div><div class="pl" style="display:grid;gap:8px;padding-top:12px">${[["pessoas","Contatos (prospecção)"],["robo","Robô"],["posts","Posts do Instagram"],["financeiro","Financeiro"]].map(([t,n])=>`<button class="btn sec" style="text-align:left" data-ir2="${t}">${n}</button>`).join("")}</div></div>`;
+ ov.onclick=e=>{if(e.target===ov||e.target.closest("[data-fecha]"))return ov.remove();const b=e.target.closest("[data-ir2]");if(b){ov.remove();tela(b.dataset.ir2);}};document.body.append(ov);}
 /* ---------- POP-UP DE LISTA ---------- */
 function popAbrir(titulo,carregar){const ov=document.createElement("div");ov.className="pop";ov.innerHTML=`<div role="dialog" aria-modal="true"><div class="pt"><b>${esc(titulo)}</b><button class="btn sec" data-fecha>Fechar</button></div><div class="pl"><div class="vazio">Carregando…</div></div></div>`;
  const sai=()=>{ov.remove();document.removeEventListener("keydown",k);};const k=e=>{if(e.key==="Escape")sai();};
@@ -487,7 +520,7 @@ $("#shRestaurar").onclick=async()=>{const L=atual?.L;if(!L)return;const {data:x}
 $("#shApagarVez").onclick=async()=>{const L=atual?.L;if(!L)return;if(!confirm("Apagar "+L.nome+" de vez? Isso não tem volta: some também o histórico de mensagens."))return;const {error}=await sb.from("leads").delete().eq("id",L.id);if(error)return toast("Erro: "+error.message);delete LEADS[L.id];$("#sheet").classList.remove("on");toast("Apagado de vez");telaPessoas();};
 
 /* navegação */
-const TIT={inicio:"Início",conversas:"Conversas",pessoas:"Pessoas",prestadores:"Prestadores",clientes:"Clientes",financeiro:"Financeiro",robo:"Robô",posts:"Posts do Instagram"};
+const TIT={inicio:"Início",conversas:"Conversas",pessoas:"Contatos",prestadores:"Prestadores",clientes:"Clientes",financeiro:"Financeiro",robo:"Robô",posts:"Posts do Instagram"};
 function tela(t){$$("[data-tela]").forEach(s=>s.hidden=s.dataset.tela!==t);$$("nav [data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===t));$("#titulo").textContent=TIT[t];location.hash=t;
  ({inicio,conversas:telaConversas,pessoas:telaPessoas,prestadores:telaPrestadores,clientes:telaClientes,financeiro:telaFinanceiro,posts:telaPosts,robo:()=>{}}[t])();window.scrollTo(0,0);}
 $$("nav [data-t]").forEach(b=>b.onclick=()=>tela(b.dataset.t));
