@@ -180,6 +180,11 @@ nav.baixo{display:none}
      <button class="btn ok" id="postAprovaTodos">Aprovar todos da lista</button>
     </div>
     <p class="mut" id="postInfo" style="margin:8px 0 0"></p>
+    <details id="igCon" style="margin-top:10px;border:1px solid var(--li);border-radius:12px;padding:10px 12px"><summary style="cursor:pointer;font-weight:700">Conectar o Instagram</summary>
+     <p class="mut" style="margin:8px 0">Cole aqui a chave gerada para o Robo Facilita na Meta (com permissão do Instagram). Ela fica guardada só no sistema.</p>
+     <div class="row" style="gap:8px;flex-wrap:wrap"><input id="igToken" type="password" autocomplete="off" placeholder="Cole a chave aqui" aria-label="Chave do Instagram" style="flex:1;min-width:200px;padding:10px;border:1px solid var(--li);border-radius:10px"><button class="btn ok" id="igSalvar">Salvar e conectar</button></div>
+     <p class="mut" id="igStatus" style="margin:8px 0 0"></p>
+    </details>
     <div id="postLista" class="posts"></div>
    </div>
   </section>
@@ -334,7 +339,7 @@ async function telaPosts(){const box=$("#postLista");box.innerHTML='<div class="
  if(postFiltro==="prox")q=q.in("status",["rascunho","aprovado","publicando","erro"]).order("publicar_em",{ascending:true});
  else q=q.eq("status",postFiltro).order("publicar_em",{ascending:postFiltro!=="publicado"});
  const {data,error}=await q.limit(60);if(error){box.innerHTML='<div class="vazio">'+esc(error.message)+"</div>";return;}
- $("#postInfo").textContent=CFG.ig_user_id?"Os posts aprovados são publicados sozinhos no @facilitajf no dia e hora marcados.":"⚠️ O Instagram ainda não está conectado à publicação automática. Você já pode revisar e aprovar; eles saem assim que a conexão for feita.";
+ $("#igCon").hidden=!!CFG.ig_user_id;$("#postInfo").textContent=CFG.ig_user_id?"Os posts aprovados são publicados sozinhos no @facilitajf no dia e hora marcados.":"⚠️ O Instagram ainda não está conectado à publicação automática. Você já pode revisar e aprovar; eles saem assim que a conexão for feita.";
  $("#postAprovaTodos").hidden=!(data||[]).some(p=>p.status==="rascunho");
  box.innerHTML=(data&&data.length)?data.map(itemPost).join(""):'<div class="vazio">Nenhum post aqui.</div>';}
 function itemPost(p){const d=new Date(p.publicar_em),dt=d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"})+" às "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
@@ -360,6 +365,12 @@ $("#postLista").onclick=async e=>{const b=e.target.closest("[data-pa]");if(!b)re
 $("#postChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;postFiltro=c.dataset.f;$$("#postChips .chip").forEach(x=>x.classList.toggle("on",x===c));telaPosts();};
 $("#postAprovaTodos").onclick=async()=>{const ids=$$("#postLista [data-post]").filter(c=>c.querySelector('[data-pa="aprovar"]')).map(c=>+c.dataset.post);if(!ids.length)return;if(!confirm("Aprovar "+ids.length+" posts? Eles saem sozinhos nos dias marcados."))return;
  for(const c of $$("#postLista [data-post]")){const id=+c.dataset.post;if(ids.includes(id))await sb.from("posts").update({legenda:c.querySelector("textarea").value,status:"aprovado",erro:null,atualizado:new Date().toISOString()}).eq("id",id);}toast(ids.length+" posts aprovados");telaPosts();postsBadge();};
+$("#igSalvar").onclick=async()=>{const t=$("#igToken").value.trim();if(t.length<30)return toast("Cole a chave inteira");$("#igSalvar").disabled=true;$("#igStatus").textContent="Testando…";
+ const {error}=await sb.from("config").upsert({chave:"ig_token",valor:t},{onConflict:"chave"});if(error){$("#igSalvar").disabled=false;return $("#igStatus").textContent="Erro: "+error.message;}
+ $("#igToken").value="";const {data,error:e2}=await sb.functions.invoke("instagram?acao=conectar",{body:{}});$("#igSalvar").disabled=false;
+ if(e2||!data?.ok){$("#igStatus").textContent="⚠️ "+(data?.erro||e2?.message||"Não conectou");return;}
+ CFG.ig_user_id="ok";$("#igStatus").textContent="✅ Conectado ao @"+(data.usuario||"facilitajf")+". Os posts aprovados saem sozinhos.";toast("Instagram conectado!");telaPosts();};
+
 async function postsBadge(){const n=await contar(sb.from("posts").select("id",{count:"exact",head:true}).eq("status","rascunho"));$$("[data-bdgp]").forEach(b=>{b.hidden=!n;b.textContent=n;});}
 
 /* navegação */
