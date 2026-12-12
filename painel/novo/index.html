@@ -168,6 +168,17 @@ nav.baixo{display:none}
 
   <section data-tela="pessoas" hidden>
    <div class="card">
+    <details id="addBox" style="margin-bottom:10px;border:1px solid var(--li);border-radius:12px;padding:10px 12px"><summary style="cursor:pointer;font-weight:700">➕ Adicionar contato para prospectar</summary>
+     <div style="display:grid;gap:8px;margin-top:10px">
+      <input id="addNome" placeholder="Nome (ex.: Mauro)" aria-label="Nome" style="padding:10px;border:1px solid var(--li);border-radius:10px">
+      <input id="addTel" type="tel" inputmode="numeric" placeholder="WhatsApp com DDD (ex.: 32 99999-9999)" aria-label="WhatsApp" style="padding:10px;border:1px solid var(--li);border-radius:10px">
+      <input id="addServ" placeholder="O que ele faz (ex.: eletricista)" aria-label="O que faz" style="padding:10px;border:1px solid var(--li);border-radius:10px">
+      <input id="addBairro" placeholder="Bairro (opcional)" aria-label="Bairro" style="padding:10px;border:1px solid var(--li);border-radius:10px">
+      <input id="addObs" placeholder="Anotação (opcional, ex.: indicação do João)" aria-label="Anotação" style="padding:10px;border:1px solid var(--li);border-radius:10px">
+      <button class="btn ok" id="addSalvar">Salvar contato</button>
+      <p class="mut" id="addStatus" style="margin:0"></p>
+     </div>
+    </details>
     <input class="busca" id="busca" type="search" placeholder="Buscar em todos os contatos: nome, telefone, bairro ou serviço" aria-label="Buscar pessoa">
     <div class="funilp" id="pesChips"></div>
     <div class="lista" id="pesLista"></div>
@@ -526,6 +537,14 @@ function tela(t){$$("[data-tela]").forEach(s=>s.hidden=s.dataset.tela!==t);$$("n
 $$("nav [data-t]").forEach(b=>b.onclick=()=>tela(b.dataset.t));
 $("#convChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;convFiltro=c.dataset.f;$$("#convChips .chip").forEach(x=>x.classList.toggle("on",x===c));telaConversas();};
 $("#pesChips").onclick=e=>{const c=e.target.closest("button[data-s]");if(!c)return;pesStatus=c.dataset.s;$$("#pesChips button").forEach(x=>x.classList.toggle("on",x===c));telaPessoas();};
+$("#addSalvar").onclick=async()=>{const nome=$("#addNome").value.trim(),serv=$("#addServ").value.trim(),bairro=$("#addBairro").value.trim(),obs=$("#addObs").value.trim();let tel=$("#addTel").value.replace(/\D/g,"");if(tel.startsWith("55")&&tel.length>11)tel=tel.slice(2);if(tel.length===10&&/[6-9]/.test(tel[2]))tel=tel.slice(0,2)+"9"+tel.slice(2);
+ if(!nome)return toast("Escreva o nome");if(tel.length!==11)return toast("WhatsApp com DDD: 11 números");if(!serv)return toast("Escreva o que ele faz");
+ const {data:ja}=await sb.from("leads").select("id,nome,status").eq("tel",tel).limit(1);if(ja&&ja.length)return $("#addStatus").textContent="⚠️ Esse número já está no painel: "+ja[0].nome+" ("+(STATUS[ja[0].status]||ja[0].status)+")";
+ $("#addSalvar").disabled=true;const L={id:"man-"+tel,nome,primeiro:nome.split(/\s+/)[0],tel,categoria:"Não informado",sub:serv,bairro:bairro||null,tipo:"manual",origem:"manual",status:"novo",anotacao:"Adicionado à mão em "+new Date().toLocaleDateString("pt-BR")+(obs?" · "+obs:"")};
+ const {error}=await sb.from("leads").insert(L);$("#addSalvar").disabled=false;if(error)return $("#addStatus").textContent="Erro: "+error.message;
+ LEADS[L.id]=L;["#addNome","#addTel","#addServ","#addBairro","#addObs"].forEach(k=>$(k).value="");
+ const txt=`Oi, ${L.primeiro}! Tudo bem? Aqui é a Jessica, da Facilita JF. A gente recebe pedidos de moradores de Juiz de Fora e repassa para profissionais da cidade, sem comissão no seu serviço. Vi que você trabalha com ${serv}${bairro?" no "+bairro:""}. Posso te contar como funciona?`;
+ $("#addStatus").innerHTML='✅ '+esc(nome)+' salvo em <b>Novos</b>. <a href="https://wa.me/55'+tel+'?text='+encodeURIComponent(txt)+'" target="_blank" rel="noopener">Mandar 1ª mensagem pelo WhatsApp ›</a>';toast("Contato salvo");telaPessoas();};
 $("#busca").oninput=()=>{clearTimeout(buscaT);buscaT=setTimeout(telaPessoas,350);};
 $("#roboChip").onclick=()=>tela("robo");
 $("#roboLiga").onclick=async()=>{if(!confirm("Ligar o robô? Ele começa a mandar as primeiras mensagens dentro do horário."))return;if(await cfgSet("robo_ligado","sim"))toast("Robô ligado");};
