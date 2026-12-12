@@ -148,7 +148,7 @@ nav.baixo{display:none}
     <div class="card c4">
      <h2><svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg> Precisa de você</h2>
      <div class="big" id="nAssumir">–</div><div class="mut" id="nAssumirTxt">conversas para assumir</div>
-     <button class="btn sec" style="margin-top:10px;width:100%" data-ir="conversas">Ver conversas</button>
+     <div style="display:flex;gap:8px;margin-top:10px"><button class="btn sec" style="flex:1" data-ir="conversas">Ver conversas</button><button class="btn sec" style="flex:1" data-ir="prestadores">Ver fichas</button></div>
     </div>
     <div class="card c12">
      <h2><svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> Hoje</h2>
@@ -299,7 +299,7 @@ async function inicio(){
  const esperado=Math.round(alvo*Math.min(1,semanasPass/semanasTot));
  $("#mTxt").textContent="de "+alvo+" · "+pct.toLocaleString("pt-BR",{maximumFractionDigits:1})+"% · faltam "+Math.ceil(semanasRest)+" semanas";
  $("#mRitmo").textContent="Ritmo necessário: "+Math.ceil((alvo-pag)/semanasRest)+" novos pagantes por semana. "+(pag>=esperado?"✅ No ritmo.":"⚠️ Hoje o esperado seria "+esperado+".");
- $("#nAssumir").textContent=ass+fichaTot;$("#nAssumirTxt").textContent=ass+" conversas para assumir · "+fichaTot+" fichas para aprovar";$$("[data-bdg]").forEach(b=>{b.hidden=!(ass+fichaTot);b.textContent=ass+fichaTot;});
+ $("#nAssumir").textContent=ass+fichaTot;$("#nAssumirTxt").textContent=ass+" conversas para assumir · "+fichaTot+" fichas para aprovar (em Prestadores)";$$("[data-bdg]").forEach(b=>{b.hidden=!ass;b.textContent=ass;});$$("[data-bdgf]").forEach(b=>{b.hidden=!fichaTot;b.textContent=fichaTot;});
  const {data:rec}=await sb.from("mensagens").select("telefone").eq("direcao","recebida").gte("criado",hoje0()).limit(1000);
  $("#fEnv").textContent=env;$("#fResp").textContent=new Set((rec||[]).map(r=>r.telefone)).size;$("#fFicha").textContent=fic;$("#fPag").textContent=pgHoje;
  $("#fTotal").textContent="No funil agora: "+interes+" interessados · "+fichaTot+" fichas para aprovar · "+aprov+" aprovados esperando pagar · "+pag+" pagantes";
@@ -323,7 +323,7 @@ function itemLead(L,sub){if(!sub&&(L.status==="sem-whatsapp"||L.status==="numero
 
 let convFiltro="todas";
 async function telaConversas(){const box=$("#convLista");box.innerHTML='<div class="vazio">Carregando…</div>';let gs=await conversas();
- if(convFiltro==="assumir")gs=gs.filter(g=>g.L&&(g.L.assumir||g.L.status==="ficha"));if(convFiltro==="quentes")gs=gs.filter(g=>g.L&&g.L.temperatura>=70);if(convFiltro==="sem")gs=gs.filter(g=>!g.rec);
+ if(convFiltro==="assumir")gs=gs.filter(g=>g.L&&g.L.assumir);if(convFiltro==="quentes")gs=gs.filter(g=>g.L&&g.L.temperatura>=70);if(convFiltro==="sem")gs=gs.filter(g=>!g.rec);
  box.innerHTML=gs.length?gs.map(itemConv).join(""):'<div class="vazio">Nada por aqui.</div>';}
 
 let pesStatus="",buscaT;
@@ -349,7 +349,7 @@ async function telaFinanceiro(){const m0=new Date();m0.setDate(1);m0.setHours(0,
 let atual=null;
 async function abrir(lid,tel){atual={lid,tel};const L=lid?(LEADS[lid]||(await sb.from("leads").select("*").eq("id",lid).maybeSingle()).data):null;if(L)LEADS[L.id]=L;atual.L=L;
  $("#shAv").textContent=ini(L?.nome||tel);$("#shNome").textContent=L?.nome||tel;$("#shSub").textContent=[L?.sub||L?.categoria,L?.bairro,L?.tel||tel].filter(Boolean).join(" · ");
- const mo=$("#shMotivo");const FF=L&&L.ficha&&L.ficha.formulario;mo.hidden=!(L&&(L.assumir||L.temperatura!=null||FF));mo.innerHTML=L?((L.assumir?"<b>Assuma esta conversa:</b> "+esc(L.assumir_motivo||"")+"<br>":"")+(L.temperatura!=null?"Termômetro "+temp(L.temperatura)+" "+esc(L.temperatura_motivo||""):"")+(FF?`<details open style="margin-top:6px"><summary><b>📋 Formulário de cadastro</b></summary><table style="width:100%;font-size:.85rem;margin-top:6px">${Object.entries(FF).filter(([k])=>!/Versão da política|Tipo/.test(k)).map(([k,v])=>`<tr><td style="color:var(--mut);padding:3px 8px 3px 0;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:3px 0">${esc(v)}</td></tr>`).join("")}</table></details>`:"")):"";
+ const mo=$("#shMotivo");const FF=L&&L.ficha&&L.ficha.formulario;mo.hidden=!(L&&(L.assumir||L.temperatura!=null||FF));mo.innerHTML=L?((L.assumir?"<b>Assuma esta conversa:</b> "+esc(L.assumir_motivo||"")+"<br>":"")+(L.temperatura!=null?"Termômetro "+temp(L.temperatura)+" "+esc(L.temperatura_motivo||""):"")+(FF?`<details style="margin-top:6px"><summary><b>📋 Ficha de cadastro</b></summary><table style="width:100%;font-size:.85rem;margin-top:6px">${Object.entries(FF).filter(([k])=>!/Versão da política|Tipo/.test(k)).map(([k,v])=>`<tr><td style="color:var(--mut);padding:3px 8px 3px 0;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:3px 0">${esc(v)}</td></tr>`).join("")}</table></details>`:"")):"";
  const sel=$("#shStatus");sel.innerHTML=Object.entries(STATUS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");sel.value=L?.status||"";sel.disabled=!L;
  const lx=L&&L.status==="lixeira";$("#shApagar").hidden=!L||lx;$("#shRestaurar").hidden=!lx;$("#shApagarVez").hidden=!lx;
  if(L&&["ficha","aprovado","assinou","nosite"].includes(L.status)){const {data:P}=await sb.from("prestador_perfil").select("*").eq("lead_id",L.id).maybeSingle();const c=compl(L,P);mo.hidden=false;mo.innerHTML+=`<div style="margin-top:6px"><b>Ficha ${c.pct}% completa</b><div class="prog"><i style="width:${c.pct}%;background:${corPct(c.pct)}"></i></div>${c.falta.length?'<span class="mut">Falta: '+esc(c.falta.join(", "))+"</span>":""}</div>`;}
@@ -474,7 +474,7 @@ const CLIQUES={
  "#fFicha":["Fichas recebidas hoje",async()=>{const {data,error}=await sb.from("envios").select("dados,criado").eq("tipo","profissional").gte("criado",hoje0()).order("criado",{ascending:false});if(error)throw error;return (data||[]).map(E=>{const d=E.dados||{};return`<div class="item" style="cursor:default"><div class="av">${esc(ini(d["Nome"]))}</div><div class="it-mid"><b>${esc(d["Nome"]||"")}</b><span>${esc(d["Serviços"]||"")}</span></div><div class="it-dir">${quando(E.criado)}</div></div>`;}).join("");}],
  "#fPag":["Pagamentos de hoje",()=>listaPag(hoje0())],
  "#mAtual":["Prestadores pagantes",()=>listaLeads(q=>q.in("status",["assinou","nosite"]))],
- "#nAssumir":["Precisa de você",()=>listaLeads(q=>q.or("assumir.eq.true,status.eq.ficha").neq("status","lixeira"))],
+ "#nAssumir":["Conversas para assumir",()=>listaLeads(q=>q.eq("assumir",true).neq("status","lixeira"))],
  "#finPag":["Pagantes",()=>listaLeads(q=>q.in("status",["assinou","nosite"]))],
  "#finMes":["Recebido no mês",()=>{const m0=new Date();m0.setDate(1);m0.setHours(0,0,0,0);return listaPag(m0.toISOString());}]};
 for(const [sel,[t,f]] of Object.entries(CLIQUES)){const e=$(sel);if(!e)continue;const alvo=e.closest(".funil>div")||e.closest(".card")||e;alvo.classList.add("clic");alvo.title="Toque para ver a lista";alvo.addEventListener("click",ev=>{if(ev.target.closest("button,a"))return;popAbrir(t,f);});}
