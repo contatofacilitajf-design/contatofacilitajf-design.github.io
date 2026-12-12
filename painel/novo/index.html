@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="/painel/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Facilita">
 <title>Painel | Facilita JF</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <style>
@@ -130,8 +135,9 @@ nav.baixo{display:none}
   <button data-t="clientes"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg>Clientes<span class="bdg" data-bdgc hidden></span></button>
   <button data-t="financeiro"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 10v5M18 10v5"/></svg>Financeiro</button>
   <button data-t="posts"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>Posts<span class="bdg" data-bdgp hidden></span></button>
+  <button data-t="emails"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>E-mails</button>
   <button data-t="robo"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/></svg>Robô</button>
-  <div class="fim"><a href="/painel/?antigo=1">Painel antigo</a><a href="#" id="sair">Sair</a></div>
+  <div class="fim"><a href="/painel/?antigo=1" style="opacity:.6">Painel antigo (equipe e envio rápido)</a><a href="#" id="sair">Sair</a></div>
  </nav>
  <main>
   <header class="top"><span class="mk mob"><i style="background:#2563eb"></i><i style="background:#16a34a"></i><i style="background:#f59e0b"></i><i style="background:#ef4444"></i></span><h1 id="titulo">Início</h1><div class="robo" id="roboChip"><span class="dot" id="roboDot"></span><span id="roboTxt">Robô…</span></div></header>
@@ -241,6 +247,51 @@ nav.baixo{display:none}
      <label class="mut">Primeiras mensagens por dia</label>
      <select id="roboLimite"><option>10</option><option>20</option><option>30</option><option>50</option></select>
      <p class="mut">Para bater 500 em 6 meses, com cerca de 1 em cada 20 contatos virando pagante, o ideal é chegar a 50 por dia quando o número estiver aquecido.</p>
+    </div>
+    <div class="card c6"><h2>Modelo de mensagem na Meta</h2>
+     <div class="big" id="metaSt" style="font-size:1.4rem">–</div>
+     <p class="mut" id="metaTxt" style="margin:6px 0 0"></p>
+    </div>
+    <div class="card c6"><h2>Horário do robô</h2>
+     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div><label class="mut">Começa às</label><select id="roboIni"></select></div>
+      <div><label class="mut">Para às</label><select id="roboFim"></select></div>
+     </div>
+    </div>
+    <div class="card c6"><h2>Pedidos de clientes</h2>
+     <label class="mut">Tempo que o prestador tem para aceitar um pedido</label>
+     <select id="pedEspera"><option value="30">30 minutos</option><option value="60">1 hora</option><option value="120">2 horas</option></select>
+    </div>
+   </div>
+  </section>
+
+  <section data-tela="emails" hidden>
+   <div class="grid">
+    <div class="card c8"><h2>E-mails de prospecção</h2>
+     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <span class="dot" id="mailDot"></span><b id="mailEstado">–</b>
+      <span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap"><button class="btn ok" id="mailLiga">Ligar e-mails</button><button class="btn bad" id="mailPausa">Pausar e-mails</button></span>
+     </div>
+     <p class="mut" id="mailInfo" style="margin:10px 0 0"></p>
+    </div>
+    <div class="card c4"><h2>Enviados hoje</h2><div class="big" id="mailHoje">–</div><div class="mut" id="mailHojeTxt"></div></div>
+    <div class="card c6"><h2>Campanha</h2>
+     <label class="mut">Para quem vai o e-mail</label>
+     <select id="mailCamp"><option value="montagem de m">Só montadores de móveis (modelo de urgência)</option><option value="">Todos os serviços (modelo padrão)</option></select>
+     <p class="mut" id="mailCampTxt" style="margin:8px 0"></p>
+     <button class="btn sec" id="mailPrevia">Ver o e-mail que está saindo</button>
+    </div>
+    <div class="card c6"><h2>Ritmo</h2>
+     <label class="mut">E-mails por dia (1 a cada 10 minutos, das 9h às 18h)</label>
+     <select id="mailLimite"><option>20</option><option>30</option><option>50</option></select>
+     <p class="mut" style="margin:8px 0 0">Domínio novo manda pouco por dia para não cair no spam. Quem toca em "não quero receber" vira "Não contatar" sozinho.</p>
+    </div>
+    <div class="card c12"><h2>Na fila <span class="tag" id="filaN">–</span></h2>
+     <p class="mut" style="margin:0 0 6px">Quem ainda vai receber, na ordem de envio.</p>
+     <div class="lista" id="mailFila"></div>
+    </div>
+    <div class="card c12"><h2>Já enviados <span class="tag" id="envN">–</span></h2>
+     <div class="lista" id="mailEnv"></div>
     </div>
    </div>
   </section>
@@ -538,7 +589,7 @@ async function fichaAbrir(id){const {data:L}=await sb.from("leads").select("*").
  document.body.append(ov);}
 document.addEventListener("click",e=>{const it=e.target.closest(".item[data-ficha]");if(it)fichaAbrir(it.dataset.ficha);const m=e.target.closest("[data-mais]");if(m)maisAbrir();});
 function maisAbrir(){const ov=document.createElement("div");ov.className="pop";
- ov.innerHTML=`<div role="dialog" aria-modal="true"><div class="pt"><b>Mais</b><button class="btn sec" data-fecha>Fechar</button></div><div class="pl" style="display:grid;gap:8px;padding-top:12px">${[["pessoas","Contatos (prospecção)"],["robo","Robô"],["posts","Posts do Instagram"],["financeiro","Financeiro"]].map(([t,n])=>`<button class="btn sec" style="text-align:left" data-ir2="${t}">${n}</button>`).join("")}</div></div>`;
+ ov.innerHTML=`<div role="dialog" aria-modal="true"><div class="pt"><b>Mais</b><button class="btn sec" data-fecha>Fechar</button></div><div class="pl" style="display:grid;gap:8px;padding-top:12px">${[["pessoas","Contatos (prospecção)"],["emails","E-mails"],["robo","Robô"],["posts","Posts do Instagram"],["financeiro","Financeiro"]].map(([t,n])=>`<button class="btn sec" style="text-align:left" data-ir2="${t}">${n}</button>`).join("")}</div></div>`;
  ov.onclick=e=>{if(e.target===ov||e.target.closest("[data-fecha]"))return ov.remove();const b=e.target.closest("[data-ir2]");if(b){ov.remove();tela(b.dataset.ir2);}};document.body.append(ov);}
 /* ---------- POP-UP DE LISTA ---------- */
 function popAbrir(titulo,carregar){const ov=document.createElement("div");ov.className="pop";ov.innerHTML=`<div role="dialog" aria-modal="true"><div class="pt"><b>${esc(titulo)}</b><button class="btn sec" data-fecha>Fechar</button></div><div class="pl"><div class="vazio">Carregando…</div></div></div>`;
@@ -571,10 +622,55 @@ $("#shRestaurar").onclick=async()=>{const L=atual?.L;if(!L)return;const {data:x}
  const {error}=await sb.from("leads").update({status:volta,status_antes:null,apagado_em:null}).eq("id",L.id);if(error)return toast("Erro: "+error.message);L.status=volta;$("#sheet").classList.remove("on");toast("Restaurado: "+(STATUS[volta]||volta));telaPessoas();};
 $("#shApagarVez").onclick=async()=>{const L=atual?.L;if(!L)return;if(!confirm("Apagar "+L.nome+" de vez? Isso não tem volta: some também o histórico de mensagens."))return;const {error}=await sb.from("leads").delete().eq("id",L.id);if(error)return toast("Erro: "+error.message);delete LEADS[L.id];$("#sheet").classList.remove("on");toast("Apagado de vez");telaPessoas();};
 
+/* ---------- ROBÔ: horário, pedidos, modelo na Meta ---------- */
+(()=>{for(let h=6;h<=23;h++){for(const s of ["#roboIni","#roboFim"]){const o=document.createElement("option");o.value=String(h);o.textContent=h+"h";$(s).append(o);}}})();
+const META_ST={APPROVED:["✅ Aprovado","O robô já pode mandar as primeiras mensagens."],PENDING:["⏳ Em análise","A Meta ainda está analisando. O robô confere a cada 20 minutos e começa sozinho quando aprovar."],REJECTED:["❌ Recusado","A Meta recusou o modelo. É preciso ajustar o texto e mandar de novo."],PAUSED:["⏸️ Pausado pela Meta","A Meta pausou o modelo por qualidade."],DISABLED:["⛔ Desativado","A Meta desativou o modelo."],NAO_ENCONTRADO:["❓ Não encontrado","O modelo configurado não existe na conta da Meta."],ERRO_CONSULTA:["⚠️ Sem resposta da Meta","Não deu para consultar agora."]};
+function telaRobo(){const st=CFG.modelo_abordagem_status||"";const m=META_ST[st]||[st||"–",""];$("#metaSt").textContent=m[0];$("#metaTxt").textContent=(m[1]?m[1]+" ":"")+"Modelo: "+(CFG.robo_campanha_abordagem||"–")+".";
+ $("#roboIni").value=CFG.robo_hora_inicio||"8";$("#roboFim").value=CFG.robo_hora_fim||"20";$("#pedEspera").value=CFG.pedido_espera_min||"60";}
+$("#roboIni").onchange=async e=>{if(await cfgSet("robo_hora_inicio",e.target.value))toast("Começa às "+e.target.value+"h");};
+$("#roboFim").onchange=async e=>{if(await cfgSet("robo_hora_fim",e.target.value))toast("Para às "+e.target.value+"h");};
+$("#pedEspera").onchange=async e=>{if(await cfgSet("pedido_espera_min",e.target.value))toast("Espera salva");};
+
+/* ---------- E-MAILS DE PROSPECÇÃO ---------- */
+const MAIL_CATS=["Casa, obras e reparos","Limpeza e serviços domésticos","Beleza e estética","Fretes, mudanças e entregas","Consertos","Costura e lavanderia"];
+const MAIL_RUIM=/(contab|contador|contabil|escritorio|assessoria|fiscal|despachante|^cont\.|nfe|nota|financeiro)/i,MAIL_OK=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const MAIL_FORA=/(contabil|escola|educacion|col[eé]gio|creche|locadora|loja|com[eé]rcio|distribuidora|ltda|associa[cç][aã]o|igreja|farm[aá]cia|supermercado|restaurante|hotel)/i;
+const MAIL_SIT={enviado:"✅ enviado",falhou:"❌ falhou",delivered:"✅ entregue",bounced:"❌ voltou",opened:"👀 aberto",clicked:"👆 clicou"};
+async function mailFila(){const prio=(CFG.email_prosp_prioridade_sub||"").trim();
+ let q=sb.from("leads").select("id,nome,primeiro,email,sub,bairro,status,tel,temperatura,ficha,nota").in("status",["novo","enviada"]).not("email","is",null).eq("tipo","MEI/individual").in("categoria",MAIL_CATS).gt("nota",0).is("apagado_em",null);
+ if(prio)q=q.ilike("sub","%"+prio+"%");
+ const [{data,error},{data:ja}]=await Promise.all([q.order("nota",{ascending:false}).order("id").limit(1000),sb.from("emails").select("lead_id,para").eq("tipo","prospeccao").limit(10000)]);
+ if(error)throw error;const jl=new Set((ja||[]).map(x=>x.lead_id)),jp=new Set((ja||[]).map(x=>String(x.para||"").toLowerCase()));
+ return (data||[]).filter(L=>{const em=String(L.email||"").trim().toLowerCase();return MAIL_OK.test(em)&&!MAIL_RUIM.test(em)&&!(L.ficha&&L.ficha.email_compartilhado)&&!MAIL_FORA.test((L.nome||"")+" "+(L.sub||""))&&String(L.primeiro||"").replace(/[^\p{L}]/gu,"").length>=3&&!jl.has(L.id)&&!jp.has(em);});}
+async function telaEmails(){await cfgLoad();const on=CFG.email_prosp_ligado==="sim",lim=Number(CFG.email_prosp_limite||50),prio=(CFG.email_prosp_prioridade_sub||"").trim();
+ $("#mailDot").classList.toggle("on",on);$("#mailLiga").hidden=on;$("#mailPausa").hidden=!on;$("#mailEstado").textContent=on?"Ligados: saindo 1 a cada 10 minutos":"Pausados";
+ $("#mailInfo").textContent=on?"Das 9h às 18h, até "+lim+" por dia.":"Nenhum e-mail sai enquanto estiver pausado.";
+ $("#mailLimite").value=String(lim);if(![...$("#mailLimite").options].some(o=>o.value===String(lim))){const o=document.createElement("option");o.textContent=String(lim);$("#mailLimite").append(o);$("#mailLimite").value=String(lim);}
+ $("#mailCamp").value=prio;if($("#mailCamp").value!==prio){const o=document.createElement("option");o.value=prio;o.textContent="Só: "+prio;$("#mailCamp").append(o);$("#mailCamp").value=prio;}
+ $("#mailCampTxt").textContent=prio?"Assunto: \"Nome, estamos com muita demanda de montagem de móveis\". Quando acabar a fila, para sozinho.":"Assunto: \"Nome, quer receber pedidos de (serviço) em Juiz de Fora?\"";
+ const hoje=await contar(sb.from("emails").select("id",{count:"exact",head:true}).eq("tipo","prospeccao").eq("situacao","enviado").gte("criado",hoje0()));
+ $("#mailHoje").textContent=hoje+" / "+lim;$("#mailHojeTxt").textContent=on?"o próximo sai em até 10 minutos":"pausado";
+ $("#mailFila").innerHTML='<div class="vazio">Carregando…</div>';$("#mailEnv").innerHTML='<div class="vazio">Carregando…</div>';
+ mailFila().then(ls=>{$("#filaN").textContent=ls.length;ls.forEach(L=>LEADS[L.id]=LEADS[L.id]||L);
+  $("#mailFila").innerHTML=ls.length?ls.slice(0,200).map((L,i)=>itemLead(L,(i+1)+"º · "+[L.email,L.sub,L.bairro].filter(Boolean).join(" · "))).join("")+(ls.length>200?`<div class="vazio">+ ${ls.length-200} depois desses</div>`:""):'<div class="vazio">Fila vazia: todo mundo dessa campanha já recebeu.</div>';}).catch(e=>$("#mailFila").innerHTML='<div class="vazio">'+esc(e.message)+"</div>");
+ (async()=>{const {data,count,error}=await sb.from("emails").select("para,situacao,criado,lead_id,erro",{count:"exact"}).eq("tipo","prospeccao").order("criado",{ascending:false}).limit(300);if(error)throw error;
+  $("#envN").textContent=count||0;const ids=[...new Set((data||[]).map(e=>e.lead_id).filter(Boolean))];let N={};
+  if(ids.length){const {data:ls}=await sb.from("leads").select("id,nome,primeiro,sub,bairro,status,tel,email,temperatura").in("id",ids);(ls||[]).forEach(L=>{N[L.id]=L;LEADS[L.id]=LEADS[L.id]||L;});}
+  $("#mailEnv").innerHTML=(data||[]).length?(data||[]).map(e=>{const L=N[e.lead_id]||{id:e.lead_id,nome:e.para};const d=new Date(e.criado);
+   return `<button class="item" data-lead="${esc(e.lead_id||"")}"><div class="av">${esc(ini(L.nome))}</div><div class="it-mid"><b>${esc(L.nome||e.para)}</b><span>${esc([e.para,L.sub,L.bairro].filter(Boolean).join(" · "))}</span></div><div class="it-dir">${d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})} ${d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}<br><span class="tag">${esc(MAIL_SIT[e.situacao]||e.situacao)}</span></div></button>`;}).join(""):'<div class="vazio">Nenhum e-mail enviado ainda.</div>';
+ })().catch(e=>$("#mailEnv").innerHTML='<div class="vazio">'+esc(e.message)+"</div>");}
+$("#mailLiga").onclick=async()=>{if(!confirm("Ligar os e-mails? Sai 1 a cada 10 minutos, das 9h às 18h."))return;if(await cfgSet("email_prosp_ligado","sim")){toast("E-mails ligados");telaEmails();}};
+$("#mailPausa").onclick=async()=>{if(await cfgSet("email_prosp_ligado","nao")){toast("E-mails pausados");telaEmails();}};
+$("#mailLimite").onchange=async e=>{if(await cfgSet("email_prosp_limite",e.target.value))toast("Limite: "+e.target.value+" por dia");};
+$("#mailCamp").onchange=async e=>{if(await cfgSet("email_prosp_prioridade_sub",e.target.value)){toast("Campanha salva");telaEmails();}};
+$("#mailPrevia").onclick=()=>{const prio=(CFG.email_prosp_prioridade_sub||"").trim();const ov=document.createElement("div");ov.className="pop";
+ ov.innerHTML=`<div role="dialog" aria-modal="true" style="max-width:640px"><div class="pt"><b>${prio?"E-mail dos montadores":"E-mail padrão"}</b><button class="btn sec" data-fecha>Fechar</button></div>${prio?'<iframe src="/painel/novo/previa-email-montadores.html" title="Prévia do e-mail" style="border:0;width:100%;height:70vh"></iframe>':'<div class="pl"><p class="mut">Assunto: "Nome, quer receber pedidos de (serviço) em Juiz de Fora?" Texto simples com a explicação de como funciona, o preço e o botão "Quero ser um prestador".</p></div>'}</div>`;
+ ov.onclick=e=>{if(e.target===ov||e.target.closest("[data-fecha]"))ov.remove();};document.body.append(ov);};
+
 /* navegação */
-const TIT={inicio:"Início",conversas:"Conversas",pessoas:"Contatos",prestadores:"Prestadores",clientes:"Clientes",financeiro:"Financeiro",robo:"Robô",posts:"Posts do Instagram"};
+const TIT={inicio:"Início",conversas:"Conversas",pessoas:"Contatos",prestadores:"Prestadores",clientes:"Clientes",financeiro:"Financeiro",robo:"Robô",posts:"Posts do Instagram",emails:"E-mails"};
 function tela(t){$$("[data-tela]").forEach(s=>s.hidden=s.dataset.tela!==t);$$("nav [data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===t));$("#titulo").textContent=TIT[t];location.hash=t;
- ({inicio,conversas:telaConversas,pessoas:telaPessoas,prestadores:telaPrestadores,clientes:telaClientes,financeiro:telaFinanceiro,posts:telaPosts,robo:()=>{}}[t])();window.scrollTo(0,0);}
+ ({inicio,conversas:telaConversas,pessoas:telaPessoas,prestadores:telaPrestadores,clientes:telaClientes,financeiro:telaFinanceiro,posts:telaPosts,robo:telaRobo,emails:telaEmails}[t])();window.scrollTo(0,0);}
 $$("nav [data-t]").forEach(b=>b.onclick=()=>tela(b.dataset.t));
 $("#convChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;convFiltro=c.dataset.f;$$("#convChips .chip").forEach(x=>x.classList.toggle("on",x===c));telaConversas();};
 $("#pesChips").onclick=e=>{const c=e.target.closest("button[data-s]");if(!c)return;pesStatus=c.dataset.s;$$("#pesChips button").forEach(x=>x.classList.toggle("on",x===c));telaPessoas();};
