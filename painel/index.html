@@ -133,6 +133,9 @@ body.modo2 #telaApp{display:none!important}
 .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:6px 10px;font-size:.85rem;font-weight:600;text-decoration:none;color:var(--fg);cursor:pointer}
 .btn:hover{background:var(--surface-2)}
 .btn.wa{background:var(--wa);border-color:var(--wa);color:#fff}
+.btn.bad{color:var(--bad);border-color:var(--bad-soft)}
+.btn.bad:hover{background:var(--bad-soft)}
+.card.s-lixeira{opacity:.75}
 .btn.wa:hover{filter:brightness(1.08);background:var(--wa)}
 .btn.small{padding:3px 8px;font-size:.78rem}
 .actions{display:flex;flex-wrap:wrap;gap:6px}
@@ -394,6 +397,7 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
         <select id="fApp" aria-label="Abrir mensagens no"><option value="biz">Abrir no WhatsApp Business</option><option value="comum">Abrir no WhatsApp comum</option></select>
         <button class="btn wa" type="button" id="filaBtn">Envio rápido</button>
         <button class="btn" type="button" id="addBtn">+ Adicionar contato</button>
+        <button class="btn" type="button" id="lixBtn" data-admin>🗑 Lixeira</button>
         <span class="count num" id="count"></span>
       </div>
       <div class="panel" id="addBox" hidden style="margin-bottom:14px;border:2px solid var(--accent)">
@@ -512,7 +516,7 @@ const META_PAGANTES=200;
 const ST=[["novo","NOVO (não abordado)"],["enviada","ABORDADO (mensagem enviada)"],["follow-up","FOLLOW-UP (acompanhar)"],["respondeu","RESPONDEU"],["interessado","INTERESSADO"],
  ["negociando","NEGOCIANDO (dúvidas ou objeções)"],["quase-fechado","QUASE FECHADO (falta um empurrão)"],
  ["cadastro","CADASTRO PENDENTE: ficha enviada"],["ficha","CADASTRO PENDENTE: ficha preenchida (aprovar)"],["aprovado","QUASE FECHADO: aprovado, esperando pagar"],["assinou","CONVERTIDO: pagou"],["nosite","CONVERTIDO: já está no site"],
- ["sem-interesse","PERDIDO: sem interesse"],["recusado","PERDIDO: cadastro recusado"],["numero-errado","PERDIDO: número errado / sem WhatsApp"],["nao-contatar","BLOQUEADO: não contatar"]];
+ ["sem-interesse","PERDIDO: sem interesse"],["recusado","PERDIDO: cadastro recusado"],["numero-errado","PERDIDO: número errado / sem WhatsApp"],["nao-contatar","BLOQUEADO: não contatar"],["lixeira","LIXEIRA: apagado"]];
 const STL=Object.fromEntries(ST);
 const EQ_ST=["novo","enviada","follow-up","respondeu","interessado","negociando","quase-fechado","cadastro","sem-interesse","numero-errado","nao-contatar"];
 const ORDEM=["novo","enviada","follow-up","respondeu","interessado","negociando","quase-fechado","cadastro","ficha","aprovado","assinou","nosite"];
@@ -557,7 +561,7 @@ async function kpiPop(titulo,load){
 async function nomesDe(ids){ids=[...new Set(ids.filter(Boolean))];if(!ids.length)return {};
  const {data}=await sb.from("leads").select("id,nome,sub,bairro").in("id",ids);return Object.fromEntries((data||[]).map(x=>[x.id,x]));}
 const popStatus=sts=>async()=>{let q=sb.from("leads").select("nome,sub,bairro,status,atualizado",{count:"exact"});
- if(Array.isArray(sts))q=q.in("status",sts);else if(sts&&sts.neq)q=q.neq("status",sts.neq);
+ if(Array.isArray(sts))q=q.in("status",sts);else{q=q.neq("status","lixeira");if(sts&&sts.neq)q=q.neq("status",sts.neq);}
  const {data,count,error}=await q.order("atualizado",{ascending:false,nullsFirst:false}).limit(POP_LIM);if(error)throw error;
  return {total:count||0,itens:(data||[]).map(L=>[L.nome,[L.sub,L.bairro].filter(Boolean).join(" · "),(STL[L.status]||L.status)+(L.atualizado?" · "+dtc(L.atualizado):"")])};};
 const popMsgs=(dir,soModelo)=>async()=>{let q=sb.from("mensagens").select("lead_id,telefone,texto,situacao,criado",{count:"exact"}).eq("direcao",dir).gte("criado",hojeIni());
@@ -723,6 +727,7 @@ function montarFiltros(){
 let tq;
 $("#q").addEventListener("input",()=>{clearTimeout(tq);tq=setTimeout(()=>{page=0;carregar();},350);});
 ["#fCat","#fNivel","#fStatus","#fResp"].forEach(s=>$(s).addEventListener("change",()=>{page=0;carregar();desenharPassos();}));
+$("#lixBtn").addEventListener("click",()=>{const fs=$("#fStatus");fs.value=fs.value==="lixeira"?"":"lixeira";page=0;carregar();desenharPassos();if(fs.value==="lixeira")toast("Lixeira: toque em Restaurar para trazer de volta");});
 $("#fApp").addEventListener("change",()=>{APP=$("#fApp").value;try{localStorage.setItem("waApp",APP);}catch(e){}carregar();});
 
 function aplicarFiltros(q,soNovos){
@@ -732,6 +737,7 @@ function aplicarFiltros(q,soNovos){
  if(soNovos)q=q.eq("status","novo");
  else if(s.startsWith("step:")){const st=STEPS.find(x=>"step:"+x[0]===s);q=q.in("status",st[2]);}
  else if(s)q=q.eq("status",s);
+ else q=q.neq("status","lixeira");
  if(isAdmin()&&r==="ninguem")q=q.is("responsavel",null);else if(isAdmin()&&r)q=q.eq("responsavel",r);
  if(busca){const d=busca.replace(/\D/g,"");q=q.or("nome.ilike.%"+busca+"%,bairro.ilike.%"+busca+"%,sub.ilike.%"+busca+"%"+(d.length>=4?",tel.ilike.%"+d+"%":""));}
  return q;
@@ -742,6 +748,7 @@ async function atualizar(){await Promise.all([resumo(),carregar()]);}
 async function resumo(){
  const {data}=await sb.rpc("resumo_status");RESUMO=data||[];
  const c={};let total=0;RESUMO.forEach(r=>{c[r.status]=(c[r.status]||0)+Number(r.n);total+=Number(r.n);});
+ total-=(c.lixeira||0);const lb=$("#lixBtn");if(lb)lb.textContent="🗑 Lixeira"+(c.lixeira?" ("+c.lixeira+")":"");
  const contat=total-(c.novo||0);
  const resp=["respondeu","interessado","negociando","quase-fechado","cadastro","ficha","aprovado","assinou","nosite","sem-interesse","recusado"].reduce((a,k)=>a+(c[k]||0),0);
  const items=[[isAdmin()?"Na lista":"Seus contatos",total.toLocaleString("pt-BR"),isAdmin()?"com celular, prontos para abordar":"que a Jessica separou para você"],
@@ -828,6 +835,21 @@ function card(L){const s=L.status;
  if(isAdmin()&&s==="ficha"){/* aprovar: o e-mail de aprovação sai sozinho pelo sistema */const ml=el("button",{class:"btn",type:"button",text:L.email?"Aprovar (e-mail sai sozinho)":"Aprovar"});
   ml.addEventListener("click",()=>avancar(L,"aprovado",()=>{c.className="card s-"+L.status;sel.value=L.status;}));act.append(ml);}
  const cp=el("button",{class:"btn small",type:"button",text:"Copiar número"});cp.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(L.tel).then(()=>toast("Número copiado"));};act.append(cp);
+ if(isAdmin()){
+  if(s==="lixeira"){
+   const rt=el("button",{class:"btn small",type:"button",text:"↩ Restaurar"});
+   rt.onclick=()=>{const volta=L.status_antes&&L.status_antes!=="lixeira"?L.status_antes:"novo";
+    salvar(L,{status:volta,status_antes:null,apagado_em:null}).then(()=>{c.remove();resumo();toast(L.nome+" voltou para "+(STL[volta]||volta));}).catch(e=>toast(erroTxt(e)));};
+   const ad=el("button",{class:"btn small bad",type:"button",text:"Apagar de vez"});
+   ad.onclick=async()=>{if(ad.dataset.conf!=="1"){ad.dataset.conf="1";ad.textContent="Toque de novo para apagar de vez";setTimeout(()=>{ad.dataset.conf="";ad.textContent="Apagar de vez";},4000);return;}
+    const {error}=await sb.from("leads").delete().eq("id",L.id);if(error)return toast(erroTxt(error));c.remove();resumo();toast(L.nome+" foi apagado de vez");};
+   act.append(rt,ad);
+  }else{
+   const ap=el("button",{class:"btn small bad",type:"button",text:"🗑 Apagar"});
+   ap.onclick=()=>{const prev=L.status;salvar(L,{status:"lixeira",status_antes:prev,apagado_em:new Date().toISOString(),assumir:false}).then(()=>{c.remove();resumo();
+     toast(L.nome+" foi para a lixeira",()=>salvar(L,{status:prev,status_antes:null,apagado_em:null}).then(()=>{resumo();carregar();}).catch(e=>toast(erroTxt(e))));}).catch(e=>toast(erroTxt(e)));};
+   act.append(ap);}
+ }
  c.append(act);
  const row=el("div",{class:"row2"});
  const sel=el("select",{"aria-label":"Status de "+L.nome});
