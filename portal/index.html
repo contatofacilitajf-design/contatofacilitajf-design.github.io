@@ -47,15 +47,43 @@ textarea{min-height:96px;resize:vertical}
  <div id="app"><div class="card centro">Abrindo seu portal…</div></div>
  <a class="zap" href="https://wa.me/5532988062217">Dúvidas? Chame no WhatsApp (32) 98806-2217</a>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script>
+const sb=supabase.createClient("https://xykztgmsdsztlljkruqx.supabase.co","sb_publishable_2LPpK6PqKvF9KZ4qhrBuoQ_un2wOKmm",{auth:{storageKey:"fj-portal-auth",persistSession:true}});
 const API="https://xykztgmsdsztlljkruqx.supabase.co/functions/v1/portal";
 const FOTOS="https://xykztgmsdsztlljkruqx.supabase.co/functions/v1/receber-fotos";
-const t=new URLSearchParams(location.search).get("t")||"";
-const app=document.getElementById("app");try{if(/^[a-f0-9]{12,40}$/.test(t))localStorage.setItem("fj_portal_t",t);}catch(_){}
+const app=document.getElementById("app");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let D=null;
-async function api(acao,body){const r=await fetch(API+"?acao="+acao,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t,...body})});return r.json();}
+async function api(acao,body){const {data:{session}}=await sb.auth.getSession();const r=await fetch(API+"?acao="+acao,{method:"POST",headers:{"Content-Type":"application/json",...(session?{Authorization:"Bearer "+session.access_token}:{})},body:JSON.stringify(body||{})});return r.json();}
 function msg(el,ok,txt){el.className="msg "+(ok?"ok":"er");el.textContent=txt;}
+const sair='<button class="btn sec" id="sair" style="margin-top:18px">Sair do portal</button>';
+function ligaSair(){const b=document.getElementById("sair");if(b)b.onclick=async()=>{await sb.auth.signOut();login();};}
+
+function login(aviso){
+ app.innerHTML=`<div class="hero"><small>🔐 Portal do prestador</small><h1>Entrar no meu portal</h1><p>Use o e-mail e a senha que chegaram no seu e-mail de aprovação.</p></div>
+ <div class="card"><form id="fLogin"><label>E-mail</label><input name="email" type="email" autocomplete="username" required>
+ <label>Senha</label><input name="senha" type="password" autocomplete="current-password" required>
+ <button class="btn" type="submit">Entrar</button><div class="msg" id="mLogin"></div></form>
+ <button class="btn sec" id="esq" type="button">Esqueci minha senha</button><div class="msg" id="mEsq"></div></div>`;
+ if(aviso)msg(document.getElementById("mLogin"),false,aviso);
+ document.getElementById("fLogin").onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector("button"),m=document.getElementById("mLogin");b.disabled=true;b.textContent="Entrando…";
+  const {error}=await sb.auth.signInWithPassword({email:f.email.value.trim(),password:f.senha.value});b.disabled=false;b.textContent="Entrar";
+  if(error)return msg(m,false,"E-mail ou senha não conferem. Confira a senha do e-mail de aprovação.");painel();};
+ document.getElementById("esq").onclick=async()=>{const em=document.querySelector('#fLogin [name=email]').value.trim(),m=document.getElementById("mEsq");
+  if(!em)return msg(m,false,"Escreva seu e-mail no campo acima e toque de novo.");await api("esqueci",{email:em});msg(m,true,"Se esse e-mail tiver um portal, uma senha nova chega em alguns minutos. Olhe também o spam.");};
+}
+function trocarSenha(){
+ app.innerHTML=`<div class="hero"><small>🔐 Primeiro acesso</small><h1>Crie a sua senha</h1><p>Troque a senha provisória por uma senha só sua.</p></div>
+ <div class="card"><form id="fSenha"><label>Nova senha (mínimo 8 caracteres)</label><input name="s1" type="password" minlength="8" autocomplete="new-password" required>
+ <label>Repita a nova senha</label><input name="s2" type="password" minlength="8" autocomplete="new-password" required>
+ <button class="btn" type="submit">Salvar minha senha</button><div class="msg" id="mSenha"></div></form>${sair}</div>`;ligaSair();
+ document.getElementById("fSenha").onsubmit=async e=>{e.preventDefault();const f=e.target,m=document.getElementById("mSenha");
+  if(f.s1.value.length<8)return msg(m,false,"A senha precisa de pelo menos 8 caracteres.");if(f.s1.value!==f.s2.value)return msg(m,false,"As duas senhas não estão iguais.");
+  const b=f.querySelector("button");b.disabled=true;const {error}=await sb.auth.updateUser({password:f.s1.value,data:{trocar_senha:false}});b.disabled=false;
+  if(error)return msg(m,false,/different|same/i.test(error.message)?"Use uma senha diferente da provisória.":"Não deu para salvar: "+error.message);
+  await sb.auth.refreshSession();msg(m,true,"Senha criada! ✅");setTimeout(painel,800);};
+}
 function desenha(){
  const E=D.etapas,P=D.perfil;
  const passos=[E.aprovado,E.pago,E.dados,E.fotos];const feitos=passos.filter(Boolean).length;
@@ -71,8 +99,8 @@ function desenha(){
  <div class="card ${E.pago?"feito":agora==="pagar"?"agora":""}"><h2><span class="n">2</span>Ativar sua assinatura</h2>
   ${E.pago?'<p>Assinatura ativa. Obrigada pela confiança! 💙</p>':`
   <div class="preco"><div style="font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em">Você paga só a assinatura mensal</div><b class="v">R$ 9,90 no 1º mês</b><div style="font-size:.9rem">depois R$ 29,90/mês, sem fidelidade</div><div style="font-weight:700;margin-top:8px">✅ Não cobramos nada por serviço.</div></div>
-  <a class="btn" href="/pagar/?t=${encodeURIComponent(t)}">Ativar agora por R$ 9,90 →</a>
-  <div class="dica" style="text-align:center">Pix ou cartão, pagamento seguro. Depois de pagar, volte aqui neste mesmo link.</div>`}
+  <a class="btn" href="/pagar/?t=${encodeURIComponent(D.pagar)}">Ativar agora por R$ 9,90 →</a>
+  <div class="dica" style="text-align:center">Pix ou cartão, pagamento seguro. Depois de pagar, volte aqui no seu portal.</div>`}
  </div>
 
  <div class="card ${E.dados?"feito":agora==="dados"?"agora":""}"><h2><span class="n">3</span>Seu perfil no site</h2>
@@ -107,18 +135,22 @@ function desenha(){
   const n=f.servicos.files.length;if(n<3||n>8)return msg(m,false,"Escolha de 3 a 8 fotos de serviços.");
   const fd=new FormData(f);fd.append("whatsapp",D.tel);fd.append("nome",D.perfil.nome_exibicao||D.primeiro||"");
   b.disabled=true;b.textContent="Enviando fotos…";
-  try{const r=await fetch(FOTOS,{method:"POST",body:fd});const j=await r.json();if(j.ok){msg(m,true,"Fotos enviadas! ✅");setTimeout(carrega,900);}else msg(m,false,j.erro||"Não deu para enviar.");}catch(_){msg(m,false,"Sem conexão. Tente de novo.");}
+  try{const r=await fetch(FOTOS,{method:"POST",body:fd});const j=await r.json();if(j.ok){msg(m,true,"Fotos enviadas! ✅");setTimeout(painel,900);}else msg(m,false,j.erro||"Não deu para enviar.");}catch(_){msg(m,false,"Sem conexão. Tente de novo.");}
   b.disabled=false;b.textContent="Enviar fotos";};
 }
-async function carrega(){
- if(!/^[a-f0-9]{12,40}$/.test(t)){app.innerHTML='<div class="card centro">Este link está incompleto. Abra o link que chegou no seu e-mail ou fale com a gente no WhatsApp.</div>';return;}
+async function painel(){
+ const {data:{session}}=await sb.auth.getSession();if(!session)return login();
+ app.innerHTML='<div class="card centro">Abrindo seu portal…</div>';
  try{const j=await api("ver",{});
-  if(j.erro==="analise"){app.innerHTML='<div class="card centro"><h2 style="justify-content:center">Quase lá'+(j.primeiro?", "+esc(j.primeiro):"")+'!</h2><p>Sua ficha está em análise. Assim que for aprovada, você recebe um e-mail e este portal abre.</p></div>';return;}
-  if(!j.ok){app.innerHTML='<div class="card centro">Não encontramos seu portal com este link. Fale com a gente no WhatsApp.</div>';return;}
-  D=j;desenha();
+  if(j.erro==="login"){await sb.auth.signOut();return login("Sua sessão expirou. Entre de novo.");}
+  if(j.erro==="sem_cadastro"){app.innerHTML='<div class="card centro">Esta conta não está ligada a um cadastro de prestador. Fale com a gente no WhatsApp.'+sair+'</div>';return ligaSair();}
+  if(j.erro==="analise"){app.innerHTML='<div class="card centro"><h2 style="justify-content:center">Quase lá'+(j.primeiro?", "+esc(j.primeiro):"")+'!</h2><p>Sua ficha está em análise. Assim que for aprovada, você recebe um e-mail.</p>'+sair+'</div>';return ligaSair();}
+  if(!j.ok){app.innerHTML='<div class="card centro">Não deu para abrir agora. Tente de novo em alguns minutos.'+sair+'</div>';return ligaSair();}
+  if(j.trocar_senha)return trocarSenha();
+  D=j;desenha();app.insertAdjacentHTML("beforeend",sair);ligaSair();
  }catch(_){app.innerHTML='<div class="card centro">Sem conexão. Tente de novo em alguns minutos.</div>';}
 }
-carrega();
+painel();
 </script>
 </body>
 </html>
