@@ -655,16 +655,34 @@ async function telaEmails(){await cfgLoad();const on=CFG.email_prosp_ligado==="s
  $("#mailFila").innerHTML='<div class="vazio">Carregando…</div>';$("#mailEnv").innerHTML='<div class="vazio">Carregando…</div>';
  mailFila().then(ls=>{$("#filaN").textContent=ls.length;ls.forEach(L=>LEADS[L.id]=LEADS[L.id]||L);
   $("#mailFila").innerHTML=ls.length?ls.slice(0,200).map((L,i)=>itemLead(L,(i+1)+"º · "+[L.email,L.sub,L.bairro].filter(Boolean).join(" · "))).join("")+(ls.length>200?`<div class="vazio">+ ${ls.length-200} depois desses</div>`:""):'<div class="vazio">Fila vazia: todo mundo dessa campanha já recebeu.</div>';}).catch(e=>$("#mailFila").innerHTML='<div class="vazio">'+esc(e.message)+"</div>");
- (async()=>{const {data,count,error}=await sb.from("emails").select("para,situacao,criado,lead_id,erro",{count:"exact"}).eq("tipo","prospeccao").order("criado",{ascending:false}).limit(300);if(error)throw error;
+ (async()=>{const {data,count,error}=await sb.from("emails").select("id,para,situacao,criado,lead_id,erro",{count:"exact"}).eq("tipo","prospeccao").order("criado",{ascending:false}).limit(300);if(error)throw error;
   $("#envN").textContent=count||0;{const ct=s=>(data||[]).filter(e=>s.includes(e.situacao)).length;$("#envResumo").textContent=`📬 ${ct(["delivered","opened","clicked"])} entregues · 👀 ${ct(["opened","clicked"])} abriram · 👆 ${ct(["clicked"])} clicaram`+(ct(["bounced","falhou"])?` · ❌ ${ct(["bounced","falhou"])} voltaram`:"");}const ids=[...new Set((data||[]).map(e=>e.lead_id).filter(Boolean))];let N={};
   if(ids.length){const {data:ls}=await sb.from("leads").select("id,nome,primeiro,sub,bairro,status,tel,email,temperatura").in("id",ids);(ls||[]).forEach(L=>{N[L.id]=L;LEADS[L.id]=LEADS[L.id]||L;});}
   $("#mailEnv").innerHTML=(data||[]).length?(data||[]).map(e=>{const L=N[e.lead_id]||{id:e.lead_id,nome:e.para};const d=new Date(e.criado);
-   return `<button class="item" data-lead="${esc(e.lead_id||"")}"><div class="av">${esc(ini(L.nome))}</div><div class="it-mid"><b>${esc(L.nome||e.para)}</b><span>${esc([e.para,L.sub,L.bairro].filter(Boolean).join(" · "))}</span></div><div class="it-dir">${d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})} ${d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}<br><span class="tag">${esc(MAIL_SIT[e.situacao]||e.situacao)}</span></div></button>`;}).join(""):'<div class="vazio">Nenhum e-mail enviado ainda.</div>';
+   return `<button class="item" data-mail="${e.id}"><div class="av">${esc(ini(L.nome))}</div><div class="it-mid"><b>${esc(L.nome||e.para)}</b><span>${esc([e.para,L.sub,L.bairro].filter(Boolean).join(" · "))}</span></div><div class="it-dir">${d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})} ${d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}<br><span class="tag">${esc(MAIL_SIT[e.situacao]||e.situacao)}</span></div></button>`;}).join(""):'<div class="vazio">Nenhum e-mail enviado ainda.</div>';
  })().catch(e=>$("#mailEnv").innerHTML='<div class="vazio">'+esc(e.message)+"</div>");}
 $("#mailLiga").onclick=async()=>{if(!confirm("Ligar os e-mails? Sai 1 a cada 4 minutos, das 9h às 18h."))return;if(await cfgSet("email_prosp_ligado","sim")){toast("E-mails ligados");telaEmails();}};
 $("#mailPausa").onclick=async()=>{if(await cfgSet("email_prosp_ligado","nao")){toast("E-mails pausados");telaEmails();}};
 $("#mailLimite").onchange=async e=>{if(await cfgSet("email_prosp_limite",e.target.value))toast("Limite: "+e.target.value+" por dia");};
 $("#mailCamp").onchange=async e=>{if(await cfgSet("email_prosp_prioridade_sub",e.target.value)){toast("Campanha salva");telaEmails();}};
+const EV_TXT={delivered:"📬 Entregue",opened:"👀 Abriu",clicked:"👆 Clicou",bounced:"❌ Voltou",complained:"🚫 Marcou spam",falhou:"❌ Falhou"};
+const dtH=iso=>{const d=new Date(iso);return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" às "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});};
+async function verEmail(id){const ov=document.createElement("div");ov.className="pop";
+ ov.innerHTML=`<div role="dialog" aria-modal="true" style="max-width:640px"><div class="pt"><b>E-mail enviado</b><button class="btn sec" data-fecha>Fechar</button></div><div class="pl"><div class="vazio">Carregando o e-mail…</div></div></div>`;
+ ov.onclick=e=>{if(e.target===ov||e.target.closest("[data-fecha]"))return ov.remove();const a=e.target.closest("[data-abre-lead]");if(a){ov.remove();abrir(a.dataset.abreLead,null);}};document.body.append(ov);
+ const {data,error}=await sb.functions.invoke("prospeccao-email?acao=ver",{body:{id}});const pl=ov.querySelector(".pl");
+ if(error||!data||data.erro){pl.innerHTML=`<div class="vazio">${esc((data&&data.erro)||(error&&error.message)||"Não deu para abrir")}</div>`;return;}
+ const L=LEADS[data.lead_id]||{};const evs=[{tipo:"enviado",em:data.criado},...(data.eventos||[])];
+ let corpo;
+ if(data.html)corpo=`<iframe title="E-mail enviado" sandbox style="border:1px solid var(--li);border-radius:12px;width:100%;height:65vh;background:#fff"></iframe>`;
+ else if(data.text)corpo=`<pre style="white-space:pre-wrap;font:inherit;background:#f8fafc;border-radius:12px;padding:12px">${esc(data.text)}</pre>`;
+ else corpo=`<div class="vazio">${esc(data.aviso||"Conteúdo indisponível")}</div>`;
+ pl.innerHTML=`<table class="kv" style="margin:8px 0"><tr><td>Para</td><td><b>${esc(L.nome||"")}</b> ${esc(data.para)}</td></tr><tr><td>Assunto</td><td>${esc(data.assunto)}</td></tr></table>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px">${evs.map(v=>`<span class="tag" style="margin:0">${v.tipo==="enviado"?"📤 Enviado":esc(EV_TXT[v.tipo]||v.tipo)} · ${esc(dtH(v.em))}</span>`).join("")}</div>
+  ${data.lead_id?`<button class="btn sec" style="width:100%;margin-bottom:10px" data-abre-lead="${esc(data.lead_id)}">Abrir contato de ${esc(L.primeiro||L.nome||"")}</button>`:""}
+  ${corpo}`;
+ if(data.html)pl.querySelector("iframe").srcdoc=data.html;}
+document.addEventListener("click",e=>{const it=e.target.closest(".item[data-mail]");if(it)verEmail(+it.dataset.mail);});
 $("#mailPrevia").onclick=()=>{const prio=(CFG.email_prosp_prioridade_sub||"").trim();const ov=document.createElement("div");ov.className="pop";
  ov.innerHTML=`<div role="dialog" aria-modal="true" style="max-width:640px"><div class="pt"><b>${prio?"E-mail dos montadores":"E-mail padrão"}</b><button class="btn sec" data-fecha>Fechar</button></div>${prio?'<iframe src="/painel/novo/previa-email-montadores.html" title="Prévia do e-mail" style="border:0;width:100%;height:70vh"></iframe>':'<div class="pl"><p class="mut">Assunto: "Nome, quer receber pedidos de (serviço) em Juiz de Fora?" Texto simples com a explicação de como funciona, o preço e o botão "Quero ser um prestador".</p></div>'}</div>`;
  ov.onclick=e=>{if(e.target===ov||e.target.closest("[data-fecha]"))ov.remove();};document.body.append(ov);};
