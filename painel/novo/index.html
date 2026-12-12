@@ -194,6 +194,12 @@ nav.baixo{display:none}
      <p class="mut" id="roboInfo"></p>
      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ok" id="roboLiga">Ligar robô</button><button class="btn bad" id="roboDesliga">Pausar robô</button></div>
     </div>
+    <div class="card c6"><h2>Inteligência do robô</h2>
+     <p class="mut" id="iaInfo"></p>
+     <p class="mut" style="margin:6px 0">Com a chave da Anthropic (console.anthropic.com › API Keys), o robô responde sozinho qualquer pergunta, só com as informações da Facilita. Cada resposta nova aparece abaixo para você conferir.</p>
+     <div class="row" style="gap:8px;flex-wrap:wrap"><input id="iaKey" type="password" autocomplete="off" placeholder="Cole a chave aqui (sk-ant-...)" aria-label="Chave da IA" style="flex:1;min-width:200px;padding:10px;border:1px solid var(--li);border-radius:10px"><button class="btn ok" id="iaSalvar">Salvar</button></div>
+     <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Respostas que a IA deu</summary><div id="iaLista" class="mut" style="margin-top:8px">Carregando…</div></details>
+    </div>
     <div class="card c6"><h2>Ritmo</h2>
      <label class="mut">Primeiras mensagens por dia</label>
      <select id="roboLimite"><option>10</option><option>20</option><option>30</option><option>50</option></select>
@@ -239,7 +245,7 @@ function temp(n){if(n==null)return'<span class="temp t-n">sem nota</span>';const
 const ini=n=>String(n||"?").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();
 let CFG={},LEADS={};
 
-async function cfgLoad(){const {data}=await sb.from("config").select("chave,valor");CFG=Object.fromEntries((data||[]).map(x=>[x.chave,x.valor]));roboUI();}
+async function cfgLoad(){const {data}=await sb.from("config").select("chave,valor");CFG=Object.fromEntries((data||[]).map(x=>[x.chave,x.valor]));roboUI();try{iaUI();iaLista();}catch(e){}}
 function roboUI(){const on=CFG.robo_ligado==="sim";$("#roboDot").classList.toggle("on",on);$("#roboTxt").textContent=on?"Robô ligado":"Robô pausado";
  $("#roboInfo").textContent=(on?"Ligado: ":"Pausado: ")+"manda até "+(CFG.robo_limite_dia||20)+" primeiras mensagens por dia, das "+(CFG.robo_hora_inicio||8)+"h às "+(CFG.robo_hora_fim||20)+"h, e registra todas as respostas aqui.";
  $("#roboLimite").value=CFG.robo_limite_dia||"20";}
@@ -371,6 +377,9 @@ $("#igSalvar").onclick=async()=>{const t=$("#igToken").value.trim();if(t.length<
  if(e2||!data?.ok){$("#igStatus").textContent="⚠️ "+(data?.erro||e2?.message||"Não conectou");return;}
  CFG.ig_user_id="ok";$("#igStatus").textContent="✅ Conectado ao @"+(data.usuario||"facilitajf")+". Os posts aprovados saem sozinhos.";toast("Instagram conectado!");telaPosts();};
 
+function iaUI(){const el=$("#iaInfo");if(el)el.textContent=CFG.ia_api_key?"✅ IA ligada: o robô responde qualquer dúvida sozinho.":"⚠️ IA desligada: o robô responde só as perguntas prontas (43 temas) e passa o resto para você.";}
+async function iaLista(){const {data}=await sb.from("faq_pendentes").select("*").order("id",{ascending:false}).limit(30);const el=$("#iaLista");if(!el)return;el.innerHTML=(data||[]).length?data.map(x=>`<div style="border-top:1px solid var(--li);padding:6px 0"><b>${esc(x.pergunta||"")}</b><br>${esc(x.resposta_ia||"")}</div>`).join(""):"Nenhuma ainda.";}
+$("#iaSalvar").onclick=async()=>{const t=$("#iaKey").value.trim();if(!/^sk-ant-/.test(t))return toast("A chave começa com sk-ant-");const {error}=await sb.from("config").upsert({chave:"ia_api_key",valor:t},{onConflict:"chave"});if(error)return toast("Erro: "+error.message);$("#iaKey").value="";CFG.ia_api_key="ok";iaUI();toast("IA ligada!");};
 async function postsBadge(){const n=await contar(sb.from("posts").select("id",{count:"exact",head:true}).eq("status","rascunho"));$$("[data-bdgp]").forEach(b=>{b.hidden=!n;b.textContent=n;});}
 
 /* navegação */
