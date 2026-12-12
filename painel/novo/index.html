@@ -101,7 +101,7 @@ nav.baixo{display:none}
 #login{max-width:380px;margin:12vh auto;text-align:center}
 .posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:12px}
 .post{border:1px solid var(--li);border-radius:14px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
-.post img{width:100%;aspect-ratio:4/5;object-fit:cover;background:#f1f5f9;display:block}
+.post .car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.post .car img{flex:0 0 100%;width:100%;aspect-ratio:4/5;object-fit:cover;background:#f1f5f9;display:block;scroll-snap-align:start}.post .carn{font-size:.78rem;color:var(--mut);text-align:center;padding:4px 0 0}
 .post .pb{padding:12px;display:flex;flex-direction:column;gap:8px;flex:1}
 .post .ph{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.85rem}
 .post textarea{width:100%;min-height:150px;border:1px solid var(--li);border-radius:10px;padding:8px;font:inherit;font-size:.88rem;resize:vertical}
@@ -339,9 +339,10 @@ async function telaPosts(){const box=$("#postLista");box.innerHTML='<div class="
  box.innerHTML=(data&&data.length)?data.map(itemPost).join(""):'<div class="vazio">Nenhum post aqui.</div>';}
 function itemPost(p){const d=new Date(p.publicar_em),dt=d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"})+" às "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
  const ed=p.status!=="publicado"&&p.status!=="publicando";
- return`<div class="post" data-post="${p.id}"><img src="${esc(p.imagem_url||"")}" alt="${esc(p.tema||"Imagem do post")}" loading="lazy">
+ const imgs=Array.isArray(p.imagens)&&p.imagens.length>1?p.imagens:[p.imagem_url];const FMT={carrossel:"Carrossel",dica:"Dica",pergunta:"Pergunta",foto:"Foto",anuncio:"Anúncio"};
+ return`<div class="post" data-post="${p.id}"><div class="car">${imgs.map((u,k)=>`<img src="${esc(u||"")}" alt="${esc((p.tema||"Imagem do post")+(imgs.length>1?" "+(k+1)+"/"+imgs.length:""))}" loading="lazy">`).join("")}</div>${imgs.length>1?`<div class="carn">↔ ${imgs.length} imagens, arraste</div>`:""}
  <div class="pb"><div class="ph"><b>${esc(dt)}</b><span class="tag st-${p.status}">${esc(PST[p.status]||p.status)}</span></div>
- <div class="ph"><span class="mut">${p.publico==="clientes"?"👥 Para clientes":"🛠️ Para profissionais"} · ${esc(p.tema||"")}</span></div>
+ <div class="ph"><span class="mut">${p.publico==="clientes"?"👥 Para clientes":"🛠️ Para profissionais"} · <b>${esc(FMT[p.formato]||"Post")}</b></span></div>
  ${p.erro?`<div class="perr">${esc(p.erro)}</div>`:""}
  <textarea aria-label="Legenda" ${ed?"":"readonly"}>${esc(p.legenda)}</textarea>
  <span class="mut" style="font-size:.78rem">${esc(p.imagem_credito||"")}</span>
