@@ -314,7 +314,7 @@ nav.baixo{display:none}
  <div class="sh-acoes">
   <div class="motivo" id="shMotivo" hidden></div>
   <div class="row"><select id="shStatus" aria-label="Status"></select><button class="btn sec" id="shResolvi">Já assumi ✓</button></div>
-  <button class="btn ok" id="shAprovar" hidden>Aprovar e mandar link de pagamento</button>
+  <button class="btn ok" id="shAprovar" hidden>✅ Aprovar</button>
   <div class="row resp"><textarea id="shTexto" rows="2" placeholder="Escreva sua resposta…" aria-label="Sua resposta"></textarea><button class="btn" id="shEnviar" style="flex:0 0 auto">Enviar</button></div>
   <div class="row"><button class="btn sec" id="shRobo" hidden>Devolver para o robô</button><button class="btn sec" id="shLink">Copiar link de pagamento</button><button class="btn sec" id="shCopTel">Copiar telefone</button></div>
   <div class="row"><button class="btn sec" id="shApagar" style="color:var(--bad)">🗑 Apagar</button><button class="btn sec" id="shRestaurar" hidden>↩ Restaurar</button><button class="btn bad" id="shApagarVez" hidden>Apagar de vez</button></div>
@@ -426,7 +426,9 @@ $("#shResolvi").onclick=async()=>{if(!atual?.L)return;const {error}=await sb.fro
 $("#shLink").onclick=async()=>{const t=atual?.L?.pag_token;if(!t)return;const u="https://facilitajf.com.br/pagar/?t="+t;try{await navigator.clipboard.writeText(u);toast("Link copiado (1º mês R$ 9,90)");}catch(e){prompt("Copie:",u);}};
 async function fn(acao,body){const {data,error}=await sb.functions.invoke("robo-whatsapp?acao="+acao,{body});if(error){let m=error.message;try{const j=await error.context.json();m=j.erro||m;}catch(e){}return {ok:false,erro:m};}return data||{};}
 $("#shEnviar").onclick=async()=>{const t=$("#shTexto").value.trim();if(!t||!atual?.L)return;$("#shEnviar").disabled=true;const r=await fn("responder",{lead_id:atual.L.id,texto:t});$("#shEnviar").disabled=false;if(r.ok){$("#shTexto").value="";atual.L.assumir=true;toast("Enviada. O robô fica pausado nesta conversa.");abrir(atual.lid,atual.tel);}else toast(r.erro||"Não enviou");};
-$("#shAprovar").onclick=async()=>{if(!atual?.L)return;if(!confirm("Aprovar "+(atual.L.nome||"")+" e mandar o link de pagamento pelo WhatsApp?"))return;const r=await fn("aprovar",{lead_id:atual.L.id});if(r.ok){atual.L.status="aprovado";toast("Aprovado! Link enviado.");abrir(atual.lid,atual.tel);}else{toast(r.erro||"Erro ao aprovar");}};
+async function aprovarLead(L){if(!confirm("Aprovar "+(L.nome||"")+"? O sistema manda sozinho o e-mail com o link de pagamento."))return null;const {data,error}=await sb.functions.invoke("sequencia-email?acao=aprovar",{body:{lead_id:L.id}});if(error||!data||data.erro){toast((data&&data.erro)||error?.message||"Erro ao aprovar");return null;}
+ toast(data.email?"Aprovado! Link de pagamento enviado para "+data.para:"Aprovado! Sem e-mail no cadastro: use \"Copiar link de pagamento\".");return data;}
+$("#shAprovar").onclick=async()=>{if(!atual?.L)return;const r=await aprovarLead(atual.L);if(r){atual.L.status="aprovado";abrir(atual.lid,atual.tel);}};
 $("#shRobo").onclick=async()=>{if(!atual?.L)return;const r=await fn("reativar_robo",{lead_id:atual.L.id});if(r.ok){atual.L.assumir=false;toast("O robô volta a responder esta pessoa.");abrir(atual.lid,atual.tel);}else toast(r.erro||"Erro");};
 $("#shCopTel").onclick=async()=>{const t=atual?.L?.tel||atual?.tel;try{await navigator.clipboard.writeText(t);toast("Telefone copiado");}catch(e){prompt("Copie:",t);}};
 document.addEventListener("click",e=>{const it=e.target.closest(".item[data-lead],.item[data-tel]");if(it){abrir(it.dataset.lead||null,it.dataset.tel||null);}
@@ -569,7 +571,7 @@ async function fichaAbrir(id){const {data:L}=await sb.from("leads").select("*").
  const p=String(L.primeiro||String(L.nome||"").split(/\s+/)[0]||"");
  const linkPag="https://facilitajf.com.br/pagar/?t="+(L.pag_token||""),linkFotos="https://facilitajf.com.br/fotos/?w="+encodeURIComponent(telF)+"&n="+encodeURIComponent(L.nome||"");
  let acao=null;
- if(L.status==="ficha")acao=["Aprovar e mandar link","aprovar"];
+ if(L.status==="ficha")acao=["✅ Aprovar","aprovar"];
  else if(L.status==="aprovado")acao=["Cobrar pagamento no WhatsApp","cobrar"];
  else if(L.status==="assinou"&&(!(P&&P.foto_url)||nf<3))acao=["Pedir fotos no WhatsApp","fotos"];
  else if(L.status==="assinou")acao=["Colocar no site","site"];
@@ -584,7 +586,7 @@ async function fichaAbrir(id){const {data:L}=await sb.from("leads").select("*").
   const manda=async t=>{b.disabled=true;const r=await fn("responder",{lead_id:L.id,texto:t});if(r.ok){await fn("reativar_robo",{lead_id:L.id});toast("Mensagem enviada");}else toast(r.erro||"Não enviou");b.disabled=false;};
   if(a==="conversa"){sai();return abrir(L.id,L.tel);}
   if(a==="apagar"){const {error}=await sb.from("leads").update({status:"lixeira",status_antes:L.status,apagado_em:new Date().toISOString(),assumir:false}).eq("id",L.id);if(error)return toast("Erro: "+error.message);sai();toast(L.nome+" foi para a lixeira");return telaPrestadores();}
-  if(a==="aprovar"){if(!confirm("Aprovar "+L.nome+" e mandar o link de pagamento pelo WhatsApp?"))return;b.disabled=true;const r=await fn("aprovar",{lead_id:L.id});b.disabled=false;if(r.ok){toast("Aprovado! Link enviado.");sai();telaPrestadores();}else toast(r.erro||"Erro ao aprovar");return;}
+  if(a==="aprovar"){b.disabled=true;const r=await aprovarLead(L);b.disabled=false;if(r){sai();telaPrestadores();}return;}
   if(a==="cobrar")return manda(`Oi${p?", "+p:""}! Seu cadastro na Facilita JF já está aprovado 😊 Falta só ativar para começar a receber pedidos: 1º mês por R$ 9,90 (Pix ou cartão)\n${linkPag}`);
   if(a==="fotos")return manda(`Oi${p?", "+p:""}! Para o seu perfil aparecer no site da Facilita JF, falta mandar uma foto sua e 3 fotos de serviços que você já fez. É rapidinho por aqui:\n${linkFotos}`);
   if(a==="site"){const {error}=await sb.from("leads").update({status:"nosite"}).eq("id",L.id);if(error)return toast(error.message);toast("No site!");sai();return telaPrestadores();}
