@@ -377,7 +377,7 @@ $("#igSalvar").onclick=async()=>{const t=$("#igToken").value.trim();if(t.length<
  if(e2||!data?.ok){$("#igStatus").textContent="⚠️ "+(data?.erro||e2?.message||"Não conectou");return;}
  CFG.ig_user_id="ok";$("#igStatus").textContent="✅ Conectado ao @"+(data.usuario||"facilitajf")+". Os posts aprovados saem sozinhos.";toast("Instagram conectado!");telaPosts();};
 
-function iaUI(){const el=$("#iaInfo");if(el)el.textContent=CFG.ia_api_key?"✅ IA ligada: o robô responde qualquer dúvida sozinho.":"⚠️ IA desligada: o robô responde só as perguntas prontas (43 temas) e passa o resto para você.";}
+function iaUI(){const el=$("#iaInfo");if(el)el.textContent=CFG.ia_api_key?"✅ IA ligada: o robô responde qualquer dúvida sozinho.":"⚠️ IA desligada: o robô responde só as perguntas prontas (42 temas) e passa o resto para você.";}
 async function iaLista(){const {data}=await sb.from("faq_pendentes").select("*").order("id",{ascending:false}).limit(30);const el=$("#iaLista");if(!el)return;el.innerHTML=(data||[]).length?data.map(x=>`<div style="border-top:1px solid var(--li);padding:6px 0"><b>${esc(x.pergunta||"")}</b><br>${esc(x.resposta_ia||"")}</div>`).join(""):"Nenhuma ainda.";}
 $("#iaSalvar").onclick=async()=>{const t=$("#iaKey").value.trim();if(!/^sk-ant-/.test(t))return toast("A chave começa com sk-ant-");const {error}=await sb.from("config").upsert({chave:"ia_api_key",valor:t},{onConflict:"chave"});if(error)return toast("Erro: "+error.message);$("#iaKey").value="";CFG.ia_api_key="ok";iaUI();toast("IA ligada!");};
 async function postsBadge(){const n=await contar(sb.from("posts").select("id",{count:"exact",head:true}).eq("status","rascunho"));$$("[data-bdgp]").forEach(b=>{b.hidden=!n;b.textContent=n;});}
