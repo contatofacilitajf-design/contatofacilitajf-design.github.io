@@ -282,7 +282,7 @@ nav.baixo{display:none}
      <button class="btn sec" id="mailPrevia">Ver o e-mail que está saindo</button>
     </div>
     <div class="card c6"><h2>Ritmo</h2>
-     <label class="mut">E-mails por dia (1 a cada 10 minutos, das 9h às 18h)</label>
+     <label class="mut">E-mails por dia (1 a cada 5 minutos, das 9h às 18h)</label>
      <select id="mailLimite"><option>20</option><option>30</option><option>50</option></select>
      <p class="mut" style="margin:8px 0 0">Domínio novo manda pouco por dia para não cair no spam. Quem toca em "não quero receber" vira "Não contatar" sozinho.</p>
     </div>
@@ -645,13 +645,13 @@ async function mailFila(){const prio=(CFG.email_prosp_prioridade_sub||"").trim()
  if(error)throw error;const jl=new Set((ja||[]).map(x=>x.lead_id)),jp=new Set((ja||[]).map(x=>String(x.para||"").toLowerCase()));
  return (data||[]).filter(L=>{const em=String(L.email||"").trim().toLowerCase();return MAIL_OK.test(em)&&!MAIL_RUIM.test(em)&&!(L.ficha&&L.ficha.email_compartilhado)&&!MAIL_FORA.test((L.nome||"")+" "+(L.sub||""))&&String(L.primeiro||"").replace(/[^\p{L}]/gu,"").length>=3&&!jl.has(L.id)&&!jp.has(em);});}
 async function telaEmails(){await cfgLoad();const on=CFG.email_prosp_ligado==="sim",lim=Number(CFG.email_prosp_limite||50),prio=(CFG.email_prosp_prioridade_sub||"").trim();
- $("#mailDot").classList.toggle("on",on);$("#mailLiga").hidden=on;$("#mailPausa").hidden=!on;$("#mailEstado").textContent=on?"Ligados: saindo 1 a cada 10 minutos":"Pausados";
+ $("#mailDot").classList.toggle("on",on);$("#mailLiga").hidden=on;$("#mailPausa").hidden=!on;$("#mailEstado").textContent=on?"Ligados: saindo 1 a cada 5 minutos":"Pausados";
  $("#mailInfo").textContent=on?"Das 9h às 18h, até "+lim+" por dia.":"Nenhum e-mail sai enquanto estiver pausado.";
  $("#mailLimite").value=String(lim);if(![...$("#mailLimite").options].some(o=>o.value===String(lim))){const o=document.createElement("option");o.textContent=String(lim);$("#mailLimite").append(o);$("#mailLimite").value=String(lim);}
  $("#mailCamp").value=prio;if($("#mailCamp").value!==prio){const o=document.createElement("option");o.value=prio;o.textContent="Só: "+prio;$("#mailCamp").append(o);$("#mailCamp").value=prio;}
  $("#mailCampTxt").textContent=prio?"Assunto: \"Nome, estamos com muita demanda de montagem de móveis\". Quando acabar a fila, para sozinho.":"Assunto: \"Nome, quer receber pedidos de (serviço) em Juiz de Fora?\"";
  const hoje=await contar(sb.from("emails").select("id",{count:"exact",head:true}).eq("tipo","prospeccao").neq("situacao","falhou").gte("criado",hoje0()));
- $("#mailHoje").textContent=hoje+" / "+lim;$("#mailHojeTxt").textContent=on?"o próximo sai em até 10 minutos":"pausado";
+ $("#mailHoje").textContent=hoje+" / "+lim;$("#mailHojeTxt").textContent=on?"o próximo sai em até 5 minutos":"pausado";
  $("#mailFila").innerHTML='<div class="vazio">Carregando…</div>';$("#mailEnv").innerHTML='<div class="vazio">Carregando…</div>';
  mailFila().then(ls=>{$("#filaN").textContent=ls.length;ls.forEach(L=>LEADS[L.id]=LEADS[L.id]||L);
   $("#mailFila").innerHTML=ls.length?ls.slice(0,200).map((L,i)=>itemLead(L,(i+1)+"º · "+[L.email,L.sub,L.bairro].filter(Boolean).join(" · "))).join("")+(ls.length>200?`<div class="vazio">+ ${ls.length-200} depois desses</div>`:""):'<div class="vazio">Fila vazia: todo mundo dessa campanha já recebeu.</div>';}).catch(e=>$("#mailFila").innerHTML='<div class="vazio">'+esc(e.message)+"</div>");
@@ -661,7 +661,7 @@ async function telaEmails(){await cfgLoad();const on=CFG.email_prosp_ligado==="s
   $("#mailEnv").innerHTML=(data||[]).length?(data||[]).map(e=>{const L=N[e.lead_id]||{id:e.lead_id,nome:e.para};const d=new Date(e.criado);
    return `<button class="item" data-lead="${esc(e.lead_id||"")}"><div class="av">${esc(ini(L.nome))}</div><div class="it-mid"><b>${esc(L.nome||e.para)}</b><span>${esc([e.para,L.sub,L.bairro].filter(Boolean).join(" · "))}</span></div><div class="it-dir">${d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})} ${d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}<br><span class="tag">${esc(MAIL_SIT[e.situacao]||e.situacao)}</span></div></button>`;}).join(""):'<div class="vazio">Nenhum e-mail enviado ainda.</div>';
  })().catch(e=>$("#mailEnv").innerHTML='<div class="vazio">'+esc(e.message)+"</div>");}
-$("#mailLiga").onclick=async()=>{if(!confirm("Ligar os e-mails? Sai 1 a cada 10 minutos, das 9h às 18h."))return;if(await cfgSet("email_prosp_ligado","sim")){toast("E-mails ligados");telaEmails();}};
+$("#mailLiga").onclick=async()=>{if(!confirm("Ligar os e-mails? Sai 1 a cada 5 minutos, das 9h às 18h."))return;if(await cfgSet("email_prosp_ligado","sim")){toast("E-mails ligados");telaEmails();}};
 $("#mailPausa").onclick=async()=>{if(await cfgSet("email_prosp_ligado","nao")){toast("E-mails pausados");telaEmails();}};
 $("#mailLimite").onchange=async e=>{if(await cfgSet("email_prosp_limite",e.target.value))toast("Limite: "+e.target.value+" por dia");};
 $("#mailCamp").onchange=async e=>{if(await cfgSet("email_prosp_prioridade_sub",e.target.value)){toast("Campanha salva");telaEmails();}};
