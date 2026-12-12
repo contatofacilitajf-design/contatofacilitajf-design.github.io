@@ -458,11 +458,52 @@ async function telaClientes(){const box=$("#cliLista");box.innerHTML='<div class
  if(cliFiltro==="abertos")$$("[data-bdgc]").forEach(x=>{const n=(data||[]).filter(E=>E.etapa==="novo").length;x.hidden=!n;x.textContent=n;});
  box.innerHTML=(data&&data.length)?data.map(E=>{const d=E.dados||{};return`<button class="item" data-cli="${E.id}"><div class="av">${esc(ini(d["Nome"]||"?"))}</div><div class="it-mid"><b>${esc(d["Nome"]||"Cliente")}</b><span>${esc([d["Serviço"],d["Bairro"]].filter(Boolean).join(" · "))}</span><span>${esc(d["Descrição"]||"")}</span></div><div class="it-dir">${quando(E.criado)}<br><span class="tag">${esc(ETP[E.etapa]||E.etapa||"")}</span></div></button>`;}).join(""):'<div class="vazio">Nenhum pedido aqui ainda.</div>';}
 $("#cliChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;cliFiltro=c.dataset.f;$$("#cliChips .chip").forEach(x=>x.classList.toggle("on",x===c));telaClientes();};
+/* ---------- LIGAR PEDIDO -> PRESTADORES ---------- */
+const nrm=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const GRP={pintura:/pint/,eletrica:/eletric|tomada|disjunt|chuveiro|fiacao/,hidraulica:/encan|hidraul|bombeir|vazament|torneira|cano|desentup/,obra:/pedreir|obra|reforma|constru|alvenar|contrapiso|reboco/,gesso:/gesso|drywall|sanca/,piso:/piso|azulej|porcelanat|revestiment|ceramic/,telhado:/telhad|calha|goteira/,serralheria:/serralh|portao|grade|solda/,marcenaria:/marcen|moveis planejad|armario/,montagem:/montad|montagem|montar/,chaveiro:/chaveir|fechadura/,vidro:/vidrac|vidro|box/,ar:/ar.condicion|refrigera|geladeira/,eletro:/eletrodomest|maquina de lavar|conserto/,jardim:/jardin|poda|grama|paisag/,limpeza:/limp|faxin|diarist|domestic|lavagem|dedetiz|piscin/,beleza:/beleza|estet|cabel|unha|manicur|maqui|barb|sobrancel|depila|cilio/,saude:/saude|bem.estar|massag|fisio|cuidador|enferm|psico|nutri|personal/,grafica:/grafic|design|publicid|impress|comunicacao visual|banner/,frete:/frete|mudan|entreg|transport|carret|motoboy|guincho/,aula:/aula|curso|professor|reforco/,festa:/festa|buffet|evento|decorac|bolo|doce/,foto:/foto|video|filmag/,costura:/costur|ajuste de roupa|lavanderia/,pet:/pet|banho e tosa|adestr|veterin/,carro:/mecanic|automot|funilar|lava.jato/,ti:/informatic|computador|celular|tecnolog|site/};
+const CATG={"casa e reparos":["eletrica","hidraulica","chaveiro","vidro","ar","eletro","montagem","serralheria","marcenaria","jardim"],"obras e reformas":["obra","pintura","gesso","piso","telhado","serralheria","eletrica","hidraulica"],"limpeza":["limpeza"],"beleza e estetica":["beleza"],"saude e bem-estar":["saude"],"grafica e design":["grafica"],"fretes e veiculos":["frete","carro"]};
+const CATCRM={"casa e reparos":/casa|consert/,"obras e reformas":/casa|obra/,"limpeza":/limpeza/,"beleza e estetica":/beleza/,"saude e bem-estar":/saude/,"grafica e design":/grafica/,"fretes e veiculos":/frete|automot/};
+const grpDe=t=>{t=nrm(t);return Object.keys(GRP).filter(k=>GRP[k].test(t));};
+let PRE_CACHE=null;
+async function prestadoresTodos(){if(PRE_CACHE)return PRE_CACHE;
+ const cols="id,nome,primeiro,tel,email,sub,categoria,bairro,status,pag_token,ficha";
+ const [a,b]=await Promise.all([sb.from("leads").select(cols).in("status",PRE_ST).limit(1000),sb.from("leads").select(cols).not("ficha->formulario","is",null).neq("status","lixeira").limit(1000)]);
+ const M={};[...(a.data||[]),...(b.data||[])].forEach(L=>{if(L.status!=="lixeira")M[L.id]=L;});PRE_CACHE=Object.values(M);setTimeout(()=>PRE_CACHE=null,60000);return PRE_CACHE;}
+function provTxt(L){const F=(L.ficha&&L.ficha.formulario)||{},fi=L.ficha||{};return [L.sub,fi.servicos,F["Serviços"],F["Categorias"],F["Sobre o trabalho"]].filter(Boolean).join(" ");}
+function combina(E,ls){const d=E.dados||{},cat=nrm(d["Serviço"]),desc=d["Descrição"]||"",bai=nrm(d["Bairro"]).trim();
+ const gDesc=grpDe(desc),gCat=CATG[cat]||[],reCrm=CATCRM[cat];
+ return ls.map(L=>{const F=(L.ficha&&L.ficha.formulario)||{},g=grpDe(provTxt(L));let pts=0,why="";
+  const exato=gDesc.filter(x=>g.includes(x));
+  if(exato.length){pts=3;why="Faz "+exato.join(", ");}
+  else if(gCat.some(x=>g.includes(x))||(reCrm&&reCrm.test(nrm(L.categoria)))){pts=1;why="Mesma área";}
+  if(!pts)return null;
+  const at=nrm(F["Atende"]||F["Bairros atendidos"]||(L.ficha&&L.ficha.bairros)||"");
+  const noB=bai&&(at.includes("inteira")||at.includes(bai)||nrm(L.bairro)===bai);if(noB)pts+=1;
+  const ativo=["assinou","nosite"].includes(L.status);if(ativo)pts+=.5;
+  return {L,pts,why,noB,ativo};}).filter(Boolean).sort((x,y)=>y.pts-x.pts);}
+function msgPedido(E,L){const d=E.dados||{},p=String(L.primeiro||String(L.nome||"").split(/\s+/)[0]||"");const ativo=["assinou","nosite"].includes(L.status);
+ let t=`Oi${p?", "+p:""}! Chegou um pedido na Facilita JF que combina com você:\n\n🛠 ${d["Serviço"]||"Serviço"}${d["Bairro"]?" no "+d["Bairro"]:""}\n📝 ${d["Descrição"]||""}${d["Para quando"]?"\n📅 "+d["Para quando"]:""}\n\nTem interesse? Me responde que eu te passo o contato do cliente.`;
+ if(!ativo&&L.pag_token)t+=`\n\nPara receber os pedidos, falta ativar seu cadastro (1º mês R$ 9,90): https://facilitajf.com.br/pagar/?t=${L.pag_token}`;
+ return t;}
+const ST_CURTO={ficha:"Falta aprovar",aprovado:"Falta pagar",assinou:"Pagou",nosite:"No site"};
 document.addEventListener("click",e=>{const it=e.target.closest(".item[data-cli]");if(!it)return;const E=CLI[it.dataset.cli];if(!E)return;const d=E.dados||{};
  const tel=String(d["WhatsApp"]||"").replace(/\D/g,"");
- popAbrir(d["Nome"]||"Cliente",async()=>`<table class="kv">${Object.entries(d).filter(([k])=>!/Versão da política|Tipo|Abrir conversa/.test(k)).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}<tr><td>Etapa</td><td>${esc(ETP[E.etapa]||E.etapa||"")}</td></tr><tr><td>Pedido em</td><td>${new Date(E.criado).toLocaleString("pt-BR")}</td></tr></table>
-  ${tel?`<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><a class="btn ok" target="_blank" rel="noopener" href="https://wa.me/55${tel}">Chamar no WhatsApp</a><button class="btn sec" onclick="navigator.clipboard.writeText('${tel}').then(()=>toast('Telefone copiado'))">Copiar telefone</button></div>`:""}`);});
-
+ popAbrir(d["Nome"]||"Cliente",async()=>{const ls=combina(E,await prestadoresTodos());const av=String(E.obs||"");
+  const cards=ls.map(({L,why,noB,ativo})=>{const t=String(L.tel||"").replace(/\D/g,"");const ja=av.includes("["+L.id+"]");
+   return `<div class="pm" data-pid="${esc(L.id)}" style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9"><div class="av">${esc(ini(L.nome))}</div><div style="flex:1;min-width:0"><b>${esc(L.nome)}</b><div class="mut" style="font-size:.8rem">${esc(why)}${noB?" · atende o bairro":""}</div><span class="tag" style="${ativo?"background:#dcfce7;color:#166534":""}">${esc(ST_CURTO[L.status]||L.status)}</span>${ja?' <span class="tag" style="background:#dbeafe">✓ avisado</span>':""}</div>${t?`<a class="btn ${ja?"sec":"ok"}" style="text-decoration:none;white-space:nowrap" target="_blank" rel="noopener" data-avisa="${esc(L.id)}" data-eid="${E.id}" href="https://wa.me/55${t}?text=${encodeURIComponent(msgPedido(E,L))}">${ja?"De novo":"Avisar"}</a>`:'<span class="mut">sem WhatsApp</span>'}</div>`;}).join("");
+  return `<table class="kv">${Object.entries(d).filter(([k])=>!/Versão da política|Tipo|Abrir conversa|Concordou/.test(k)).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}<tr><td>Etapa</td><td>${esc(ETP[E.etapa]||E.etapa||"")}</td></tr><tr><td>Pedido em</td><td>${new Date(E.criado).toLocaleString("pt-BR")}</td></tr></table>
+  ${tel?`<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><a class="btn sec" target="_blank" rel="noopener" href="https://wa.me/55${tel}">Chamar o cliente</a><button class="btn sec" onclick="navigator.clipboard.writeText('${tel}').then(()=>toast('Telefone copiado'))">Copiar telefone</button></div>`:""}
+  <h3 style="margin:18px 0 2px;font-size:1rem">Prestadores para este pedido (${ls.length})</h3><div class="mut" style="font-size:.82rem;margin-bottom:6px">Toque em <b>Avisar</b>: abre o seu WhatsApp com a mensagem pronta. Quem ainda não pagou recebe junto o link de pagamento.</div>
+  ${ls.length?cards:'<div class="vazio">Nenhum prestador com esse perfil ainda.</div>'}
+  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">${["novo","avisados","sem_prestador"].includes(E.etapa||"novo")?`<button class="btn sec" data-eid="${E.id}" data-etp="aceito">Prestador aceitou</button>`:""}<button class="btn sec" data-eid="${E.id}" data-etp="feito">Serviço feito</button><button class="btn sec" data-eid="${E.id}" data-etp="cancelado" style="color:var(--bad)">Cancelar pedido</button></div>`;});});
+document.addEventListener("click",async e=>{const a=e.target.closest("[data-avisa]");const b=e.target.closest("[data-etp]");if(!a&&!b)return;
+ const ov=e.target.closest(".pop");const E=CLI[(a||b).dataset.eid];if(!E)return;
+ if(a){e.stopPropagation();const id=a.dataset.avisa;if(String(E.obs||"").includes("["+id+"]"))return;
+  const obs=(E.obs?E.obs+" ":"")+"["+id+"]";const up={obs};if(!E.etapa||E.etapa==="novo"){up.etapa="avisados";up.etapa_quando=new Date().toISOString();}
+  const {error}=await sb.from("envios").update(up).eq("id",E.id);if(error)return toast("Erro: "+error.message);Object.assign(E,up);
+  a.textContent="De novo";a.classList.replace("ok","sec");const card=a.closest(".pm");if(card&&!card.querySelector(".av-ok"))card.querySelector(".tag").insertAdjacentHTML("afterend",' <span class="tag av-ok" style="background:#dbeafe">✓ avisado</span>');telaClientes();return;}
+ if(b){e.stopPropagation();const up={etapa:b.dataset.etp,etapa_quando:new Date().toISOString()};if(b.dataset.etp==="cancelado"&&!confirm("Cancelar este pedido?"))return;
+  const {error}=await sb.from("envios").update(up).eq("id",E.id);if(error)return toast("Erro: "+error.message);Object.assign(E,up);toast(ETP[up.etapa]);ov.remove();telaClientes();}},true);
 
 /* ---------- FICHA DO PRESTADOR ---------- */
 async function fichaAbrir(id){const {data:L}=await sb.from("leads").select("*").eq("id",id).maybeSingle();if(!L)return toast("Cadastro não encontrado");LEADS[id]=L;

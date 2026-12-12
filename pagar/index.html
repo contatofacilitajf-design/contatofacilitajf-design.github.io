@@ -9,7 +9,7 @@ const fala=(h)=>{m.innerHTML=h+'<p>Dúvidas: <a href="https://wa.me/553298806221
 if(!/^[a-f0-9]{12,40}$/.test(t)){fala("<p>Este link de pagamento está incompleto. Peça um novo para a Jessica.</p>");return;}
 try{const r=await fetch("https://xykztgmsdsztlljkruqx.supabase.co/functions/v1/abacate-pay?acao=link",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t})});
 const j=await r.json();
-if(j.url){m.innerHTML='<p><strong>1º mês por R$ 9,90</strong>, já com o desconto de Profissional Fundador.</p><p>Depois, R$ 29,90 por mês. Sem fidelidade, cancele quando quiser.</p><a class="b" href="'+encodeURI(j.url)+'">Ir para o pagamento seguro</a><p style="font-size:.85rem;color:#6b7280;margin-top:14px">Pagamento seguro pela Abacate Pay.</p>';setTimeout(()=>location.href=j.url,2500);return;}
+if(j.url){m.innerHTML='<p><strong>1º mês por R$ 9,90</strong>, já com o desconto de Profissional Fundador.</p><p>Depois, R$ 29,90 por mês. Sem fidelidade, cancele quando quiser.</p><a class="b" href="'+encodeURI(j.url)+'">Ir para o pagamento seguro</a><p style="font-size:.85rem;color:#6b7280;margin-top:14px">Pagamento seguro pela '+(j.gateway==="cakto"?"Cakto":"Abacate Pay")+'.</p>';setTimeout(()=>location.href=j.url,2500);return;}
 if(j.erro==="pago"){fala("<p><strong>Seu pagamento já está confirmado.</strong> Obrigada!</p>");return;}
 fala("<p>Não consegui abrir o pagamento agora ("+String(j.erro||"erro").replace(/[<>&]/g,"")+"). Tente de novo em alguns minutos.</p>");
 }catch(e){fala("<p>Sem conexão. Tente de novo em alguns minutos.</p>");}})();
