@@ -99,6 +99,15 @@ nav.baixo{display:none}
 }
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;display:none}
 #login{max-width:380px;margin:12vh auto;text-align:center}
+.posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:12px}
+.post{border:1px solid var(--li);border-radius:14px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.post img{width:100%;aspect-ratio:4/5;object-fit:cover;background:#f1f5f9;display:block}
+.post .pb{padding:12px;display:flex;flex-direction:column;gap:8px;flex:1}
+.post .ph{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.85rem}
+.post textarea{width:100%;min-height:150px;border:1px solid var(--li);border-radius:10px;padding:8px;font:inherit;font-size:.88rem;resize:vertical}
+.post .pa{display:flex;gap:6px;flex-wrap:wrap}.post .pa .btn{flex:1;min-width:90px;padding:8px 10px;font-size:.85rem}
+.st-rascunho{background:#fef3c7;color:#92400e}.st-aprovado{background:#dbeafe;color:#1e40af}.st-publicado{background:#dcfce7;color:#166534}.st-erro{background:#fee2e2;color:#991b1b}.st-recusado{background:#f1f5f9;color:#475569}.st-publicando{background:#e0e7ff;color:#3730a3}
+.post .perr{font-size:.8rem;color:#991b1b;background:#fef2f2;border-radius:8px;padding:6px 8px}
 </style>
 </head>
 <body>
@@ -110,6 +119,7 @@ nav.baixo{display:none}
   <button data-t="conversas"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg>Conversas<span class="bdg" data-bdg hidden></span></button>
   <button data-t="pessoas"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="3.5"/><path d="M22 19v-1a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8"/></svg>Pessoas</button>
   <button data-t="financeiro"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 10v5M18 10v5"/></svg>Financeiro</button>
+  <button data-t="posts"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>Posts<span class="bdg" data-bdgp hidden></span></button>
   <button data-t="robo"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/></svg>Robô</button>
   <div class="fim"><a href="/painel/?antigo=1">Painel antigo</a><a href="#" id="sair">Sair</a></div>
  </nav>
@@ -163,6 +173,16 @@ nav.baixo{display:none}
    </div>
   </section>
 
+  <section data-tela="posts" hidden>
+   <div class="card">
+    <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+     <div class="chips" id="postChips"><button class="chip on" data-f="prox">Próximos</button><button class="chip" data-f="rascunho">Para aprovar</button><button class="chip" data-f="publicado">Publicados</button><button class="chip" data-f="erro">Com erro</button></div>
+     <button class="btn ok" id="postAprovaTodos">Aprovar todos da lista</button>
+    </div>
+    <p class="mut" id="postInfo" style="margin:8px 0 0"></p>
+    <div id="postLista" class="posts"></div>
+   </div>
+  </section>
   <section data-tela="robo" hidden>
    <div class="grid">
     <div class="card c6"><h2>Robô do WhatsApp</h2>
@@ -182,6 +202,7 @@ nav.baixo{display:none}
   <button data-t="conversas"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg></span>Conversas<span class="bdg" data-bdg hidden></span></button>
   <button data-t="pessoas"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="3.5"/><path d="M22 19v-1a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8"/></svg></span>Pessoas</button>
   <button data-t="financeiro"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 10v5M18 10v5"/></svg></span>Finanças</button>
+  <button data-t="posts"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg></span>Posts<span class="bdg" data-bdgp hidden></span></button>
   <button data-t="robo"><span class="ic"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/></svg></span>Robô</button>
  </nav>
 </div>
@@ -306,10 +327,44 @@ $("#shCopTel").onclick=async()=>{const t=atual?.L?.tel||atual?.tel;try{await nav
 document.addEventListener("click",e=>{const it=e.target.closest(".item[data-lead],.item[data-tel]");if(it){abrir(it.dataset.lead||null,it.dataset.tel||null);}
  const ir=e.target.closest("[data-ir]");if(ir)tela(ir.dataset.ir);});
 
+/* posts do Instagram */
+let postFiltro="prox";const PST={rascunho:"Para aprovar",aprovado:"Aprovado · agendado",publicando:"Publicando…",publicado:"Publicado",erro:"Erro",recusado:"Recusado"};
+async function telaPosts(){const box=$("#postLista");box.innerHTML='<div class="vazio">Carregando…</div>';
+ let q=sb.from("posts").select("*");
+ if(postFiltro==="prox")q=q.in("status",["rascunho","aprovado","publicando","erro"]).order("publicar_em",{ascending:true});
+ else q=q.eq("status",postFiltro).order("publicar_em",{ascending:postFiltro!=="publicado"});
+ const {data,error}=await q.limit(60);if(error){box.innerHTML='<div class="vazio">'+esc(error.message)+"</div>";return;}
+ $("#postInfo").textContent=CFG.ig_user_id?"Os posts aprovados são publicados sozinhos no @facilitajf no dia e hora marcados.":"⚠️ O Instagram ainda não está conectado à publicação automática. Você já pode revisar e aprovar; eles saem assim que a conexão for feita.";
+ $("#postAprovaTodos").hidden=!(data||[]).some(p=>p.status==="rascunho");
+ box.innerHTML=(data&&data.length)?data.map(itemPost).join(""):'<div class="vazio">Nenhum post aqui.</div>';}
+function itemPost(p){const d=new Date(p.publicar_em),dt=d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"})+" às "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+ const ed=p.status!=="publicado"&&p.status!=="publicando";
+ return`<div class="post" data-post="${p.id}"><img src="${esc(p.imagem_url||"")}" alt="${esc(p.tema||"Imagem do post")}" loading="lazy">
+ <div class="pb"><div class="ph"><b>${esc(dt)}</b><span class="tag st-${p.status}">${esc(PST[p.status]||p.status)}</span></div>
+ <div class="ph"><span class="mut">${p.publico==="clientes"?"👥 Para clientes":"🛠️ Para profissionais"} · ${esc(p.tema||"")}</span></div>
+ ${p.erro?`<div class="perr">${esc(p.erro)}</div>`:""}
+ <textarea aria-label="Legenda" ${ed?"":"readonly"}>${esc(p.legenda)}</textarea>
+ <span class="mut" style="font-size:.78rem">${esc(p.imagem_credito||"")}</span>
+ ${ed?`<div class="pa">${p.status!=="aprovado"?'<button class="btn ok" data-pa="aprovar">Aprovar</button>':'<button class="btn sec" data-pa="voltar">Voltar p/ revisão</button>'}<button class="btn sec" data-pa="salvar">Salvar texto</button><button class="btn sec" data-pa="data">Mudar data</button><button class="btn sec" data-pa="img">Trocar imagem</button>${p.status==="aprovado"||p.status==="erro"?'<button class="btn" data-pa="agora">Publicar agora</button>':""}<button class="btn bad" data-pa="recusar">Recusar</button></div>`:(p.ig_media_id?'<span class="mut" style="font-size:.8rem">No Instagram ✓</span>':"")}
+ </div></div>`;}
+async function postUpd(id,campos,msg){campos.atualizado=new Date().toISOString();const {error}=await sb.from("posts").update(campos).eq("id",id);if(error)return toast("Erro: "+error.message);toast(msg);telaPosts();postsBadge();}
+$("#postLista").onclick=async e=>{const b=e.target.closest("[data-pa]");if(!b)return;const card=b.closest("[data-post]"),id=+card.dataset.post,txt=card.querySelector("textarea").value,a=b.dataset.pa;
+ if(a==="aprovar")return postUpd(id,{legenda:txt,status:"aprovado",erro:null},"Aprovado! Sai no dia marcado.");
+ if(a==="voltar")return postUpd(id,{status:"rascunho"},"Voltou para revisão");
+ if(a==="salvar")return postUpd(id,{legenda:txt},"Texto salvo");
+ if(a==="recusar"){if(!confirm("Recusar este post? Ele não será publicado."))return;return postUpd(id,{status:"recusado"},"Post recusado");}
+ if(a==="img"){const u=prompt("Cole o link da nova imagem (JPG, de preferência vertical 4:5):");if(!u)return;if(!/^https:\/\//.test(u))return toast("O link precisa começar com https://");return postUpd(id,{imagem_url:u.trim(),imagem_credito:null},"Imagem trocada");}
+ if(a==="data"){const v=prompt("Nova data e hora (dd/mm/aaaa hh:mm):");if(!v)return;const m=v.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})/);if(!m)return toast("Use o formato 18/12/2026 11:40");const dt=new Date(+m[3],+m[2]-1,+m[1],+m[4],+m[5]);return postUpd(id,{publicar_em:dt.toISOString()},"Data alterada");}
+ if(a==="agora"){if(!confirm("Publicar agora no Instagram?"))return;b.disabled=true;const {data,error}=await sb.functions.invoke("instagram?acao=agora",{body:{id}});b.disabled=false;if(error||!data?.ok){let m=data?.erro||error?.message||"Não publicou";toast(m);}else toast("Publicado no Instagram!");telaPosts();}};
+$("#postChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;postFiltro=c.dataset.f;$$("#postChips .chip").forEach(x=>x.classList.toggle("on",x===c));telaPosts();};
+$("#postAprovaTodos").onclick=async()=>{const ids=$$("#postLista [data-post]").filter(c=>c.querySelector('[data-pa="aprovar"]')).map(c=>+c.dataset.post);if(!ids.length)return;if(!confirm("Aprovar "+ids.length+" posts? Eles saem sozinhos nos dias marcados."))return;
+ for(const c of $$("#postLista [data-post]")){const id=+c.dataset.post;if(ids.includes(id))await sb.from("posts").update({legenda:c.querySelector("textarea").value,status:"aprovado",erro:null,atualizado:new Date().toISOString()}).eq("id",id);}toast(ids.length+" posts aprovados");telaPosts();postsBadge();};
+async function postsBadge(){const n=await contar(sb.from("posts").select("id",{count:"exact",head:true}).eq("status","rascunho"));$$("[data-bdgp]").forEach(b=>{b.hidden=!n;b.textContent=n;});}
+
 /* navegação */
-const TIT={inicio:"Início",conversas:"Conversas",pessoas:"Pessoas",financeiro:"Financeiro",robo:"Robô"};
+const TIT={inicio:"Início",conversas:"Conversas",pessoas:"Pessoas",financeiro:"Financeiro",robo:"Robô",posts:"Posts do Instagram"};
 function tela(t){$$("[data-tela]").forEach(s=>s.hidden=s.dataset.tela!==t);$$("nav [data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===t));$("#titulo").textContent=TIT[t];location.hash=t;
- ({inicio,conversas:telaConversas,pessoas:telaPessoas,financeiro:telaFinanceiro,robo:()=>{}}[t])();window.scrollTo(0,0);}
+ ({inicio,conversas:telaConversas,pessoas:telaPessoas,financeiro:telaFinanceiro,posts:telaPosts,robo:()=>{}}[t])();window.scrollTo(0,0);}
 $$("nav [data-t]").forEach(b=>b.onclick=()=>tela(b.dataset.t));
 $("#convChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;convFiltro=c.dataset.f;$$("#convChips .chip").forEach(x=>x.classList.toggle("on",x===c));telaConversas();};
 $("#pesChips").onclick=e=>{const c=e.target.closest("button[data-s]");if(!c)return;pesStatus=c.dataset.s;$$("#pesChips button").forEach(x=>x.classList.toggle("on",x===c));telaPessoas();};
@@ -322,7 +377,7 @@ $("#sair").onclick=async e=>{e.preventDefault();await sb.auth.signOut();location
 
 (async()=>{const {data:{session}}=await sb.auth.getSession();if(!session){$("#login").hidden=false;return;}
  const {data:adm}=await sb.rpc("is_admin");if(!adm){$("#login").hidden=false;$("#login p").textContent="Esta área é só para a administração.";return;}
- $("#app").hidden=false;await cfgLoad();tela(TIT[location.hash.slice(1)]?location.hash.slice(1):"inicio");
+ $("#app").hidden=false;await cfgLoad();postsBadge();tela(TIT[location.hash.slice(1)]?location.hash.slice(1):"inicio");
  sb.channel("msgs").on("postgres_changes",{event:"INSERT",schema:"public",table:"mensagens"},p=>{const t=$$("[data-tela]").find(s=>!s.hidden)?.dataset.tela;
   if(p.new.direcao==="recebida")toast("Nova resposta no WhatsApp");if(t==="inicio")inicio();if(t==="conversas")telaConversas();
   if(atual&&$("#sheet").classList.contains("on")&&(p.new.lead_id===atual.lid||p.new.telefone===atual.tel))abrir(atual.lid,atual.tel);}).subscribe();
