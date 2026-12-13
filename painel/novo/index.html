@@ -34,7 +34,7 @@ header.top h1{font-size:1.35rem;margin:0}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(12,1fr)}
 .card{background:var(--card);border:1px solid var(--li);border-radius:var(--r);padding:16px}
 .c12{grid-column:span 12}.c8{grid-column:span 8}.c6{grid-column:span 6}.c4{grid-column:span 4}.c3{grid-column:span 3}
-.card h2{font-size:.82rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:0 0 10px;font-weight:700;display:flex;align-items:center;gap:6px}
+.card h2{font-size:1rem;letter-spacing:0;color:var(--tx);margin:0 0 10px;font-weight:700;display:flex;align-items:center;gap:6px}
 .big{font-size:2rem;font-weight:800;line-height:1.1}
 .mut{color:var(--mut);font-size:.88rem}
 .bar{height:14px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin:10px 0 6px}
@@ -282,9 +282,9 @@ nav.baixo{display:none}
      <button class="btn sec" id="mailPrevia">Ver o e-mail que está saindo</button>
     </div>
     <div class="card c6"><h2>Ritmo</h2>
-     <label class="mut">E-mails por dia (1 a cada 4 minutos, das 9h às 18h)</label>
-     <select id="mailLimite"><option>20</option><option>30</option><option>50</option></select>
-     <p class="mut" style="margin:8px 0 0">Domínio novo manda pouco por dia para não cair no spam. Quem toca em "não quero receber" vira "Não contatar" sozinho.</p>
+     <label class="mut">E-mails por dia (1 a cada 3 minutos, das 9h às 18h)</label>
+     <select id="mailLimite"><option>20</option><option>30</option><option>50</option><option>100</option><option>150</option><option>180</option></select>
+     <p class="mut" style="margin:8px 0 0">Plano Pro: sem limite diário. Suba aos poucos para não cair no spam. Quem toca em "não quero receber" vira "Não contatar" sozinho.</p>
     </div>
     <div class="card c12"><h2>Na fila <span class="tag" id="filaN">–</span></h2>
      <p class="mut" style="margin:0 0 6px">Quem ainda vai receber, na ordem de envio.</p>
@@ -385,7 +385,7 @@ function itemLead(L,sub){if(!sub&&(L.status==="sem-whatsapp"||L.status==="numero
 let convFiltro="todas";
 async function telaConversas(){const box=$("#convLista");box.innerHTML='<div class="vazio">Carregando…</div>';let gs=await conversas();
  if(convFiltro==="assumir")gs=gs.filter(g=>g.L&&g.L.assumir);if(convFiltro==="quentes")gs=gs.filter(g=>g.L&&g.L.temperatura>=70);if(convFiltro==="sem")gs=gs.filter(g=>!g.rec);
- box.innerHTML=gs.length?gs.map(itemConv).join(""):'<div class="vazio">Nada por aqui.</div>';}
+ box.innerHTML=gs.length?gs.map(itemConv).join(""):'<div class="vazio">Nenhuma conversa neste filtro. Quando alguém responder no WhatsApp, aparece aqui.</div>';}
 
 let pesStatus="respondeu,interessado,negociando,quase-fechado,cadastro",buscaT;
 async function etapasUI(){const box=$("#pesChips");if(!box.dataset.ok){box.dataset.ok=1;box.innerHTML=ETAPAS.map(([k,n])=>k==="|"?'<span class="sep"></span>':`<button type="button" data-s="${k}" class="${k===pesStatus?"on":""}"><b data-n="${k}">–</b><span>${n}</span></button>`).join("");}
@@ -500,7 +500,7 @@ async function telaPrestadores(){const box=$("#preLista");box.innerHTML='<div cl
  $$("[data-pc]").forEach(b=>{const k=b.dataset.pc;b.textContent="("+(k?ls.filter(L=>k.split(",").includes(L.status)).length:ls.length)+")";});
  if(preFiltro)ls=ls.filter(L=>preFiltro.split(",").includes(L.status));
  const ord={ficha:0,aprovado:1,assinou:2,nosite:3};ls.sort((x,y)=>(ord[x.status]??-1)-(ord[y.status]??-1)||String(y.atualizado).localeCompare(String(x.atualizado)));
- box.innerHTML=ls.length?ls.map(L=>`<button class="item" data-ficha="${esc(L.id)}"><div class="av">${esc(ini(L.nome))}</div><div class="it-mid"><b>${esc(L.nome)}</b><span>${esc((L.ficha&&L.ficha.servicos)||L.sub||L.categoria||"")}${L.bairro?" · "+esc(L.bairro):""}</span><div class="prog"><i style="width:${L._c.pct}%;background:${corPct(L._c.pct)}"></i></div><span style="font-size:.78rem">${L._c.pct}% da ficha${L._c.falta.length?" · falta: "+esc(L._c.falta.slice(0,3).join(", "))+(L._c.falta.length>3?"…":""):" ✓"}</span></div><div class="it-dir"><b style="font-size:1rem;color:${corPct(L._c.pct)}">${L._c.pct}%</b><br><span class="tag">${esc(STATUS[L.status]||L.status)}</span></div></button>`).join(""):'<div class="vazio">Ninguém aqui.</div>';}
+ box.innerHTML=ls.length?ls.map(L=>`<button class="item" data-ficha="${esc(L.id)}"><div class="av">${esc(ini(L.nome))}</div><div class="it-mid"><b>${esc(L.nome)}</b><span>${esc((L.ficha&&L.ficha.servicos)||L.sub||L.categoria||"")}${L.bairro?" · "+esc(L.bairro):""}</span><div class="prog"><i style="width:${L._c.pct}%;background:${corPct(L._c.pct)}"></i></div><span style="font-size:.78rem">${L._c.pct}% da ficha${L._c.falta.length?" · falta: "+esc(L._c.falta.slice(0,3).join(", "))+(L._c.falta.length>3?"…":""):" ✓"}</span></div><div class="it-dir"><b style="font-size:1rem;color:${corPct(L._c.pct)}">${L._c.pct}%</b><br><span class="tag">${esc(STATUS[L.status]||L.status)}</span></div></button>`).join(""):'<div class="vazio">Nenhum cadastro neste filtro. Quem preencher a ficha no site aparece aqui sozinho.</div>';}
 $("#preChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;preFiltro=c.dataset.f;$$("#preChips .chip").forEach(x=>x.classList.toggle("on",x===c));telaPrestadores();};
 
 /* ---------- CLIENTES (quem pediu serviço) ---------- */
@@ -668,7 +668,7 @@ async function telaEmails(){await cfgLoad();const on=CFG.email_prosp_ligado==="s
   $("#mailEnv").innerHTML=(data||[]).length?(data||[]).map(e=>{const L=N[e.lead_id]||{id:e.lead_id,nome:e.para};const d=new Date(e.criado);
    return `<button class="item" data-mail="${e.id}"><div class="av">${esc(ini(L.nome))}</div><div class="it-mid"><b>${esc(L.nome||e.para)}</b><span>${esc([e.para,L.sub,L.bairro].filter(Boolean).join(" · "))}</span></div><div class="it-dir">${d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})} ${d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}<br><span class="tag">${esc(MAIL_SIT[e.situacao]||e.situacao)}</span></div></button>`;}).join(""):'<div class="vazio">Nenhum e-mail enviado ainda.</div>';
  })().catch(e=>$("#mailEnv").innerHTML='<div class="vazio">'+esc(e.message)+"</div>");}
-$("#mailLiga").onclick=async()=>{if(!confirm("Ligar os e-mails? Sai 1 a cada 4 minutos, das 9h às 18h."))return;if(await cfgSet("email_prosp_ligado","sim")){toast("E-mails ligados");telaEmails();}};
+$("#mailLiga").onclick=async()=>{if(!confirm("Ligar os e-mails? Sai 1 a cada 3 minutos, das 9h às 18h."))return;if(await cfgSet("email_prosp_ligado","sim")){toast("E-mails ligados");telaEmails();}};
 $("#mailPausa").onclick=async()=>{if(await cfgSet("email_prosp_ligado","nao")){toast("E-mails pausados");telaEmails();}};
 $("#mailLimite").onchange=async e=>{if(await cfgSet("email_prosp_limite",e.target.value))toast("Limite: "+e.target.value+" por dia");};
 $("#mailCamp").onchange=async e=>{if(await cfgSet("email_campanhas",e.target.value)){toast("Campanha salva");telaEmails();}};
