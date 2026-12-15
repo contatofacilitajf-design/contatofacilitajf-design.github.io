@@ -289,7 +289,7 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
     <section id="a2-numeros" class="a2-tela" hidden>
       <h2 class="a2-h">Números</h2>
       <div id="a2Nums" class="a2-grade"></div>
-      <div class="a2-card" style="margin-top:16px"><span class="a2-tag av">Ligar as vendas</span><div class="t">Webhook da Cakto</div><div class="d">Toque no botão para copiar o endereço completo. Depois cole no campo URL do webhook na Cakto (Integrações → Webhooks) e salve.</div><button class="a2-btn" type="button" id="a2CopiaCakto">Copiar endereço da Cakto</button></div>
+      <div class="a2-card" style="margin-top:16px"><span class="a2-tag av">Ligar as vendas</span><div class="t">Webhook da Cakto (só assinaturas antigas)</div><div class="d">Toque no botão para copiar o endereço completo. Depois cole no campo URL do webhook na Cakto (Integrações → Webhooks) e salve.</div><button class="a2-btn" type="button" id="a2CopiaCakto">Copiar endereço da Cakto</button></div>
       <div class="a2-card" style="margin-top:16px"><span class="a2-tag av">Ligar as respostas</span><div class="t">Webhook do WhatsApp (Meta)</div><div class="d">Na Meta (app Facilita JF → WhatsApp → Configuração), cole o endereço em "URL de callback" e o token em "Verificar token". Depois clique em Verificar e salvar.</div><button class="a2-btn" type="button" id="a2CopiaMetaUrl">1. Copiar URL de callback</button> <button class="a2-btn" type="button" id="a2CopiaMetaTok" style="margin-top:8px">2. Copiar token de verificação</button></div>
       <div class="a2-card" style="margin-top:16px"><span class="a2-tag av">Pagamentos</span><div class="t">Chave da Abacate Pay</div><div class="d">Na Abacate Pay: Integração → API → Nova chave. Copie a chave, cole aqui e toque em Salvar. Ela fica guardada só no sistema e não aparece de novo.</div><input id="a2AbacateKey" class="a2-busca" type="password" autocomplete="off" placeholder="Cole a chave aqui" aria-label="Chave da Abacate Pay"><button class="a2-btn" type="button" id="a2SalvaAbacate" style="margin-top:8px">Salvar chave da Abacate</button></div>
       <p class="a2-sub" style="margin-top:18px"><a href="#" id="a2Completo">Abrir painel completo (modo avançado)</a></p>
@@ -468,7 +468,7 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
     <section class="kpis" id="pKpis" aria-label="Resumo dos prestadores"></section>
     <section class="panel">
       <h2>Meus prestadores</h2>
-      <p class="note">Cada prestador do começo ao fim: ficha, aprovação, pagamento e site. O pagamento muda sozinho para "Pagou" quando a Cakto avisa.</p>
+      <p class="note">Cada prestador do começo ao fim: ficha, aprovação, pagamento e site. O pagamento muda sozinho para "Pagou" quando o pagamento é confirmado.</p>
       <div class="filters" style="position:static">
         <input type="search" id="pQ" placeholder="Buscar nome, bairro, telefone ou serviço" aria-label="Buscar prestador">
         <select id="pCat" aria-label="Serviço"></select>
@@ -502,7 +502,7 @@ textarea.anot{background:var(--surface-2);border:1px solid var(--line);border-ra
   </section>
   <section id="aba-financeiro" hidden class="panel">
     <h2>Financeiro</h2>
-    <p class="note">Em breve: mensalidades pagas na Cakto e gastos da empresa. Por enquanto, veja quem pagou no app da Cakto, em Assinaturas.</p>
+    <p class="note">Em breve: mensalidades pagas e gastos da empresa. Por enquanto, veja quem pagou no painel do Abacate Pay (assinaturas antigas: no app da Cakto).</p>
   </section>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" defer></script>
@@ -530,7 +530,7 @@ const STEPS=[
  ["1","Mandar a ficha",["respondeu","interessado","negociando","quase-fechado"],"Quem respondeu ou se interessou. Toque em \"WhatsApp: 2ª mensagem (ficha)\" no cartão."],
  ["2","Esperando a ficha",["cadastro"],"A ficha chega no e-mail contato@facilitajf.com.br com o assunto \"Novo profissional\". Quando chegar, a Jessica marca \"Ficha preenchida\"."],
  ["3","Aprovar",["ficha"],"Leia a ficha. Se estiver tudo certo, toque em \"Aprovar e mandar link de pagamento\"."],
- ["4","Esperando pagar",["aprovado"],"Confira na Cakto, em Assinaturas. Quando pagar, mude para \"Pagou\"."],
+ ["4","Esperando pagar",["aprovado"],"Confira no painel do Abacate Pay. Quando pagar, mude para \"Pagou\"."],
  ["5","Pagou: pôr no site",["assinou"],"Mande as boas-vindas e pergunte se pode aparecer no site."],
  ["6","No site",["nosite"],"Já aparecem em facilitajf.com.br."]];
 const PROF={"Casa, obras e reparos":"obras e reparos","Limpeza e serviços domésticos":"limpeza e serviços domésticos","Fretes, mudanças e entregas":"fretes e entregas","Beleza e estética":"beleza e estética","Serviços profissionais e escritório":"serviços de escritório","Aulas e cursos":"aulas e cursos","Saúde, bem-estar e cuidados":"saúde e bem-estar","Festas, eventos e buffet":"festas e eventos","Gráfica, design e publicidade":"gráfica e design","Automotivo":"serviços automotivos","Consertos":"consertos","Tecnologia":"tecnologia","Fotografia e vídeo":"fotografia e vídeo","Pets":"serviços para pets","Costura e lavanderia":"costura e lavanderia","Outros serviços pessoais":"serviços pessoais","Manutenção de máquinas":"manutenção de máquinas","Aluguel de equipamentos":"aluguel de equipamentos","Segurança":"segurança eletrônica"};
@@ -1094,7 +1094,7 @@ async function hoje(){const bx=$("#hBlocos");bx.replaceChildren(el("div",{class:
  bloco("Pedidos sem prestador","Pedidos de clientes que ainda não foram passados para ninguém.",pe.data,cartaoPedido);
  bloco("Fotos novas","Fotos que os prestadores mandaram pelo site.",fo.data,cartaoEnvio);
  bloco("Avaliações para pedir","Serviços feitos há mais de 1 dia. A nota vai para o perfil do prestador.",av.data,cartaoPedido);
- bloco("Esperando pagar","Aprovados que ainda não pagaram. Quando a Cakto avisar, saem daqui sozinhos.",ap.data,card);
+ bloco("Esperando pagar","Aprovados que ainda não pagaram. Quando o pagamento for confirmado, saem daqui sozinhos.",ap.data,card);
  if(!tem)bx.append(el("div",{class:"empty",text:"Tudo em dia ✓ Nada precisa de você agora."}));
  const tab=document.querySelector('[data-aba="hoje"]');tab.textContent="Hoje"+(tem?" ("+tem+")":"");}
 
