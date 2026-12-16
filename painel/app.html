@@ -434,7 +434,8 @@ const MOD = [
  { id: "prospeccao", t: "Prospecção e CRM", curto: "Prospecção", i: "target" },
  { id: "relatorios", t: "Relatórios", i: "chart" },
  { id: "equipe", t: "Equipe e permissões", curto: "Equipe", i: "users" },
- { g: "Configurações", i: "gear", itens: [{ id: "config", t: "Configurações" }, { id: "historico", t: "Histórico e auditoria" }, { id: "lixeira", t: "Lixeira" }] }
+ { id: "lixeira", t: "Lixeira", i: "trash" },
+ { g: "Configurações", i: "gear", itens: [{ id: "config", t: "Configurações" }, { id: "historico", t: "Histórico e auditoria" }] }
 ];
 const EQUIPE_PODE = ["prospeccao", "whatsapp"];
 const admin = () => PERFIL && PERFIL.papel === "admin";
@@ -713,6 +714,7 @@ async function detLead(id) {
  const tel = soDig(L.tel);
  gaveta(L.nome || id,
   h("div", { class: "chips" }, stPill(L.status), L.categoria ? pill(L.categoria, "cinza") : null),
+  L.status === "lixeira" ? h("div", { class: "al alto", style: "margin:8px 0" }, ic("trash"), "Na lixeira: " + motivoLixeira(L) + (L.apagado_em ? " (desde " + DT(L.apagado_em) + ")" : "")) : null,
   L.situacao_cadastral || L.vinculo ? (() => { const [ok, pq] = elegivel(L); return h("div", { class: "card", style: "padding:12px 14px" },
    kv([["Vínculo", L.vinculo ? VINC[L.vinculo] + (L.vinculo === "cortesia" && L.cortesia_ate ? " até " + DIA(L.cortesia_ate) : "") : "Não definido"], ["Cadastro", CAD[L.situacao_cadastral] || "—"], ["Operação", OPER[L.situacao_operacional] || "—"], ["Site", PUB[L.publicacao] || "—"]]),
    h("div", { class: "al " + (ok ? "ok" : "medio"), style: "margin-top:8px" }, ic(ok ? "check" : "alert"), (ok ? "Pode receber pedidos" : "Não recebe pedidos") + " (" + pq + ")")); })() : null,
@@ -727,8 +729,10 @@ async function detLead(id) {
    admin() && L.status === "lixeira" ? h("button", { class: "btn sm green", type: "button", onclick: () => restaurar(L) }, ic("refresh"), "Restaurar") : null));
 }
 async function paraLixeira(L) {
- if (!confirm("Mandar " + (L.nome || "este contato") + " para a lixeira? Ele sai das listas e dos envios. Dá para restaurar depois em Configurações > Lixeira.")) return;
- try { await q(sb.from("leads").update({ status_antes: L.status, status: "lixeira", apagado_em: new Date().toISOString() }).eq("id", L.id));
+ const mot = prompt("Mandar " + (L.nome || "este contato") + " para a lixeira? Ele sai das listas e dos envios (dá para restaurar em Lixeira).\n\nMotivo:", "");
+ if (mot === null) return;
+ const anot = (L.anotacao ? L.anotacao + " | " : "") + "Excluído no painel em " + new Date().toLocaleDateString("pt-BR") + (mot.trim() ? ": " + mot.trim() : "");
+ try { await q(sb.from("leads").update({ status_antes: L.status, status: "lixeira", apagado_em: new Date().toISOString(), anotacao: anot.slice(-2000) }).eq("id", L.id));
   toast("Foi para a lixeira."); document.querySelectorAll(".ovl").forEach((x) => x.remove()); abrir(atual()); } catch (e) { erro(e); }
 }
 async function restaurar(L) {
@@ -1143,6 +1147,16 @@ TELAS.equipe = async (c) => {
 };
 
 /* ---------- Lixeira ---------- */
+function motivoLixeira(l) {
+ const a = String(l.anotacao || "");
+ if (l.status_antes === "sem-whatsapp" || /sem WhatsApp|131026/i.test(a)) return "Número sem WhatsApp";
+ const m = a.match(/(?:Excluído no painel|Motivo da exclusão)[^|]*/i); if (m) return m[0].trim();
+ if (l.status_antes === "numero-errado") return "Número errado";
+ if (l.status_antes === "nao-contatar" || /SAIR|não quer receber/i.test(a)) return "Pediu para não receber mensagens";
+ if (l.status_antes === "sem-interesse") return "Sem interesse";
+ if (l.status_antes === "fora-do-perfil") return "Fora do perfil";
+ return l.status_antes ? "Era: " + (STATUS[l.status_antes] || l.status_antes) : "Excluído (motivo não anotado)";
+}
 TELAS.lixeira = async (c) => {
  cab(c, "Lixeira", "Contatos excluídos. Nada é apagado de vez: toque em um contato para ver e restaurar.");
  const busca = h("input", { class: "inp", type: "search", placeholder: "Nome, telefone ou serviço" }), lista = h("div");
@@ -1152,7 +1166,7 @@ TELAS.lixeira = async (c) => {
   const t = busca.value.trim(); if (t) qq = qq.or("nome.ilike.%" + t.replace(/[%,()]/g, "") + "%,tel.ilike.%" + soDig(t) + "%,sub.ilike.%" + t.replace(/[%,()]/g, "") + "%");
   const { data, error, count } = await qq; if (error) return erro(error);
   lista.replaceChildren(h("p", { class: "msg", text: N(count || 0) + " na lixeira" + (count > 200 ? " (mostrando 200)" : "") }),
-   tabela([["Nome", (l) => l.nome], ["Serviço", (l) => l.sub], ["Telefone", (l) => l.tel], ["Era", (l) => l.status_antes ? stPill(l.status_antes) : "—"], ["Excluído em", (l) => DT(l.apagado_em)]], data || [], (l) => detLead(l.id)));
+   tabela([["Nome", (l) => l.nome], ["Motivo", (l) => pill(motivoLixeira(l), "vermelho")], ["Serviço", (l) => l.sub], ["Telefone", (l) => l.tel], ["Era", (l) => l.status_antes ? stPill(l.status_antes) : "—"], ["Excluído em", (l) => DT(l.apagado_em)]], data || [], (l) => detLead(l.id)));
  };
  let tt; busca.oninput = () => { clearTimeout(tt); tt = setTimeout(carregar, 300); };
  await carregar();
