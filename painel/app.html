@@ -153,6 +153,7 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .row .rt b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .rt small{color:var(--mut);font-size:13px}
 .row .rm{color:var(--mut);font-size:13px;white-space:nowrap}
+.ovl select.sel,.ovl .inp{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
 .pill{display:inline-block;border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:700;white-space:nowrap}
 .p-amarelo{background:#FFF1C9;color:#8A5A00}.p-azul{background:var(--blue-s);color:#1442C0}.p-verde{background:var(--green-s);color:#0B7A47}
 .p-roxo{background:var(--purple-s);color:#5B2BC4}.p-vermelho{background:var(--red-s);color:#B42318}.p-cinza{background:#EEF1F7;color:#4A5675}
@@ -394,17 +395,30 @@ async function q(p) { const { data, error, count } = await p; if (error) throw e
 
 const STATUS = {
  novo: "Novo", enviada: "1ª mensagem enviada", "follow-up": "Follow-up", respondeu: "Respondeu", interessado: "Interessado", negociando: "Negociando",
- "quase-fechado": "Quase fechado", cadastro: "Pré-cadastro (falta a ficha)", ficha: "Ficha recebida", aprovado: "Aprovado, aguardando pagamento",
+ "quase-fechado": "Quase fechado", cadastro: "Pré-cadastro (falta a ficha)", liberado: "Liberado sem pagamento", ficha: "Ficha recebida", aprovado: "Aprovado, aguardando pagamento",
  assinou: "Pagante", nosite: "Publicado no site", "sem-interesse": "Sem interesse", recusado: "Recusado", "numero-errado": "Número errado",
  "nao-contatar": "Não contatar", "sem-whatsapp": "Sem WhatsApp", "fora-do-perfil": "Fora do perfil", lixeira: "Lixeira"
 };
-const COR_ST = { nosite: "verde", assinou: "verde", aprovado: "azul", ficha: "amarelo", cadastro: "amarelo", interessado: "roxo", respondeu: "roxo", "quase-fechado": "roxo", negociando: "roxo", lixeira: "vermelho", "nao-contatar": "vermelho", recusado: "vermelho" };
+const COR_ST = { nosite: "verde", assinou: "verde", liberado: "verde", aprovado: "azul", ficha: "amarelo", cadastro: "amarelo", interessado: "roxo", respondeu: "roxo", "quase-fechado": "roxo", negociando: "roxo", lixeira: "vermelho", "nao-contatar": "vermelho", recusado: "vermelho" };
 const ETAPA = { novo: ["Aguardando prestador", "amarelo"], sem_prestador: ["Sem prestador", "vermelho"], avisado: ["Prestadores avisados", "azul"], avisados: ["Prestadores avisados", "azul"],
  enviado: ["Indicado", "azul"], orcamento: ["Orçamento", "roxo"], aceito: ["Aceito", "verde"], feito: ["Concluído", "verde"], avaliado: ["Avaliado", "verde"], cancelado: ["Cancelado", "cinza"] };
 const pill = (txt, cor) => h("span", { class: "pill p-" + (cor || "cinza"), text: txt });
 const stPill = (s) => pill(STATUS[s] || s || "—", COR_ST[s]);
 const etPill = (e) => { const x = ETAPA[e || "novo"] || [e, "cinza"]; return pill(x[0], x[1]); };
-const ATIVOS = ["assinou", "nosite"], CADASTRADOS = ["cadastro", "ficha", "aprovado", "assinou", "nosite"];
+const ATIVOS = ["assinou", "nosite", "liberado"], CADASTRADOS = ["cadastro", "ficha", "aprovado", "assinou", "nosite", "liberado"];
+/* classificação do prestador: três dimensões independentes + publicação */
+const VINC = { gratuito: "Gratuito permanente", cortesia: "Cortesia com validade", fundador: "Profissional fundador", pagante: "Pagante", suspenso: "Suspenso comercialmente" };
+const CAD = { novo: "Novo", em_analise: "Em análise", incompleto: "Incompleto", aguardando_info: "Aguardando informações", aprovado: "Aprovado", recusado: "Recusado", arquivado: "Arquivado" };
+const OPER = { pendente: "Pendente", ativo: "Ativo", indisponivel: "Indisponível", suspenso: "Suspenso", cancelado: "Cancelado", arquivado: "Arquivado" };
+const PUB = { oculto: "Fora do site", publicado: "Publicado no site", retirado: "Retirado do site" };
+const hojeSP = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+function elegivel(L) {
+ if (L.situacao_cadastral !== "aprovado") return [false, "cadastro " + (CAD[L.situacao_cadastral] || "sem análise").toLowerCase()];
+ if (L.situacao_operacional !== "ativo") return [false, "operação " + (OPER[L.situacao_operacional] || "pendente").toLowerCase()];
+ if (L.vinculo === "cortesia") return L.cortesia_ate && L.cortesia_ate >= hojeSP() ? [true, "cortesia até " + DIA(L.cortesia_ate)] : [false, "cortesia vencida"];
+ if (["gratuito", "fundador", "pagante"].includes(L.vinculo)) return [true, VINC[L.vinculo].toLowerCase()];
+ return [false, L.vinculo ? "vínculo suspenso" : "sem vínculo comercial"];
+}
 
 /* ---------- estado ---------- */
 let EU = null, PERFIL = null, RES = null, DIAS = 30;
@@ -699,6 +713,9 @@ async function detLead(id) {
  const tel = soDig(L.tel);
  gaveta(L.nome || id,
   h("div", { class: "chips" }, stPill(L.status), L.categoria ? pill(L.categoria, "cinza") : null),
+  L.situacao_cadastral || L.vinculo ? (() => { const [ok, pq] = elegivel(L); return h("div", { class: "card", style: "padding:12px 14px" },
+   kv([["Vínculo", L.vinculo ? VINC[L.vinculo] + (L.vinculo === "cortesia" && L.cortesia_ate ? " até " + DIA(L.cortesia_ate) : "") : "Não definido"], ["Cadastro", CAD[L.situacao_cadastral] || "—"], ["Operação", OPER[L.situacao_operacional] || "—"], ["Site", PUB[L.publicacao] || "—"]]),
+   h("div", { class: "al " + (ok ? "ok" : "medio"), style: "margin-top:8px" }, ic(ok ? "check" : "alert"), (ok ? "Pode receber pedidos" : "Não recebe pedidos") + " (" + pq + ")")); })() : null,
   kv([["WhatsApp", L.tel], ["E-mail", L.email], ["Serviço", L.sub], ["Bairro", L.bairro], ["Tipo", L.tipo], ["Anotação", L.anotacao], ["Última mudança", DT(L.atualizado)], ["Cadastrado em", DT(L.criado)]]),
   pf ? h("div", { class: "card" }, h("h3", { text: "Perfil no site" }), kv([["Nome de exibição", pf.nome_exibicao], ["Serviços", pf.servicos], ["Bairros", pf.bairros], ["Dias", pf.dias], ["Horários", pf.horarios], ["Faixa de preço", pf.faixa_preco], ["Sobre", pf.sobre], ["Revisado", pf.revisado ? "Sim" : "Não"]]),
    pf.foto_url ? h("p", { class: "msg", text: "Foto de perfil e " + ((pf.fotos || []).length) + " fotos de serviço enviadas." }) : null) : null,
@@ -728,6 +745,12 @@ function editLead(L, pf) {
  const [anot, fAnot] = campo("Anotação", L.anotacao, "area");
  const sit = h("select", { class: "sel" }, Object.entries(STATUS).map(([k, t]) => h("option", { value: k, text: t, selected: k === L.status })));
  if (!STATUS[L.status]) sit.prepend(h("option", { value: L.status || "", text: L.status || "—", selected: true }));
+ const selDe = (mapa, val, vazio) => h("select", { class: "sel" }, h("option", { value: "", text: vazio, selected: !val }), Object.entries(mapa).map(([k, t]) => h("option", { value: k, text: t, selected: k === val })));
+ const vinc = selDe(VINC, L.vinculo, "Não definido"), cad = selDe(CAD, L.situacao_cadastral, "—"), oper = selDe(OPER, L.situacao_operacional, "—"), pub = selDe(PUB, L.publicacao, "—");
+ const cort = h("input", { class: "inp", type: "date", value: L.cortesia_ate || "" });
+ const fl = (t, el) => h("div", { class: "fld" }, h("label", { text: t }), el);
+ const fVinc = fl("Vínculo comercial", vinc), fCort = fl("Cortesia válida até", cort), fCad = fl("Situação cadastral", cad), fOper = fl("Situação operacional", oper), fPub = fl("Publicação no site", pub);
+ const mostraCort = () => { fCort.style.display = vinc.value === "cortesia" ? "" : "none"; }; vinc.onchange = mostraCort; mostraCort();
  const P = pf || {};
  const [pNome, fpNome] = campo("Nome de exibição no site", P.nome_exibicao), [pServ, fpServ] = campo("Serviços", P.servicos), [pBai, fpBai] = campo("Bairros que atende", P.bairros);
  const [pDias, fpDias] = campo("Dias", P.dias), [pHor, fpHor] = campo("Horários", P.horarios), [pPreco, fpPreco] = campo("Faixa de preço", P.faixa_preco), [pSobre, fpSobre] = campo("Sobre o trabalho", P.sobre, "area");
@@ -766,12 +789,17 @@ function editLead(L, pf) {
  const form = h("form", null,
   h("h3", { text: "Dados do contato", style: "margin:0 0 8px" }), grade(fNome, fTel, fEmail, fBairro, fSub, fCat),
   h("div", { class: "fld" }, h("label", { text: "Situação" }), sit), fAnot,
+  h("h3", { text: "Classificação", style: "margin:16px 0 8px" }), grade(fVinc, fCort, fCad, fOper), fPub,
   h("h3", { text: "Perfil no site", style: "margin:16px 0 8px" }), grade(fpNome, fpServ, fpBai, fpDias, fpHor, fpPreco), fpSobre, blocoFotos,
   h("div", { style: "height:14px" }), ok, msg);
  const o = gaveta("Editar: " + (L.nome || ""), form);
  form.onsubmit = async (e) => { e.preventDefault();
   const up = { nome: nome.value.trim(), tel: soDig(tel.value) || null, email: email.value.trim().toLowerCase() || null, sub: sub.value.trim(), categoria: cat.value.trim(), bairro: bairro.value.trim(), anotacao: anot.value.trim() };
   if (sit.value && sit.value !== L.status) up.status = sit.value;
+  if ("situacao_cadastral" in L || "vinculo" in L) {
+   Object.assign(up, { vinculo: vinc.value || null, situacao_cadastral: cad.value || null, situacao_operacional: oper.value || null, publicacao: pub.value || null, cortesia_ate: vinc.value === "cortesia" ? (cort.value || null) : null });
+   if (vinc.value === "cortesia" && !cort.value) { msg.className = "msg err"; msg.textContent = "Informe até quando vale a cortesia."; return; }
+  }
   if (!up.nome) { msg.className = "msg err"; msg.textContent = "O nome não pode ficar vazio."; return; }
   const per = { nome_exibicao: pNome.value.trim(), servicos: pServ.value.trim(), bairros: pBai.value.trim(), dias: pDias.value.trim(), horarios: pHor.value.trim(), faixa_preco: pPreco.value.trim(), sobre: pSobre.value.trim() };
   per.foto_url = fotoPerfil; per.fotos = fotos;
@@ -838,8 +866,8 @@ TELAS.cadastros = async (c) => {
 /* ---------- 3. Prestadores ---------- */
 TELAS.prestadores = async (c) => {
  const f = FILTRO.prestadores || "todos"; delete FILTRO.prestadores;
- const ls = await q(sb.from("leads").select("id,nome,categoria,sub,status,tel,bairro,atualizado").in("status", CADASTRADOS).is("apagado_em", null).order("atualizado", { ascending: false, nullsFirst: false }).limit(500));
- const grupos = { todos: ["Todos", () => true], ativos: ["Ativos", (l) => ATIVOS.includes(l.status)], aprovado: ["Aguardando pagamento", (l) => l.status === "aprovado"], analise: ["Aguardando aprovação", (l) => ["cadastro", "ficha"].includes(l.status)], nosite: ["Publicados", (l) => l.status === "nosite"] };
+ const ls = await q(sb.from("leads").select("id,nome,categoria,sub,status,tel,bairro,atualizado,vinculo,cortesia_ate,situacao_cadastral,situacao_operacional").in("status", CADASTRADOS).is("apagado_em", null).order("atualizado", { ascending: false, nullsFirst: false }).limit(500));
+ const grupos = { todos: ["Todos", () => true], ativos: ["Ativos", (l) => ATIVOS.includes(l.status)], gratis: ["Gratuitos e cortesias", (l) => ["gratuito", "cortesia"].includes(l.vinculo)], recebem: ["Recebem pedidos", (l) => elegivel(l)[0]], aprovado: ["Aguardando pagamento", (l) => l.status === "aprovado"], analise: ["Aguardando aprovação", (l) => ["cadastro", "ficha"].includes(l.status)], nosite: ["Publicados", (l) => l.status === "nosite"] };
  let txt = "";
  cab(c, "Prestadores", "Profissionais que fizeram cadastro, foram aprovados ou estão ativos.", h("button", { class: "btn sm", type: "button", onclick: novoPrestador }, ic("plus"), "Novo prestador"));
  const lista = h("div");
@@ -853,14 +881,20 @@ async function novoPrestador() {
  if (!admin()) return;
  const f = { nome: h("input", { class: "inp", required: true }), tel: h("input", { class: "inp", inputmode: "tel", placeholder: "(32) 9xxxx-xxxx", required: true }), categoria: h("input", { class: "inp", placeholder: "Ex.: Casa, obras e reparos" }), sub: h("input", { class: "inp", placeholder: "Ex.: eletricista" }), bairro: h("input", { class: "inp" }), email: h("input", { class: "inp", type: "email" }) };
  const msg = h("div", { class: "msg" });
+ const vinc = h("select", { class: "sel" }, h("option", { value: "", text: "Segue o fluxo normal (pré-cadastro e pagamento)" }), Object.entries(VINC).filter(([k]) => k !== "suspenso").map(([k, t]) => h("option", { value: k, text: t })));
+ const cort = h("input", { class: "inp", type: "date", min: hojeSP() }), fCort = h("div", { class: "fld", style: "display:none" }, h("label", { text: "Cortesia válida até" }), cort);
+ vinc.onchange = () => { fCort.style.display = vinc.value === "cortesia" ? "" : "none"; };
  const form = h("form", null, [["Nome", "nome"], ["WhatsApp", "tel"], ["Categoria", "categoria"], ["Serviço", "sub"], ["Bairro", "bairro"], ["E-mail", "email"]].map(([l, k]) => h("div", { class: "fld" }, h("label", { text: l }), f[k])),
+  h("div", { class: "fld" }, h("label", { text: "Vínculo comercial" }), vinc), fCort,
+  h("p", { class: "msg", text: "Gratuito e cortesia entram já aprovados e ativos, sem cobrança. Fundador e pagante entram aprovados, aguardando pagamento." }),
   h("button", { class: "btn full", type: "submit" }, "Cadastrar"), msg);
- const o = gaveta("Novo prestador (cadastro manual)", h("p", { class: "msg", text: "Entra com a situação “Fez cadastro”, como os cadastros à mão do painel atual." }), form);
+ const o = gaveta("Novo prestador (cadastro manual)", form);
  form.onsubmit = async (e) => { e.preventDefault(); let tel = soDig(f.tel.value); if (tel.startsWith("55") && tel.length > 11) tel = tel.slice(2);
   if (tel.length < 10) { msg.className = "msg err"; msg.textContent = "Confira o WhatsApp com DDD."; return; }
+  if (vinc.value === "cortesia" && !cort.value) { msg.className = "msg err"; msg.textContent = "Informe até quando vale a cortesia."; return; }
   const ja = await q(sb.from("leads").select("id,nome").eq("tel", tel).limit(1)).catch(() => []);
   if (ja && ja.length) { msg.className = "msg err"; msg.textContent = "Esse WhatsApp já está cadastrado: " + ja[0].nome + "."; return; }
-  try { await q(sb.from("leads").insert({ id: "m-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nome: f.nome.value.trim(), primeiro: f.nome.value.trim().split(/\s+/)[0], tel, categoria: f.categoria.value.trim() || "Não informado", sub: f.sub.value.trim(), bairro: f.bairro.value.trim(), email: f.email.value.trim().toLowerCase(), status: "cadastro", manual: true, origem: "Cadastro à mão", responsavel: EU.id }));
+  try { await q(sb.from("leads").insert({ id: "m-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nome: f.nome.value.trim(), primeiro: f.nome.value.trim().split(/\s+/)[0], tel, categoria: f.categoria.value.trim() || "Não informado", sub: f.sub.value.trim(), bairro: f.bairro.value.trim(), email: f.email.value.trim().toLowerCase(), status: ["gratuito", "cortesia"].includes(vinc.value) ? "liberado" : (vinc.value ? "aprovado" : "cadastro"), ...(vinc.value ? { vinculo: vinc.value, cortesia_ate: vinc.value === "cortesia" ? cort.value || null : null } : {}), manual: true, origem: "Cadastro à mão", responsavel: EU.id }));
    toast("Prestador cadastrado."); o.remove(); if (atual() === "prestadores" || atual() === "visao") abrir(atual()); } catch (er) { msg.className = "msg err"; msg.textContent = er.message; } };
 }
 
