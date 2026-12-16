@@ -659,8 +659,8 @@ async function iniciar(){
  const {data:p,error}=await sb.from("perfis").select("*").eq("id",session.user.id).maybeSingle();
  if(error||!p){$("#telaAuth").hidden=true;$("#telaPendente").hidden=false;return;}
  EU=p;
- if(p.papel==="pendente"){const {data:lid}=await sb.rpc("vincular_prestador");if(lid)return areaPrestador(lid);}
- if(p.papel==="pendente"||p.papel==="bloqueado"){$("#telaAuth").hidden=true;$("#telaApp").hidden=true;$("#telaPendente").hidden=false;
+ if(p.papel==="pendente"||p.papel==="prestador"){const {data:lid}=await sb.rpc("vincular_prestador");if(lid)return areaPrestador(lid);}
+ if(p.papel==="pendente"||p.papel==="bloqueado"||p.papel==="prestador"){$("#telaAuth").hidden=true;$("#telaApp").hidden=true;$("#telaPendente").hidden=false;
   if(p.papel==="bloqueado")$("#telaPendente .panel p").textContent="Seu acesso está bloqueado. Fale com a Jessica.";return;}
  $("#telaAuth").hidden=true;$("#telaPendente").hidden=true;$("#telaApp").hidden=false;
  $("#quem").textContent=(p.nome||p.email)+(isAdmin()?" · administradora":" · equipe");
