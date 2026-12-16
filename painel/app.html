@@ -49,7 +49,7 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .btn.ghost{background:transparent;color:var(--blue);padding:6px 8px}
 .btn.green{background:var(--green)}.btn.red{background:var(--red)}.btn.sm{padding:7px 11px;font-size:13px;border-radius:8px}
 .btn.full{width:100%}
-.msg{font-size:14px;margin-top:10px;color:var(--mut)}.msg.err{color:var(--red)}
+.msg{font-size:14px;margin-top:10px;color:var(--mut)}.msg.err{color:var(--red)}.msg.ok{color:var(--green)}
 
 /* ---------- layout ---------- */
 .app{display:grid;grid-template-columns:248px 1fr;min-height:100%}
@@ -960,6 +960,7 @@ TELAS.whatsapp = async (c) => {
  let lista = Object.values(conv).filter((x) => stl[x.lead_id] !== "lixeira" && !lixo.has(soDig(x.tel).slice(-11)) && !(!x.lead_id && /fail|falhou/.test(x.ultima.situacao || "") && /"code\\?":(131026|130472)/.test(x.ultima.erro || "")) && !(oc[soDig(x.tel).slice(-11)] && new Date(x.ultima.criado).getTime() <= oc[soDig(x.tel).slice(-11)]));
  const G = { todas: ["Todas", () => true], aguardando: ["Aguardando resposta", (x) => x.ultima.direcao === "recebida"], responderam: ["Responderam alguma vez", (x) => x.rec > 0], falhas: ["Última com falha", falhou] };
  cab(c, "WhatsApp e conversas", "Conversas do número oficial da Facilita JF (robô e respostas suas).");
+ if (admin()) c.append(h("div", { style: "margin:0 0 12px" }, h("button", { class: "btn sm green", type: "button", onclick: novaConversa }, ic("send"), "Nova conversa")));
  c.append(h("div", { class: "card" }, h("div", { class: "chips" }, Object.entries(G).map(([k, [t, fn]]) => h("button", { class: "chip" + (k === f ? " on" : ""), type: "button", onclick: () => { FILTRO.whatsapp = k; abrir("whatsapp"); } }, t + " (" + lista.filter(fn).length + ")"))),
   f === "falhas" ? (() => { const cont = {}; lista.filter(falhou).forEach((x) => { const t = motivoFalha(x.ultima.erro)[0]; cont[t] = (cont[t] || 0) + 1; });
    return h("div", { class: "card", style: "margin:12px 0 0;padding:12px 14px" }, h("h3", { text: "Por que falharam", style: "margin:0 0 6px" }),
@@ -969,6 +970,39 @@ TELAS.whatsapp = async (c) => {
    h("span", { class: "ri", style: "background:#E3F7EC;color:#12B76A" }, ic("wa")), h("span", { class: "rt" }, h("b", { text: nomes[x.lead_id] || x.tel }), h("small", { text: falhou(x) ? "Falhou: " + motivoFalha(x.ultima.erro)[0] + (stl[x.lead_id] === "lixeira" ? " (na lixeira)" : "") : (x.ultima.direcao === "recebida" ? "Recebida: " : "Enviada: ") + String(x.ultima.texto || "").slice(0, 90) })),
    x.ultima.direcao === "recebida" ? pill("Aguardando", "amarelo") : falhou(x) ? pill(motivoFalha(x.ultima.erro)[0], "vermelho") : null, h("span", { class: "rm", text: ha(x.ultima.criado) })))) : vazio("Nenhuma conversa neste filtro.")));
 };
+const MODELOS_WA = {
+ fj_indicacao: { t: "Indicação", campos: ["Nome da pessoa", "Quem indicou", "Serviço com demanda"], texto: "Oi, {1}! O {2} te indicou para a Facilita JF. Somos uma plataforma que indica profissionais para clientes de Juiz de Fora. Quer fazer parte da nossa equipe? Temos pedidos de {3} e passamos a demanda para você." },
+ fj_abordagem_3: { t: "Convite para profissional", campos: ["Nome da pessoa", "Serviço", "Bairro"], texto: "Convite padrão do robô para o profissional entrar na Facilita JF ({2}, {3})." },
+ fj_chamada_demanda: { t: "Chamada de demanda", campos: [], texto: "Você ainda tem interesse em receber pedidos de clientes? Estamos com demanda de montagem de móveis, faxina e conserto de porta de vidro em Juiz de Fora. Se conhecer algum profissional desses serviços, pode indicar também. É só responder por aqui." },
+ fj_recado_pedido: { t: "Recado ao cliente", campos: ["Nome do cliente", "Serviço", "Bairro"], texto: "Recado ao cliente sobre o pedido de {2} no {3}." }
+};
+function novaConversa() {
+ const tel = h("input", { class: "inp", inputmode: "tel", placeholder: "(32) 99999-9999" });
+ const sel = h("select", { class: "inp sel" }, Object.entries(MODELOS_WA).map(([k, m]) => h("option", { value: k, text: m.t })));
+ const box = h("div"), prev = h("p", { class: "msg", style: "white-space:pre-wrap" }), msg = h("div", { class: "msg" });
+ let ins = [];
+ const ver = () => { const m = MODELOS_WA[sel.value]; prev.textContent = m.texto.replace(/\{(\d)\}/g, (_, i) => (ins[i - 1] && ins[i - 1].value.trim()) || "…"); };
+ const monta = () => { const m = MODELOS_WA[sel.value]; box.innerHTML = ""; ins = m.campos.map((cp) => { const i = h("input", { class: "inp", placeholder: cp }); i.oninput = ver; box.append(h("label", { class: "fld" }, h("span", { text: cp }), i)); return i; }); ver(); };
+ sel.onchange = monta;
+ const env = h("button", { class: "btn green", type: "button" }, ic("send"), "Enviar");
+ env.onclick = async () => {
+  const t = soDig(tel.value); if (t.length < 10) { msg.className = "msg err"; msg.textContent = "Coloque o telefone com DDD."; return; }
+  if (ins.some((i) => !i.value.trim())) { msg.className = "msg err"; msg.textContent = "Preencha todos os campos."; return; }
+  env.disabled = true; msg.className = "msg"; msg.textContent = "Enviando…";
+  try {
+   const { data: id, error } = await sb.rpc("nova_conversa", { p_tel: t, p_modelo: sel.value, p_params: ins.map((i) => i.value.trim()) }); if (error) throw error;
+   let r = null; for (let k = 0; k < 15 && !(r && r.pronto); k++) { await new Promise((ok) => setTimeout(ok, 1500)); const x = await sb.rpc("nova_conversa_resultado", { p_id: id, p_tel: t, p_modelo: sel.value }); if (x.error) throw x.error; r = x.data; }
+   if (!r || !r.pronto) throw new Error("A Meta demorou a responder. Confira daqui a pouco na lista de conversas.");
+   if (!r.ok) { const s = String(r.resposta || ""); throw new Error(/132001|132015/.test(s) ? "Esse modelo ainda não foi aprovado pela Meta. Tente de novo mais tarde." : /131026/.test(s) ? "Esse número não tem WhatsApp." : "A Meta não aceitou: " + s.slice(0, 160)); }
+   msg.className = "msg ok"; msg.textContent = "Enviada. Quando a pessoa responder, a conversa aparece aqui e você pode responder livremente por 24 horas.";
+   setTimeout(() => { o.remove(); abrir("whatsapp"); }, 1800);
+  } catch (e) { msg.className = "msg err"; msg.textContent = e.message || String(e); } finally { env.disabled = false; }
+ };
+ const o = gaveta("Nova conversa", h("p", { class: "msg", text: "Para quem ainda não falou com a Facilita JF, a Meta só deixa começar com um modelo aprovado." }),
+  h("label", { class: "fld" }, h("span", { text: "Telefone (com DDD)" }), tel), h("label", { class: "fld" }, h("span", { text: "Modelo" }), sel), box,
+  h("div", { class: "card", style: "padding:10px 12px;margin:8px 0" }, h("small", { text: "Como vai chegar:" }), prev), env, msg);
+ monta();
+}
 async function excluirConversa(x, nome) {
  if (x.lead_id) { const L = await q(sb.from("leads").select("id,nome,status,anotacao").eq("id", x.lead_id).maybeSingle()).catch(() => null); if (L) return paraLixeira(L); }
  if (!confirm("Excluir a conversa com " + (nome || x.tel) + "? Ela sai da lista. Se a pessoa escrever de novo, a conversa volta.")) return;
