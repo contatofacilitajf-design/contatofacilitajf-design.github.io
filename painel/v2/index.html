@@ -944,6 +944,15 @@ TELAS.config = async (c) => {
    try { await q(sb.from("config").upsert({ chave: k, valor: v }, { onConflict: "chave" })); toast(t + (inp.checked ? " ligado." : " desligado.")); } catch (e) { inp.checked = !inp.checked; erro(e); } };
   return h("div", { class: "tog" }, h("div", null, h("b", { text: t }), h("div", { class: "msg", style: "margin:2px 0 0", text: d })), h("label", { class: "sw" }, inp, h("span")));
  })));
+ const mpIn = h("input", { type: "password", placeholder: "APP_USR-...", autocomplete: "off", style: "flex:1;min-width:0;padding:10px 12px;border:1px solid #d6dbe6;border-radius:10px;font:inherit" });
+ const mpSt = h("div", { class: "msg", style: "margin:6px 0 0", text: C.mp_access_token ? "Token salvo. Para trocar, cole o novo e salve." : "Nenhum token salvo ainda." });
+ const mpBt = h("button", { class: "btn", text: "Salvar" });
+ mpBt.onclick = async () => { const v = (mpIn.value || "").trim();
+  if (!/^APP_USR-[\w-]{20,}$/.test(v)) return toast("Cole o Access Token de produção inteiro (começa com APP_USR-).");
+  try { await q(sb.from("config").upsert({ chave: "mp_access_token", valor: v }, { onConflict: "chave" })); mpIn.value = ""; mpSt.textContent = "Token salvo. Para trocar, cole o novo e salve."; toast("Token do Mercado Pago salvo."); } catch (e) { erro(e); } };
+ c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Mercado Pago" })),
+  h("div", { class: "msg", style: "margin:0 0 10px", text: "Cole aqui o Access Token de produção (Suas integrações → sua aplicação → Credenciais de produção). Ele fica guardado e não aparece mais na tela." }),
+  h("div", { style: "display:flex;gap:8px" }, mpIn, mpBt), mpSt));
  c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Todos os parâmetros" })), tabela([["Chave", (x) => x.chave], ["Valor", (x) => SEG.test(x.chave) ? "•••••• (escondido)" : String(x.valor || "").slice(0, 80)]], cf)));
 };
 
