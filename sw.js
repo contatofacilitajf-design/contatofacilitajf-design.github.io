@@ -6,11 +6,11 @@
    - Formulários não funcionam sem internet: o envio depende de o servidor confirmar.
    Atualização: cada versão tem um nome de cache novo; a página mostra "Nova versão disponível" e
    só troca quando a pessoa toca em "Atualizar" (ou quando todas as abas fecham). */
-const VERSAO = "facilita-2026-12-15-1";
+const VERSAO = "facilita-2026-12-16-1";
 const ESTATICO = "estatico-" + VERSAO;
 const PAGINAS = "paginas-" + VERSAO;
 const PRECACHE = [
- "/", "/pedir/", "/seja-prestador/", "/termos/", "/privacidade/", "/offline.html",
+ "/", "/pedir/", "/seja-prestador/", "/prestadores/", "/termos/", "/privacidade/", "/offline.html",
  "/logo.svg", "/logo-escuro.svg", "/icon.svg", "/manifest.webmanifest", "/pwa.js",
  "/icons/icone-192.png", "/icons/icone-512.png", "/icons/apple-touch-icon.png",
  // código das páginas públicas (gerado a partir do build atual do site; refazer esta lista quando o site for publicado de novo)

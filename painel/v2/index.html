@@ -679,7 +679,28 @@ async function detLead(id) {
    pf.foto_url ? h("p", { class: "msg", text: "Foto de perfil e " + ((pf.fotos || []).length) + " fotos de serviço enviadas." }) : null) : null,
   falta && falta.length ? h("div", { class: "al medio" }, ic("alert"), "Falta para publicar: " + falta.join(", ")) : null,
   h("div", { class: "chips" }, tel ? h("a", { class: "btn sm green", href: "https://wa.me/55" + tel, target: "_blank", rel: "noopener" }, ic("wa"), "Abrir WhatsApp") : null,
+   admin() && !ATIVOS.includes(L.status) ? h("button", { class: "btn sm", type: "button", onclick: () => confirmarPix(L) }, ic("dollar"), "Confirmar pagamento por Pix") : null,
    h("a", { class: "btn sm sec", href: "/painel/novo/", target: "_blank", rel: "noopener" }, ic("ext"), "Editar no painel atual")));
+}
+/* Pagamento recebido por Pix na chave CNPJ (enquanto o gateway não está liberado) */
+function confirmarPix(L) {
+ const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+ const valor = h("input", { class: "inp", inputmode: "decimal", value: "9,90" }), data = h("input", { class: "inp", type: "date", value: hoje, max: hoje });
+ const msg = h("div", { class: "msg" }), ok = h("button", { class: "btn full green", type: "submit" }, ic("check"), "Confirmar pagamento");
+ const form = h("form", null, h("p", { class: "msg", text: "Confira o Pix no extrato do banco antes de confirmar. Ao confirmar, " + (L.nome || "o prestador") + " vira pagante: recebe o e-mail de boas-vindas, o perfil é criado e o acesso ao portal é liberado." }),
+  h("div", { class: "fld" }, h("label", { text: "Valor recebido (R$)" }), valor), h("div", { class: "fld" }, h("label", { text: "Data do Pix" }), data), ok, msg);
+ const o = gaveta("Pagamento por Pix: " + (L.nome || ""), form);
+ form.onsubmit = async (e) => { e.preventDefault();
+  const v = Number(String(valor.value).replace(/\./g, "").replace(",", "."));
+  if (!(v > 0 && v < 10000)) { msg.className = "msg err"; msg.textContent = "Confira o valor."; return; }
+  if (!confirm("Confirmar Pix de " + BRL(v) + " de " + (L.nome || "") + "?")) return;
+  ok.disabled = true; msg.className = "msg"; msg.textContent = "Salvando…";
+  try {
+   await q(sb.from("pagamentos").insert({ id: "pix:" + L.id + ":" + data.value + ":" + Math.round(v * 100), lead_id: L.id, nome: L.nome, email: L.email || null, valor: v, status: "pix_confirmado", metodo: "pix", pago_em: new Date(data.value + "T12:00:00-03:00").toISOString(), dados: { confirmado_por: EU.email, origem: "painel v2" } }));
+   await q(sb.from("leads").update({ status: "assinou" }).eq("id", L.id));
+   toast("Pagamento registrado. " + (L.nome || "") + " agora é pagante."); o.remove(); document.querySelectorAll(".ovl").forEach((x) => x.remove()); abrir(atual());
+  } catch (er) { ok.disabled = false; msg.className = "msg err"; msg.textContent = /duplicate|23505/.test(er.message || "") ? "Esse pagamento já foi registrado." : er.message; }
+ };
 }
 async function detEnvio(id) {
  const E = await q(sb.from("envios").select("*").eq("id", id).maybeSingle()).catch(erro); if (!E) return toast("Registro não encontrado.");
