@@ -234,9 +234,14 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
  .bnav .badge{position:absolute;top:0;right:18%;font-size:10px;padding:1px 6px}
  .fab{bottom:84px;right:16px;width:54px;height:54px}
  .tab.resp thead{display:none}
- .tab.resp tr{display:grid;grid-template-columns:1fr auto;border-bottom:1px solid var(--line);padding:8px 0}
- .tab.resp td{border:0;padding:3px 6px}
- .tab.resp td[data-l]:before{content:attr(data-l) ": ";color:var(--mut);font-size:12px}
+ .tw{overflow:visible}
+ .tab.resp,.tab.resp tbody{display:block;width:100%;min-width:0}
+ .tab.resp tr{display:block;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px;background:#fff}
+ .tab.resp tr.cl:active{background:#f5f7fc}
+ .tab.resp td{display:flex;align-items:baseline;gap:10px;border:0;padding:4px 0;font-size:14px;line-height:1.35;text-align:left;white-space:normal;word-break:break-word}
+ .tab.resp td[data-l]:before{content:attr(data-l);flex:0 0 96px;color:var(--mut);font-size:12.5px;font-weight:500}
+ .tab.resp td:first-child{display:block;font-size:16px;font-weight:700;color:var(--tx);padding:0 0 6px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+ .tab.resp td:first-child:before{display:none}
  .tab.resp td.n{text-align:left}
  .funil .fb{grid-template-columns:120px 1fr 54px}
  .kv{grid-template-columns:1fr}.kv dt{margin-top:6px}
