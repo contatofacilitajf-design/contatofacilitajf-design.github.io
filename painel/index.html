@@ -363,7 +363,7 @@ function h(t, a, ...c) {
   else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
   else e.setAttribute(k, v === true ? "" : v);
  }
- for (const x of c.flat()) { if (x == null || x === false) continue; e.append(x instanceof Node ? x : document.createTextNode(String(x))); }
+ for (const x of c.flat(Infinity)) { if (x == null || x === false) continue; e.append(x instanceof Node ? x : document.createTextNode(String(x))); }
  return e;
 }
 
