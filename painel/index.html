@@ -951,8 +951,7 @@ TELAS.historico = async (c) => {
 TELAS.config = async (c) => {
  const cf = await q(sb.from("config").select("chave,valor").order("chave")); const C = Object.fromEntries(cf.map((x) => [x.chave, x.valor]));
  const TOG = [["robo_ligado", "Robô do WhatsApp", "Manda as primeiras mensagens de prospecção, dentro do horário e do limite do dia."], ["email_prosp_ligado", "E-mail de prospecção", "Manda e-mails para contatos que ainda não foram abordados."], ["email_seq_ligado", "Sequência de e-mails", "Acompanha cada prestador até o fim do cadastro."], ["aprovacao_auto", "Aprovação automática", "Fichas do site são aprovadas na hora e recebem o link de pagamento."], ["pedido_sem_prestador_avisa_cliente", "Avisar cliente sem prestador", "Manda aviso ao cliente quando nenhum prestador aceita o pedido."]];
- const SEG = /key|token|secret|senha|chave_interna|webhook/i;
- cab(c, "Configurações", "Liga e desliga as automações. Chaves de integração ficam escondidas.");
+ cab(c, "Configurações", "Liga e desliga as automações e guarda as integrações.");
  c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Automações" })), TOG.map(([k, t, d]) => {
   const inp = h("input", { type: "checkbox", checked: C[k] === "sim" });
   inp.onchange = async () => { const v = inp.checked ? "sim" : "nao"; if (!confirm((inp.checked ? "Ligar" : "Desligar") + " “" + t + "”?")) { inp.checked = !inp.checked; return; }
@@ -968,7 +967,6 @@ TELAS.config = async (c) => {
  c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Mercado Pago" })),
   h("div", { class: "msg", style: "margin:0 0 10px", text: "Cole aqui o Access Token de produção (Suas integrações → sua aplicação → Credenciais de produção). Ele fica guardado e não aparece mais na tela." }),
   h("div", { style: "display:flex;gap:8px" }, mpIn, mpBt), mpSt));
- c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Todos os parâmetros" })), tabela([["Chave", (x) => x.chave], ["Valor", (x) => SEG.test(x.chave) ? "•••••• (escondido)" : String(x.valor || "").slice(0, 80)]], cf)));
 };
 
 /* ---------- início ---------- */
