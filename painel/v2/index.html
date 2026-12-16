@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0B1B3F">
+<title>Painel Facilita JF</title>
+<link rel="manifest" href="/painel/v2/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="/pwa.js" defer></script>
+<style>
+:root{
+ --navy:#0B1B3F;--navy-2:#13275A;--navy-3:#1C3470;
+ --bg:#F3F6FD;--card:#FFFFFF;--line:#E3E9F6;--tx:#0E1A36;--mut:#5B6785;
+ --blue:#1652F0;--blue-2:#2E6BFF;--blue-s:#E6EEFF;
+ --green:#12B76A;--green-s:#E3F7EC;
+ --purple:#7A3FF2;--purple-s:#F0EAFE;
+ --orange:#F79009;--orange-s:#FFF1DE;
+ --yellow:#FDB022;--red:#F04438;--red-s:#FDE7E5;
+ --r:14px;--sh:0 1px 2px rgba(14,26,54,.05),0 6px 18px rgba(14,26,54,.06);
+ --font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--tx);font-size:15px;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--blue)}
+[hidden]{display:none!important}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- login ---------- */
+.auth{min-height:100%;display:grid;place-items:center;padding:24px;background:linear-gradient(160deg,var(--navy) 0%,var(--navy-3) 100%)}
+.auth-box{width:100%;max-width:400px;background:#fff;border-radius:20px;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.auth-logo{background:var(--navy);border-radius:14px;padding:16px 18px;margin-bottom:22px}
+.auth-logo img{display:block;width:100%;max-width:240px;height:auto}
+.auth h1{font-size:22px;margin:0 0 4px}.auth p{color:var(--mut);margin:0 0 18px}
+.fld{display:grid;gap:6px;margin-bottom:12px}.fld label{font-size:13px;font-weight:600;color:var(--mut)}
+.inp{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:#fff}
+.inp:focus{outline:2px solid var(--blue-s);border-color:var(--blue)}
+.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:10px 16px;font-weight:700;background:var(--blue);color:#fff;white-space:nowrap}
+.btn:hover{filter:brightness(1.05)}.btn:disabled{opacity:.55;cursor:default}
+.btn.sec{background:#fff;color:var(--tx);border:1px solid var(--line)}
+.btn.ghost{background:transparent;color:var(--blue);padding:6px 8px}
+.btn.green{background:var(--green)}.btn.red{background:var(--red)}.btn.sm{padding:7px 11px;font-size:13px;border-radius:8px}
+.btn.full{width:100%}
+.msg{font-size:14px;margin-top:10px;color:var(--mut)}.msg.err{color:var(--red)}
+
+/* ---------- layout ---------- */
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100%}
+.side{background:var(--navy);color:#DCE4F7;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.side-logo{padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.side-logo img{width:100%;max-width:196px;height:auto;display:block}
+.nav{padding:12px 10px;display:grid;gap:2px}
+.nav-i{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;color:#DCE4F7;padding:11px 12px;border-radius:10px;text-align:left;font-weight:600;font-size:15px;text-decoration:none}
+.nav-i:hover{background:rgba(255,255,255,.06)}
+.nav-i.on{background:linear-gradient(90deg,var(--blue),var(--blue-2));color:#fff;box-shadow:0 6px 16px rgba(22,82,240,.35)}
+.nav-i .lb{flex:1}
+.nav-i .chev{width:16px;height:16px;opacity:.7;transition:transform .15s}
+.nav-g.open>.nav-i .chev{transform:rotate(180deg)}
+.nav-sub{display:none;padding:2px 0 4px 32px}
+.nav-g.open .nav-sub{display:grid;gap:2px}
+.nav-sub .nav-i{font-size:14px;padding:9px 12px;font-weight:500}
+.badge{background:var(--red);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;min-width:22px;text-align:center}
+.seguro{margin:8px 14px;border:1px solid rgba(18,183,106,.55);background:rgba(18,183,106,.12);border-radius:12px;padding:12px;display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#C9F2DD}
+.seguro svg{color:var(--green);width:30px;height:30px}
+.seguro b{display:block;color:#fff;font-size:14px}
+.usr{margin-top:auto;border-top:1px solid rgba(255,255,255,.08);padding:14px 16px;display:flex;align-items:center;gap:12px}
+.av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--yellow);color:var(--navy);font-weight:800;flex:none}
+.usr .nm{font-weight:700;color:#fff;font-size:15px}.usr .rl{font-size:13px;color:#9FB0D6}
+.sair{border-top:1px solid rgba(255,255,255,.08);padding:8px 10px 14px}
+
+.main{min-width:0;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:12px 24px}
+.ico-btn{position:relative;border:0;background:transparent;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--tx)}
+.ico-btn:hover{background:var(--bg)}
+.ico-btn .dot{position:absolute;top:2px;right:0;background:var(--red);color:#fff;font-size:11px;font-weight:800;border-radius:999px;min-width:19px;height:19px;display:grid;place-items:center;padding:0 5px;border:2px solid #fff}
+.busca{flex:1;max-width:560px;position:relative}
+.busca input{width:100%;border:1px solid var(--line);background:#F5F7FC;border-radius:12px;padding:11px 14px 11px 42px}
+#buscaIco{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--mut);display:flex;pointer-events:none}
+.busca-res{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);max-height:420px;overflow:auto;z-index:30}
+.busca-res button{display:block;width:100%;text-align:left;border:0;background:#fff;padding:10px 14px;border-bottom:1px solid var(--line)}
+.busca-res button:hover{background:var(--bg)}
+.busca-res small{color:var(--mut);display:block}
+.hoje{font-size:13px;color:var(--mut);line-height:1.3;white-space:nowrap}.hoje b{color:var(--tx);display:block;font-weight:600}
+.marca-btn{background:var(--purple);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700;display:flex;gap:8px;align-items:center;text-decoration:none;white-space:nowrap}
+.sp{flex:1}
+.pop{position:absolute;right:0;top:calc(100% + 8px);width:340px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);z-index:30;padding:8px}
+.pop h4{margin:6px 8px 8px;font-size:14px}
+.pop .it{display:flex;gap:10px;align-items:flex-start;padding:9px 8px;border-radius:10px;width:100%;border:0;background:transparent;text-align:left}
+.pop .it:hover{background:var(--bg)}
+.wrap-rel{position:relative}
+
+.content{padding:24px;display:grid;gap:20px;max-width:1500px;width:100%}
+.hello{display:grid;grid-template-columns:1fr minmax(0,560px);gap:20px;align-items:center}
+.hello h1{font-size:34px;line-height:1.15;margin:0;color:var(--navy)}
+.hello p{margin:6px 0 0;color:var(--mut);font-size:17px}
+.banner{background:linear-gradient(100deg,#4B2BD9 0%,#6A3BF0 55%,#7F4DF7 100%);color:#fff;border-radius:16px;padding:18px 22px;display:flex;align-items:center;gap:18px;box-shadow:0 10px 26px rgba(106,59,240,.3)}
+.banner .bi{width:54px;height:54px;border-radius:14px;background:rgba(255,255,255,.15);display:grid;place-items:center;flex:none}
+.banner .bi svg{width:30px;height:30px;color:#FFD27A}
+.banner b{font-size:18px;display:block}.banner span{opacity:.9;font-size:14px}
+.banner .btn{background:#fff;color:#2B1B7A;margin-left:auto}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{display:flex;border-radius:var(--r);overflow:hidden;border:1px solid;min-height:108px;text-align:left;padding:0;background:#fff}
+.kpi .kb{width:96px;display:grid;place-items:center;color:#fff;flex:none}
+.kpi .kb svg{width:42px;height:42px}
+.kpi .kt{padding:14px 16px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.kpi .kv{font-size:30px;font-weight:800;line-height:1.1}
+.kpi .kl{font-size:15px;font-weight:600;margin-top:2px}
+.kpi .kd{font-size:13px;font-weight:700;margin-top:6px;display:flex;gap:4px;align-items:center}
+.kpi.blue{border-color:#C9D8FF;background:var(--blue-s)}.kpi.blue .kb{background:var(--blue)}.kpi.blue .kd{color:var(--blue)}
+.kpi.green{border-color:#BDEBD3;background:var(--green-s)}.kpi.green .kb{background:var(--green)}.kpi.green .kd{color:#0B8A50}
+.kpi.purple{border-color:#DCCBFD;background:var(--purple-s)}.kpi.purple .kb{background:var(--purple)}.kpi.purple .kd{color:var(--purple)}
+.kpi.orange{border-color:#FFD9A8;background:var(--orange-s)}.kpi.orange .kb{background:var(--orange)}.kpi.orange .kd{color:#B25E00}
+.kpi:hover{box-shadow:var(--sh)}
+
+.grid2{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:20px}
+.grid2b{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:18px 20px;min-width:0}
+.card-h{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.card-h h3{margin:0;font-size:18px;display:flex;align-items:center;gap:10px}
+.card-h h3 svg{color:var(--blue)}
+.card-h .lk{margin-left:auto;color:var(--blue);font-weight:700;font-size:14px;border:0;background:transparent;display:flex;align-items:center;gap:4px}
+.sel{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
+.card-h .sel{margin-left:auto}
+
+.legend{display:flex;gap:16px;justify-content:center;font-size:13px;color:var(--mut);margin-bottom:4px;flex-wrap:wrap}
+.legend i{display:inline-block;width:16px;height:8px;border-radius:4px;margin-right:6px;vertical-align:middle}
+.chart svg{width:100%;height:auto;display:block}
+.chart text{font-family:var(--font);font-size:11px;fill:var(--mut)}
+.empty{color:var(--mut);text-align:center;padding:26px 10px;font-size:14px}
+.empty b{display:block;color:var(--tx);margin-bottom:4px}
+
+.donut{display:flex;align-items:center;gap:20px;flex-wrap:wrap;justify-content:center}
+.donut svg{width:190px;height:190px;flex:none}
+.dl{display:grid;gap:10px;flex:1;min-width:200px}
+.dl div{display:flex;align-items:center;gap:10px;font-size:15px}
+.dl i{width:12px;height:12px;border-radius:50%;flex:none}
+.dl b{margin-left:auto}
+
+.rows{display:grid;min-width:0}.rows>*{min-width:0;max-width:100%}
+.row{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--line);width:100%;background:transparent;border-left:0;border-right:0;border-top:0;text-align:left}
+.row:last-child{border-bottom:0}
+.row:hover{background:#FAFBFF}
+.row .ri{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none}
+.row .rt{flex:1;min-width:0}
+.row .rt b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .rt small{color:var(--mut);font-size:13px}
+.row .rm{color:var(--mut);font-size:13px;white-space:nowrap}
+.pill{display:inline-block;border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.p-amarelo{background:#FFF1C9;color:#8A5A00}.p-azul{background:var(--blue-s);color:#1442C0}.p-verde{background:var(--green-s);color:#0B7A47}
+.p-roxo{background:var(--purple-s);color:#5B2BC4}.p-vermelho{background:var(--red-s);color:#B42318}.p-cinza{background:#EEF1F7;color:#4A5675}
+
+.atalhos{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.at{display:flex;align-items:center;gap:14px;border:0;border-radius:12px;padding:16px 18px;color:#fff;text-align:left;text-decoration:none}
+.at svg{width:34px;height:34px}
+.at b{display:block;font-size:16px}.at span{font-size:13px;opacity:.9}
+.at.green{background:var(--green)}.at.blue{background:var(--blue)}.at.purple{background:var(--purple)}.at.orange{background:var(--orange)}
+.at:hover{filter:brightness(1.06)}
+
+.mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.mk{border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px;text-align:left}
+.mk:hover{border-color:var(--blue);box-shadow:var(--sh)}
+.mk .v{font-size:22px;font-weight:800}.mk .l{font-size:13px;color:var(--mut);margin-top:2px}
+.mk.nd .v{font-size:14px;color:var(--mut);font-weight:600;padding:5px 0 3px}
+
+.alertas{display:grid;gap:8px}
+.al{display:flex;gap:10px;align-items:flex-start;border-radius:10px;padding:10px 12px;font-size:14px}
+.al.alto{background:var(--red-s);color:#8F1C13}.al.medio{background:#FFF4DB;color:#7A4D00}.al.ok{background:var(--green-s);color:#0B6B3E}
+
+/* ---------- módulos ---------- */
+.mod-h{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.mod-h h1{margin:0;font-size:28px;color:var(--navy)}
+.mod-h p{margin:4px 0 0;color:var(--mut)}
+.mod-h .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.filtros{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.filtros .inp{width:auto;min-width:200px;flex:1;max-width:340px}
+.tab{width:100%;border-collapse:collapse;font-size:14px}
+.tab th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tab td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tab tr.cl{cursor:pointer}.tab tr.cl:hover td{background:#FAFBFF}
+.tab td.n{text-align:right;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto}
+.pag{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:12px;color:var(--mut);font-size:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:13.5px;font-weight:600}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.funil{display:grid;gap:8px}
+.funil .fb{display:grid;grid-template-columns:200px 1fr 70px;gap:10px;align-items:center;font-size:14px}
+.funil .bar{height:12px;border-radius:6px;background:var(--blue-s);overflow:hidden}
+.funil .bar span{display:block;height:100%;background:var(--blue);border-radius:6px}
+.thread{display:grid;gap:8px;max-height:52vh;overflow:auto;padding:4px}
+.bub{max-width:82%;padding:9px 12px;border-radius:12px;font-size:14px;white-space:pre-wrap;word-break:break-word}
+.bub.in{background:#F0F3FA;justify-self:start}.bub.out{background:#DDF6E9;justify-self:end}
+.bub small{display:block;color:var(--mut);font-size:11px;margin-top:4px}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:14px}
+.kv dt{color:var(--mut)}.kv dd{margin:0;word-break:break-word}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.sw{position:relative;width:46px;height:26px;flex:none}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:#CBD3E6;border-radius:999px;transition:.15s}
+.sw span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}
+.sw input:checked+span{background:var(--green)}.sw input:checked+span:before{transform:translateX(20px)}
+
+/* ---------- detalhe ---------- */
+.ovl{position:fixed;inset:0;background:rgba(11,27,63,.45);z-index:50;display:flex;justify-content:flex-end}
+.drw{width:min(560px,100%);height:100%;background:#fff;overflow:auto;padding:22px;display:grid;gap:16px;align-content:start}
+.drw-h{display:flex;align-items:flex-start;gap:12px}.drw-h h2{margin:0;font-size:21px;flex:1}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:12px;padding:12px 18px;z-index:60;box-shadow:var(--sh);max-width:92vw}
+.fab{position:fixed;right:22px;bottom:22px;width:60px;height:60px;border-radius:50%;background:#25D366;color:#fff;border:0;display:grid;place-items:center;box-shadow:0 10px 24px rgba(37,211,102,.4);z-index:25}
+.fab svg{width:30px;height:30px}
+.bnav{display:none}
+.load{color:var(--mut);padding:30px;text-align:center}
+
+@media (max-width:1250px){.kpis{grid-template-columns:repeat(2,1fr)}.atalhos{grid-template-columns:repeat(2,1fr)}.hello{grid-template-columns:1fr}}
+@media (max-width:1000px){.grid2,.grid2b{grid-template-columns:1fr}}
+@media (max-width:900px){
+ .app{grid-template-columns:1fr}
+ .side{position:fixed;left:0;top:0;bottom:0;width:280px;z-index:40;transform:translateX(-100%);transition:transform .2s}
+ .side.aberta{transform:none;box-shadow:0 0 0 100vmax rgba(11,27,63,.45)}
+ .top{padding:10px 14px;gap:8px}.hoje,.marca-btn .tx{display:none}
+ .content{padding:16px 14px 96px;gap:16px}
+ .hello h1{font-size:26px}.banner{flex-wrap:wrap}.banner .btn{margin-left:0}
+ .kpi .kb{width:64px}.kpi .kb svg{width:30px;height:30px}.kpi .kv{font-size:24px}
+ .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);z-index:30;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+ .bnav button{border:0;background:transparent;display:grid;justify-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--mut);padding:4px 0;position:relative}
+ .bnav button.on{color:var(--blue)}
+ .bnav .badge{position:absolute;top:0;right:18%;font-size:10px;padding:1px 6px}
+ .fab{bottom:84px;right:16px;width:54px;height:54px}
+ .tab.resp thead{display:none}
+ .tab.resp tr{display:grid;grid-template-columns:1fr auto;border-bottom:1px solid var(--line);padding:8px 0}
+ .tab.resp td{border:0;padding:3px 6px}
+ .tab.resp td[data-l]:before{content:attr(data-l) ": ";color:var(--mut);font-size:12px}
+ .tab.resp td.n{text-align:left}
+ .funil .fb{grid-template-columns:120px 1fr 54px}
+ .kv{grid-template-columns:1fr}.kv dt{margin-top:6px}
+}
+@media (max-width:560px){.kpis{grid-template-columns:1fr}.atalhos{grid-template-columns:1fr}.busca input{padding-left:38px}#btnAjuda,.top .sp{display:none}.marca-btn{padding:10px 12px}.mini{grid-template-columns:repeat(2,minmax(0,1fr))}.row{flex-wrap:wrap;row-gap:6px}.row .rt{flex:1 1 calc(100% - 60px)}.row .pill{margin-left:50px}.row>svg:last-child{display:none}}
+</style>
+</head>
+<body>
+
+<!-- entrada -->
+<section class="auth" id="telaAuth" hidden>
+ <form class="auth-box" id="fAuth" autocomplete="on">
+  <div class="auth-logo"><img src="/logo-escuro.svg" alt="Facilita JF"></div>
+  <h1>Entrar no painel</h1>
+  <p>Acesso da administração e da equipe.</p>
+  <div class="fld"><label for="aEmail">E-mail</label><input class="inp" id="aEmail" type="email" autocomplete="email" required></div>
+  <div class="fld"><label for="aSenha">Senha</label><input class="inp" id="aSenha" type="password" autocomplete="current-password" required></div>
+  <button class="btn full" id="aEntrar" type="submit">Entrar</button>
+  <button class="btn ghost full" id="aEsqueci" type="button">Esqueci minha senha</button>
+  <div class="msg" id="aMsg" role="status"></div>
+ </form>
+</section>
+
+<section class="auth" id="telaEspera" hidden>
+ <div class="auth-box">
+  <div class="auth-logo"><img src="/logo-escuro.svg" alt="Facilita JF"></div>
+  <h1>Acesso em análise</h1>
+  <p id="esperaTxt">Seu acesso ainda não foi liberado pela administração. Assim que for liberado, é só entrar de novo.</p>
+  <button class="btn sec full" id="esperaSair" type="button">Sair</button>
+ </div>
+</section>
+
+<div class="app" id="app" hidden>
+ <aside class="side" id="side" aria-label="Menu">
+  <div class="side-logo"><img src="/logo-escuro.svg" alt="Facilita JF — Juiz de Fora"></div>
+  <nav class="nav" id="nav"></nav>
+  <div class="seguro"><span id="seguroIco"></span><div><b>Sistema seguro</b><span id="seguroTx">Sessão protegida</span></div></div>
+  <div class="usr"><div class="av" id="uAv"></div><div><div class="nm" id="uNome"></div><div class="rl" id="uPapel"></div></div></div>
+  <div class="sair"><button class="nav-i" id="btnSair" type="button"><span id="sairIco"></span><span class="lb">Sair</span></button></div>
+ </aside>
+
+ <div class="main">
+  <header class="top">
+   <button class="ico-btn" id="btnMenu" type="button" aria-label="Abrir menu"></button>
+   <div class="busca"><span id="buscaIco"></span><input id="busca" type="search" placeholder="Buscar por nome, telefone, serviço..." aria-label="Busca global" autocomplete="off"><div class="busca-res" id="buscaRes" hidden></div></div>
+   <span class="sp"></span>
+   <div class="wrap-rel"><button class="ico-btn" id="btnSino" type="button" aria-label="Notificações"></button><div class="pop" id="popSino" hidden></div></div>
+   <a class="ico-btn" id="btnAjuda" href="https://wa.me/5532988062217" target="_blank" rel="noopener" aria-label="Atendimento Facilita JF no WhatsApp"></a>
+   <div class="hoje" id="hoje"></div>
+   <a class="marca-btn" href="/" target="_blank" rel="noopener"><span class="tx">Ver o site</span><span id="marcaIco"></span></a>
+  </header>
+  <main class="content" id="tela"></main>
+ </div>
+
+ <nav class="bnav" id="bnav" aria-label="Navegação rápida"></nav>
+ <button class="fab" id="fab" type="button" aria-label="Abrir conversas do WhatsApp"></button>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+"use strict";
+const sb = supabase.createClient("https://xykztgmsdsztlljkruqx.supabase.co", "sb_publishable_2LPpK6PqKvF9KZ4qhrBuoQ_un2wOKmm");
+const $ = (s, r = document) => r.querySelector(s);
+
+/* ---------- ícones (traço simples, sem emoji) ---------- */
+const IC = {
+ home:"M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z",
+ clip:"M9 3h6v3H9z M7 4.5H5V21h14V4.5h-2 M8 11h8 M8 15h6",
+ ucheck:"M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M16 11l2 2 4-4",
+ user:"M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+ cart:"M3 3h2l2.4 12.2a2 2 0 0 0 2 1.8h8.2a2 2 0 0 0 2-1.6L21 8H6 M10 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2z M18 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2z",
+ msg:"M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5z",
+ wa:"M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5z M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .8a4.5 4.5 0 0 1-2.2-2.2l.8-1-1-2z",
+ wallet:"M3 7h15a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H3z M3 7V5.5A2.5 2.5 0 0 1 5.5 3H16 M17 14h.01",
+ card:"M2 6h20v12H2z M2 10h20 M6 15h4",
+ target:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z",
+ mega:"M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z M17 8.5a5 5 0 0 1 0 7 M20 5.5a9 9 0 0 1 0 13",
+ globe:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M2 12h20 M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20",
+ chart:"M3 3v18h18 M8 17v-6 M13 17V7 M18 17v-4",
+ users:"M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M23 21v-2a4 4 0 0 0-3-3.9 M16 3.1a4 4 0 0 1 0 7.8",
+ clock:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 6v6l4 2",
+ gear:"M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6",
+ search:"M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.3-4.3",
+ bell:"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9 M10.3 21a1.9 1.9 0 0 0 3.4 0",
+ headset:"M3 18v-6a9 9 0 0 1 18 0v6 M21 19a2 2 0 0 1-2 2h-1v-6h3z M3 19a2 2 0 0 0 2 2h1v-6H3z",
+ menu:"M3 6h18 M3 12h18 M3 18h18",
+ out:"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 M16 17l5-5-5-5 M21 12H9",
+ shield:"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M9 12l2 2 4-4",
+ down:"M6 9l6 6 6-6", right:"M9 18l6-6-6-6", arrow:"M5 12h14 M12 5l7 7-7 7", up:"M12 19V5 M5 12l7-7 7 7",
+ check:"M20 6 9 17l-5-5", plus:"M12 5v14 M5 12h14", x:"M18 6 6 18 M6 6l12 12",
+ dl:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5 M12 15V3",
+ dollar:"M12 1v22 M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6",
+ star:"M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z",
+ send:"M22 2 11 13 M22 2l-7 20-4-9-9-4z", ext:"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6 M15 3h6v6 M10 14 21 3",
+ alert:"M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z M12 9v4 M12 17h.01",
+ refresh:"M21 12a9 9 0 1 1-3-6.7L21 8 M21 3v5h-5", wrench:"M14.7 6.3a4 4 0 0 0 5 5L22 13.6 13.6 22l-2.3-2.3a4 4 0 0 0-5-5L2 10.4 10.4 2z",
+ more:"M5 12h.01 M12 12h.01 M19 12h.01"
+};
+function ic(n, extra) {
+ const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+ s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "i" + (extra ? " " + extra : "")); s.setAttribute("aria-hidden", "true");
+ for (const d of (IC[n] || "").split(" M")) { const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", d.startsWith("M") ? d : "M" + d); s.append(p); }
+ return s;
+}
+function h(t, a, ...c) {
+ const e = document.createElement(t);
+ if (a) for (const [k, v] of Object.entries(a)) {
+  if (v == null || v === false) continue;
+  if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+  else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+  else e.setAttribute(k, v === true ? "" : v);
+ }
+ for (const x of c.flat()) { if (x == null || x === false) continue; e.append(x instanceof Node ? x : document.createTextNode(String(x))); }
+ return e;
+}
+
+/* ---------- formatos ---------- */
+const N = (n) => n == null ? "—" : Number(n).toLocaleString("pt-BR");
+const BRL = (n) => n == null ? "—" : Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const DT = (s) => s ? new Date(s).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
+const DIA = (s) => s ? new Date(s).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" }) : "—";
+function ha(s) {
+ if (!s) return ""; const m = Math.round((Date.now() - new Date(s)) / 60000);
+ if (m < 1) return "Agora"; if (m < 60) return "Há " + m + " min"; const hh = Math.round(m / 60);
+ if (hh < 24) return "Há " + hh + " h"; const d = Math.round(hh / 24); return d === 1 ? "Ontem" : "Há " + d + " dias";
+}
+const soDig = (x) => String(x || "").replace(/\D/g, "");
+function toast(t) { const e = $("#toast"); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 4200); }
+function erro(e) { const m = (e && (e.message || e.error_description)) || String(e || "erro"); toast(/Failed to fetch|NetworkError/i.test(m) ? "Sem conexão com a internet. Nada foi salvo." : "Erro: " + m); }
+async function q(p) { const { data, error, count } = await p; if (error) throw error; return count != null && data == null ? count : data; }
+
+const STATUS = {
+ novo: "Novo", enviada: "1ª mensagem enviada", "follow-up": "Follow-up", respondeu: "Respondeu", interessado: "Interessado", negociando: "Negociando",
+ "quase-fechado": "Quase fechado", cadastro: "Fez cadastro", ficha: "Ficha recebida", aprovado: "Aprovado, aguardando pagamento",
+ assinou: "Pagante", nosite: "Publicado no site", "sem-interesse": "Sem interesse", recusado: "Recusado", "numero-errado": "Número errado",
+ "nao-contatar": "Não contatar", "sem-whatsapp": "Sem WhatsApp", "fora-do-perfil": "Fora do perfil", lixeira: "Lixeira"
+};
+const COR_ST = { nosite: "verde", assinou: "verde", aprovado: "azul", ficha: "amarelo", cadastro: "amarelo", interessado: "roxo", respondeu: "roxo", "quase-fechado": "roxo", negociando: "roxo", lixeira: "vermelho", "nao-contatar": "vermelho", recusado: "vermelho" };
+const ETAPA = { novo: ["Aguardando prestador", "amarelo"], sem_prestador: ["Sem prestador", "vermelho"], avisado: ["Prestadores avisados", "azul"], avisados: ["Prestadores avisados", "azul"],
+ enviado: ["Indicado", "azul"], orcamento: ["Orçamento", "roxo"], aceito: ["Aceito", "verde"], feito: ["Concluído", "verde"], avaliado: ["Avaliado", "verde"], cancelado: ["Cancelado", "cinza"] };
+const pill = (txt, cor) => h("span", { class: "pill p-" + (cor || "cinza"), text: txt });
+const stPill = (s) => pill(STATUS[s] || s || "—", COR_ST[s]);
+const etPill = (e) => { const x = ETAPA[e || "novo"] || [e, "cinza"]; return pill(x[0], x[1]); };
+const ATIVOS = ["assinou", "nosite"], CADASTRADOS = ["cadastro", "ficha", "aprovado", "assinou", "nosite"];
+
+/* ---------- estado ---------- */
+let EU = null, PERFIL = null, RES = null, DIAS = 30;
+const MOD = [
+ { id: "visao", t: "Visão geral", i: "home" },
+ { g: "Cadastros", i: "clip", itens: [{ id: "cadastros", t: "Cadastros recebidos" }] },
+ { id: "prestadores", t: "Prestadores", i: "ucheck" },
+ { id: "clientes", t: "Clientes", i: "user" },
+ { id: "pedidos", t: "Pedidos e solicitações", curto: "Pedidos", i: "cart" },
+ { id: "whatsapp", t: "WhatsApp e conversas", curto: "WhatsApp", i: "wa", badge: "mensagens_aguardando" },
+ { g: "Financeiro", i: "wallet", itens: [{ id: "financeiro", t: "Financeiro" }, { id: "cobrancas", t: "Cobranças e assinaturas" }] },
+ { g: "Marketing", i: "mega", itens: [{ id: "marketing", t: "Central de Marketing" }, { id: "site", t: "Publicação no site" }] },
+ { id: "prospeccao", t: "Prospecção e CRM", curto: "Prospecção", i: "target" },
+ { id: "relatorios", t: "Relatórios", i: "chart" },
+ { id: "equipe", t: "Equipe e permissões", curto: "Equipe", i: "users" },
+ { g: "Configurações", i: "gear", itens: [{ id: "config", t: "Configurações" }, { id: "historico", t: "Histórico e auditoria" }] }
+];
+const EQUIPE_PODE = ["prospeccao", "whatsapp"];
+const admin = () => PERFIL && PERFIL.papel === "admin";
+const pode = (id) => admin() || EQUIPE_PODE.includes(id);
+const titulo = (id) => { for (const m of MOD) { if (m.id === id) return m.t; for (const s of m.itens || []) if (s.id === id) return s.t; } return ""; };
+
+/* ---------- entrada ---------- */
+function tela(qual) { ["telaAuth", "telaEspera", "app"].forEach((i) => $("#" + i).hidden = i !== qual); }
+$("#fAuth").addEventListener("submit", async (ev) => {
+ ev.preventDefault(); const b = $("#aEntrar"); b.disabled = true; $("#aMsg").className = "msg"; $("#aMsg").textContent = "Entrando…";
+ const { error } = await sb.auth.signInWithPassword({ email: $("#aEmail").value.trim(), password: $("#aSenha").value });
+ b.disabled = false;
+ if (error) { $("#aMsg").className = "msg err"; $("#aMsg").textContent = /Invalid login/i.test(error.message) ? "E-mail ou senha incorretos." : error.message; return; }
+ iniciar();
+});
+$("#aEsqueci").onclick = async () => {
+ const em = $("#aEmail").value.trim(); if (!em) { $("#aMsg").className = "msg err"; $("#aMsg").textContent = "Digite o seu e-mail primeiro."; return; }
+ const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + "/painel/" });
+ $("#aMsg").className = error ? "msg err" : "msg"; $("#aMsg").textContent = error ? error.message : "Se o e-mail estiver cadastrado, chega um link para criar uma senha nova.";
+};
+async function sair() { await sb.auth.signOut(); location.reload(); }
+$("#esperaSair").onclick = sair;
+
+async function iniciar() {
+ const { data: { session } } = await sb.auth.getSession();
+ if (!session) return tela("telaAuth");
+ EU = session.user;
+ const { data: p } = await sb.from("perfis").select("id,nome,email,papel").eq("id", EU.id).maybeSingle();
+ PERFIL = p || { papel: "pendente", email: EU.email };
+ if (PERFIL.papel !== "admin" && PERFIL.papel !== "equipe") {
+  const { data: pa } = await sb.from("prestador_acesso").select("lead_id").eq("user_id", EU.id).maybeSingle();
+  if (pa) { location.replace("/portal/"); return; }
+  $("#esperaTxt").textContent = PERFIL.papel === "bloqueado" ? "Este acesso está bloqueado. Fale com a administração da Facilita JF." : "Seu acesso ainda não foi liberado pela administração. Assim que for liberado, é só entrar de novo.";
+  return tela("telaEspera");
+ }
+ tela("app"); montarCasca();
+ if (admin()) await carregarResumo();
+ abrir(location.hash.slice(2) || (admin() ? "visao" : "prospeccao"));
+}
+
+/* ---------- casca ---------- */
+function montarCasca() {
+ const nome = PERFIL.nome || (PERFIL.email || EU.email || "").split("@")[0];
+ $("#uAv").textContent = nome.split(/\s+/).map((x) => x[0]).slice(0, 2).join("").toUpperCase();
+ $("#uNome").textContent = nome; $("#uPapel").textContent = admin() ? "Administradora" : "Equipe";
+ $("#seguroIco").replaceChildren(ic("shield"));
+ $("#seguroTx").textContent = "Último acesso: " + (EU.last_sign_in_at ? DT(EU.last_sign_in_at) : "agora");
+ $("#sairIco").replaceChildren(ic("out")); $("#btnSair").onclick = sair;
+ $("#btnMenu").replaceChildren(ic("menu")); $("#buscaIco").replaceChildren(ic("search")); $("#btnSino").replaceChildren(ic("bell"));
+ $("#btnAjuda").replaceChildren(ic("headset")); $("#marcaIco").replaceChildren(ic("ext")); $("#fab").replaceChildren(ic("wa"));
+ const agora = new Date(); const d = agora.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "numeric", month: "long", year: "numeric" });
+ $("#hoje").replaceChildren(h("b", { text: "Hoje, " + d.replace(/ de (\w)/, (m, l) => " de " + l.toUpperCase()) }), agora.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }));
+ $("#btnMenu").onclick = () => $("#side").classList.toggle("aberta");
+ $("#fab").onclick = () => abrir("whatsapp"); $("#fab").hidden = !pode("whatsapp");
+ $("#busca").closest(".busca").hidden = !admin(); $("#btnSino").parentElement.hidden = !admin();
+ desenharMenu(); montarBusca(); montarSino();
+}
+function desenharMenu() {
+ const nav = $("#nav"); nav.replaceChildren();
+ const item = (m, sub) => {
+  const b = h("a", { class: "nav-i", href: "#/" + m.id, "data-mod": m.id }, sub ? null : ic(m.i), h("span", { class: "lb", text: sub ? m.t : (m.curto || m.t) }));
+  if (m.badge && RES && RES.indicadores[m.badge]) b.append(h("span", { class: "badge", text: N(RES.indicadores[m.badge]) }));
+  return b;
+ };
+ for (const m of MOD) {
+  if (m.itens) {
+   const it = m.itens.filter((s) => pode(s.id)); if (!it.length) continue;
+   const g = h("div", { class: "nav-g" });
+   g.append(h("button", { class: "nav-i", type: "button", "aria-expanded": "false", onclick: () => { g.classList.toggle("open"); g.firstChild.setAttribute("aria-expanded", g.classList.contains("open")); } }, ic(m.i), h("span", { class: "lb", text: m.g }), ic("down", "chev")));
+   g.append(h("div", { class: "nav-sub" }, it.map((s) => item(s, true)))); nav.append(g);
+  } else if (pode(m.id)) nav.append(item(m));
+ }
+ const bn = $("#bnav"); bn.replaceChildren();
+ const rap = admin() ? [["visao", "home", "Início"], ["pedidos", "cart", "Pedidos"], ["whatsapp", "wa", "WhatsApp"], ["prestadores", "ucheck", "Prestadores"]] : [["prospeccao", "target", "Prospecção"], ["whatsapp", "wa", "WhatsApp"]];
+ for (const [id, i, t] of rap) {
+  const b = h("button", { type: "button", "data-mod": id, onclick: () => abrir(id) }, ic(i), t);
+  if (id === "whatsapp" && RES && RES.indicadores.mensagens_aguardando) b.append(h("span", { class: "badge", text: RES.indicadores.mensagens_aguardando }));
+  bn.append(b);
+ }
+ bn.append(h("button", { type: "button", onclick: () => $("#side").classList.add("aberta") }, ic("menu"), "Menu"));
+ bn.style.gridTemplateColumns = "repeat(" + bn.children.length + ",1fr)";
+}
+function marcarMenu(id) {
+ document.querySelectorAll("[data-mod]").forEach((e) => e.classList.toggle("on", e.dataset.mod === id));
+ const a = document.querySelector('.nav-sub [data-mod="' + id + '"]'); if (a) a.closest(".nav-g").classList.add("open");
+}
+async function carregarResumo() {
+ try { RES = await q(sb.rpc("painel_resumo", { dias: DIAS })); } catch (e) { RES = null; erro(e); }
+ desenharMenu(); montarSino(); marcarMenu(atual());
+}
+function montarSino() {
+ const b = $("#btnSino"); b.replaceChildren(ic("bell"));
+ if (!RES) return;
+ const pend = RES.pendencias.filter((p) => p.n > 0), al = RES.alertas || [];
+ const tot = pend.length + al.length; if (tot) b.append(h("span", { class: "dot", text: tot }));
+ const pop = $("#popSino");
+ pop.replaceChildren(h("h4", { text: "Notificações" }));
+ if (!tot) pop.append(h("div", { class: "empty", text: "Nada pendente agora." }));
+ al.forEach((a) => pop.append(h("div", { class: "al " + a.nivel }, ic("alert"), a.texto)));
+ const ALVO = { pedidos_atrasados: "pedidos", cadastros: "cadastros", mensagens: "whatsapp", perfis: "site", acessos: "equipe", faq: "config" };
+ pend.forEach((p) => pop.append(h("button", { class: "it", type: "button", onclick: () => { pop.hidden = true; abrir(ALVO[p.chave]); } }, h("span", { class: "badge", text: p.n }), h("span", { text: p.texto }))));
+ b.onclick = (e) => { e.stopPropagation(); pop.hidden = !pop.hidden; };
+}
+document.addEventListener("click", (e) => {
+ if (!e.target.closest("#popSino") && !e.target.closest("#btnSino")) $("#popSino").hidden = true;
+ if (!e.target.closest(".busca")) $("#buscaRes").hidden = true;
+ if (e.target.closest(".side .nav-i[href]")) $("#side").classList.remove("aberta");
+});
+function montarBusca() {
+ const inp = $("#busca"), res = $("#buscaRes"); let t;
+ inp.oninput = () => { clearTimeout(t); t = setTimeout(async () => {
+  const v = inp.value.trim(); if (v.length < 2) { res.hidden = true; return; }
+  try {
+   const r = await q(sb.rpc("painel_busca", { q: v })); res.replaceChildren();
+   if (!r.length) res.append(h("div", { class: "empty", text: "Nada encontrado para “" + v + "”." }));
+   r.forEach((x) => res.append(h("button", { type: "button", onclick: () => { res.hidden = true; abrirItem(x.tipo, x.id); } },
+    h("b", { text: x.titulo }), h("small", { text: ({ contato: "Contato", pedido: "Pedido", cadastro: "Cadastro" })[x.tipo] + " · " + x.sub }))));
+   res.hidden = false;
+  } catch (e) { erro(e); }
+ }, 280); };
+}
+function abrirItem(tipo, id) { if (tipo === "contato") detLead(id); else detEnvio(Number(id)); }
+
+/* ---------- roteamento ---------- */
+const TELAS = {};
+window.addEventListener("hashchange", () => abrir(location.hash.slice(2)));
+async function abrir(id) {
+ if (!TELAS[id] || !pode(id)) id = admin() ? "visao" : "prospeccao";
+ if (location.hash !== "#/" + id) history.replaceState(null, "", "#/" + id);
+ marcarMenu(id); $("#side").classList.remove("aberta");
+ const c = $("#tela"); c.replaceChildren(h("div", { class: "load", text: "Carregando…" }));
+ try { await TELAS[id](c); } catch (e) { c.replaceChildren(h("div", { class: "card empty" }, h("b", { text: "Não foi possível carregar esta tela." }), (e && e.message) || "")); }
+ window.scrollTo(0, 0);
+}
+function cab(c, t, sub, ...acts) { c.replaceChildren(h("div", { class: "mod-h" }, h("div", null, h("h1", { text: t }), sub ? h("p", { text: sub }) : null), acts.length ? h("div", { class: "acts" }, acts) : null)); }
+function vazio(t, s) { return h("div", { class: "empty" }, h("b", { text: t }), s || ""); }
+function tabela(cols, linhas, onRow) {
+ if (!linhas.length) return vazio("Nenhum registro.", "Quando houver dados, eles aparecem aqui.");
+ return h("div", { class: "tw" }, h("table", { class: "tab resp" },
+  h("thead", null, h("tr", null, cols.map((c) => h("th", { text: c[0], class: c[2] === "n" ? "n" : null })))),
+  h("tbody", null, linhas.map((l) => h("tr", { class: onRow ? "cl" : null, onclick: onRow ? () => onRow(l) : null },
+   cols.map((c) => { const v = c[1](l); return h("td", { "data-l": c[0], class: c[2] === "n" ? "n" : null }, v instanceof Node ? v : (v == null || v === "" ? "—" : String(v))); }))))));
+}
+function csv(nome, cols, linhas) {
+ const esc = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+ const txt = [cols.map((c) => esc(c[0])).join(";")].concat(linhas.map((l) => cols.map((c) => { const v = c[1](l); return esc(v instanceof Node ? v.textContent : v); }).join(";"))).join("\n");
+ const a = h("a", { href: URL.createObjectURL(new Blob(["﻿" + txt], { type: "text/csv;charset=utf-8" })), download: nome + ".csv" }); a.click();
+}
+
+/* ---------- gráficos (SVG desenhado aqui, sem biblioteca) ---------- */
+function grafLinha(series, rotulos) {
+ const W = 680, H = 250, L = 40, R = 12, T = 14, B = 30;
+ const max = Math.max(1, ...series.flatMap((s) => s.v));
+ const bruto = max / 4, mag = Math.pow(10, Math.floor(Math.log10(bruto))), passo = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((v) => v >= bruto) || mag * 10;
+ const topo = Math.max(4, passo * 4);
+ const x = (i) => L + (rotulos.length < 2 ? 0 : i * (W - L - R) / (rotulos.length - 1)), y = (v) => T + (H - T - B) * (1 - v / topo);
+ const ns = "http://www.w3.org/2000/svg", el = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+ const s = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Gráfico de evolução" });
+ for (let k = 0; k <= 4; k++) { const v = Math.max(topo / 4, 1) * k; s.append(el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "#E8EDF7" })); const tx = el("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }); tx.textContent = Math.round(v).toLocaleString("pt-BR"); s.append(tx); }
+ const cada = Math.max(1, Math.ceil(rotulos.length / 6));
+ rotulos.forEach((r, i) => { if (i % cada === 0 || i === rotulos.length - 1) { s.append(el("line", { x1: x(i), x2: x(i), y1: T, y2: H - B, stroke: "#F1F4FA" })); const tx = el("text", { x: x(i), y: H - 8, "text-anchor": "middle" }); tx.textContent = r; s.append(tx); } });
+ series.forEach((se, si) => {
+  const pts = se.v.map((v, i) => x(i) + "," + y(v)).join(" ");
+  if (si === series.length - 1) s.append(el("polygon", { points: `${x(0)},${y(0)} ${pts} ${x(se.v.length - 1)},${y(0)}`, fill: se.cor, opacity: ".10" }));
+  s.append(el("polyline", { points: pts, fill: "none", stroke: se.cor, "stroke-width": "2.6", "stroke-linejoin": "round" }));
+  se.v.forEach((v, i) => { const c = el("circle", { cx: x(i), cy: y(v), r: i === se.v.length - 1 ? 4.5 : 2.6, fill: se.cor }); const t = el("title", {}); t.textContent = `${se.n}: ${v.toLocaleString("pt-BR")} (${rotulos[i]})`; c.append(t); s.append(c); });
+ });
+ return h("div", { class: "chart" }, h("div", { class: "legend" }, series.map((se) => h("span", null, h("i", { style: "background:" + se.cor }), se.n))), s);
+}
+function grafRosca(partes, centro, rotulo) {
+ const tot = partes.reduce((a, p) => a + p.v, 0);
+ const ns = "http://www.w3.org/2000/svg", el = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+ const s = el("svg", { viewBox: "0 0 42 42", role: "img", "aria-label": rotulo });
+ s.append(el("circle", { cx: 21, cy: 21, r: 15.915, fill: "none", stroke: "#EEF1F7", "stroke-width": 6 }));
+ let ac = 0;
+ if (tot) partes.forEach((p) => { if (!p.v) return; const f = p.v / tot * 100; s.append(el("circle", { cx: 21, cy: 21, r: 15.915, fill: "none", stroke: p.cor, "stroke-width": 6, "stroke-dasharray": `${f} ${100 - f}`, "stroke-dashoffset": 25 - ac })); ac += f; });
+ const t1 = el("text", { x: 21, y: 21, "text-anchor": "middle", "font-size": "7", "font-weight": "800", fill: "#0E1A36" }); t1.textContent = N(centro);
+ const t2 = el("text", { x: 21, y: 27, "text-anchor": "middle", "font-size": "3.2", fill: "#5B6785" }); t2.textContent = rotulo;
+ s.append(t1, t2);
+ return h("div", { class: "donut" }, s, h("div", { class: "dl" }, partes.map((p) => h("div", null, h("i", { style: "background:" + p.cor }), p.t, h("b", { text: tot ? Math.round(p.v / tot * 100) + "% · " + N(p.v) : N(p.v) })))));
+}
+
+/* ---------- 1. Visão geral ---------- */
+TELAS.visao = async (c) => {
+ await carregarResumo();
+ if (!RES) { c.replaceChildren(vazio("Não foi possível carregar os indicadores.", "Confira a conexão e tente de novo.")); return; }
+ const I = RES.indicadores, S = RES.series || [];
+ const soma = (k) => S.reduce((a, d) => a + Number(d[k] || 0), 0);
+ const nome = PERFIL.nome ? PERFIL.nome.split(/\s+/)[0] : "";
+ c.replaceChildren();
+ c.append(h("div", { class: "hello" },
+  h("div", null, h("h1", { text: "Bem-vinda" + (nome ? ", " + nome : "") + "!" }), h("p", { text: "Aqui está o resumo da sua operação hoje." })),
+  h("div", { class: "banner" }, h("span", { class: "bi" }, ic("mega")), h("div", null, h("b", { text: "Potencialize seu negócio!" }), h("span", { text: "Escolha o prestador do dia e divulgue agora." })),
+   h("button", { class: "btn sm", type: "button", onclick: () => abrir("marketing") }, "Ver Marketing", ic("arrow")))));
+
+ const kpi = (cor, icone, v, l, d, alvo) => h("button", { class: "kpi " + cor, type: "button", onclick: () => alvo() }, h("span", { class: "kb" }, ic(icone)),
+  h("span", { class: "kt" }, h("span", { class: "kv", text: v }), h("span", { class: "kl", text: l }), d ? h("span", { class: "kd" }, d) : null));
+ c.append(h("div", { class: "kpis" },
+  kpi("blue", "users", N(I.prestadores_cadastrados), "Prestadores cadastrados", "+" + N(soma("cadastros")) + " fichas no período", () => abrir("prestadores")),
+  kpi("green", "check", N(I.prestadores_ativos), "Prestadores ativos", N(I.prestadores_publicados) + " publicados no site", () => { FILTRO.prestadores = "ativos"; abrir("prestadores"); }),
+  kpi("purple", "cart", N(I.pedidos_recebidos), "Pedidos recebidos", "+" + N(soma("pedidos")) + " no período", () => abrir("pedidos")),
+  kpi("orange", "dollar", BRL(I.receita_recebida), "Receita recebida", BRL(soma("receita")) + " no período", () => abrir("financeiro"))));
+
+ // evolução
+ const sel = h("select", { class: "sel", "aria-label": "Período" }, [[7, "Últimos 7 dias"], [30, "Últimos 30 dias"], [90, "Últimos 90 dias"]].map(([v, t]) => h("option", { value: v, text: t, selected: v === DIAS })));
+ sel.onchange = () => { DIAS = Number(sel.value); abrir("visao"); };
+ const temDados = S.some((d) => d.pedidos || d.cadastros || d.msg_recebidas);
+ const evol = h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("chart"), "Evolução da operação"), sel),
+  temDados ? grafLinha([{ n: "Pedidos", cor: "#1652F0", v: S.map((d) => d.pedidos) }, { n: "Cadastros de prestador", cor: "#12B76A", v: S.map((d) => d.cadastros) }, { n: "Mensagens recebidas", cor: "#7A3FF2", v: S.map((d) => d.msg_recebidas) }], S.map((d) => d.dia.slice(8, 10) + "/" + d.dia.slice(5, 7)))
+   : vazio("Sem movimento no período.", "Pedidos, cadastros e mensagens aparecem aqui assim que chegarem."));
+
+ // situação dos prestadores (dados reais por status)
+ const st = await q(sb.rpc("resumo_status")); const cont = {}; st.forEach((r) => cont[r.status] = (cont[r.status] || 0) + Number(r.n));
+ const partes = [{ t: "Publicados no site", v: cont.nosite || 0, cor: "#1652F0" }, { t: "Pagantes não publicados", v: cont.assinou || 0, cor: "#12B76A" },
+  { t: "Aprovados, aguardando pagamento", v: cont.aprovado || 0, cor: "#FDB022" }, { t: "Aguardando aprovação", v: (cont.cadastro || 0) + (cont.ficha || 0), cor: "#F04438" }];
+ const sit = h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("ucheck"), "Situação dos prestadores")),
+  grafRosca(partes, I.prestadores_ativos, "ativos"));
+ c.append(h("div", { class: "grid2" }, evol, sit));
+
+ // pedidos em andamento + atividades
+ const peds = await q(sb.from("envios").select("id,criado,dados,etapa").eq("tipo", "pedido").not("etapa", "in", "(feito,avaliado,cancelado)").order("criado", { ascending: false }).limit(5));
+ const corIco = ["#FFE9D6:#E8590C", "#EFE7FE:#7A3FF2", "#E3F7EC:#12B76A", "#FDE7EF:#D6336C", "#E6EEFF:#1652F0"];
+ const cPed = h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Pedidos em andamento" }), h("button", { class: "lk", type: "button", onclick: () => abrir("pedidos") }, "Ver todos", ic("arrow"))),
+  peds.length ? h("div", { class: "rows" }, peds.map((p, i) => { const d = p.dados || {}; const [bg, fg] = corIco[i % 5].split(":");
+   return h("button", { class: "row", type: "button", onclick: () => detEnvio(p.id) }, h("span", { class: "ri", style: `background:${bg};color:${fg}` }, ic("wrench")),
+    h("span", { class: "rt" }, h("b", { text: d["Serviço"] || "Serviço" }), h("small", { text: "Bairro: " + (d.Bairro || "—") + " · " + ha(p.criado) })), etPill(p.etapa), ic("right")); }))
+   : vazio("Nenhum pedido em andamento.", "Quando um cliente pedir um serviço pelo site, ele aparece aqui."));
+ const AT_IC = { pedido: ["cart", "#E6EEFF", "#1652F0"], cadastro: ["ucheck", "#EFE7FE", "#7A3FF2"], pagamento: ["check", "#E3F7EC", "#12B76A"], status: ["refresh", "#FFF1DE", "#F79009"], mensagem: ["msg", "#E6EEFF", "#1652F0"] };
+ const ativ = (RES.atividades || []).slice(0, 6);
+ const cAt = h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Atividades recentes" }), admin() ? h("button", { class: "lk", type: "button", onclick: () => abrir("historico") }, "Ver histórico", ic("arrow")) : null),
+  ativ.length ? h("div", { class: "rows" }, ativ.map((a) => { const [i, bg, fg] = AT_IC[a.tipo] || AT_IC.status;
+   return h("button", { class: "row", type: "button", onclick: () => a.tipo === "pedido" || a.tipo === "cadastro" ? detEnvio(Number(a.ref)) : a.ref ? detLead(a.ref) : null },
+    h("span", { class: "ri", style: `background:${bg};color:${fg}` }, ic(i)), h("span", { class: "rt" }, h("b", { text: String(a.texto).replace(/mudou para (\S+)$/, (m, k) => "mudou para " + (STATUS[k] || k).toLowerCase()) })), h("span", { class: "rm", text: ha(a.quando) })); }))
+   : vazio("Sem atividades recentes."));
+ c.append(h("div", { class: "grid2b" }, cPed, cAt));
+
+ // indicadores completos + alertas
+ const IND = [
+  ["Total de clientes", I.clientes, "clientes"], ["Prestadores cadastrados", I.prestadores_cadastrados, "prestadores"], ["Prestadores ativos", I.prestadores_ativos, "prestadores", "ativos"],
+  ["Prestadores publicados", I.prestadores_publicados, "site"], ["Prestadores gratuitos", I.prestadores_gratuitos, "prestadores", "ativos"], ["Prestadores pagantes", I.prestadores_pagantes, "financeiro"],
+  ["Profissionais fundadores", I.profissionais_fundadores, "prestadores"], ["Cortesias vigentes", I.cortesias_vigentes, "cobrancas"],
+  ["Pedidos recebidos", I.pedidos_recebidos, "pedidos"], ["Pedidos em andamento", I.pedidos_andamento, "pedidos", "andamento"], ["Pedidos concluídos", I.pedidos_concluidos, "pedidos", "concluidos"],
+  ["Pedidos sem profissional", I.pedidos_sem_profissional, "pedidos", "sem"], ["Cadastros aguardando análise", I.cadastros_aguardando, "cadastros"],
+  ["Cobranças pendentes", I.cobrancas_pendentes, "cobrancas"], ["Receita recebida", I.receita_recebida, "financeiro", null, true], ["Mensagens aguardando resposta", I.mensagens_aguardando, "whatsapp", "aguardando"]
+ ];
+ const alertas = RES.alertas || [];
+ c.append(h("div", { class: "grid2" },
+  h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("target"), "Todos os indicadores")),
+   h("div", { class: "mini" }, IND.map(([l, v, alvo, f, din]) => h("button", { class: "mk" + (v == null ? " nd" : ""), type: "button", onclick: () => { if (f) FILTRO[alvo] = f; abrir(alvo); } },
+    h("div", { class: "v", text: v == null ? "Sem registro ainda" : din ? BRL(v) : N(v) }), h("div", { class: "l", text: l }))))),
+  h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("alert"), "Alertas e pendências")),
+   h("div", { class: "alertas" }, alertas.length ? alertas.map((a) => h("div", { class: "al " + a.nivel }, ic("alert"), a.texto)) : h("div", { class: "al ok" }, ic("check"), "Nenhum alerta operacional agora."),
+    RES.pendencias.filter((p) => p.n > 0).map((p) => h("div", { class: "al medio" }, h("b", { text: N(p.n) }), p.texto))))));
+
+ // atalhos
+ c.append(h("div", { class: "atalhos" },
+  h("button", { class: "at green", type: "button", onclick: novoPrestador }, ic("user"), h("span", null, h("b", { text: "Novo prestador" }), h("span", { text: "Cadastro manual" }))),
+  h("a", { class: "at blue", href: "/pedir/", target: "_blank", rel: "noopener" }, ic("clip"), h("span", null, h("b", { text: "Nova solicitação" }), h("span", { text: "Pedido de cliente pelo site" }))),
+  h("button", { class: "at purple", type: "button", onclick: () => abrir("marketing") }, ic("mega"), h("span", null, h("b", { text: "Campanha de marketing" }), h("span", { text: "Posts e e-mails" }))),
+  h("button", { class: "at orange", type: "button", onclick: () => abrir("relatorios") }, ic("chart"), h("span", null, h("b", { text: "Relatórios" }), h("span", { text: "Veja os resultados" })))));
+};
+const FILTRO = {};
+
+/* ---------- detalhe (painel lateral) ---------- */
+function gaveta(titulo, ...corpo) {
+ const o = h("div", { class: "ovl", onclick: (e) => { if (e.target === o) o.remove(); } },
+  h("div", { class: "drw", role: "dialog", "aria-label": titulo }, h("div", { class: "drw-h" }, h("h2", { text: titulo }), h("button", { class: "ico-btn", type: "button", "aria-label": "Fechar", onclick: () => o.remove() }, ic("x"))), corpo));
+ document.body.append(o); return o;
+}
+const kv = (pares) => h("dl", { class: "kv" }, pares.filter((p) => p[1] != null && p[1] !== "").map(([k, v]) => [h("dt", { text: k }), h("dd", null, v instanceof Node ? v : String(v))]));
+async function detLead(id) {
+ const L = await q(sb.from("leads").select("*").eq("id", id).maybeSingle()).catch(erro); if (!L) return toast("Contato não encontrado.");
+ const pf = admin() ? await q(sb.from("prestador_perfil").select("*").eq("lead_id", id).maybeSingle()).catch(() => null) : null;
+ const falta = admin() && CADASTRADOS.includes(L.status) ? await q(sb.rpc("falta_no_cadastro", { lid: id })).catch(() => null) : null;
+ const tel = soDig(L.tel);
+ gaveta(L.nome || id,
+  h("div", { class: "chips" }, stPill(L.status), L.categoria ? pill(L.categoria, "cinza") : null),
+  kv([["WhatsApp", L.tel], ["E-mail", L.email], ["Serviço", L.sub], ["Bairro", L.bairro], ["Tipo", L.tipo], ["Anotação", L.anotacao], ["Última mudança", DT(L.atualizado)], ["Cadastrado em", DT(L.criado)]]),
+  pf ? h("div", { class: "card" }, h("h3", { text: "Perfil no site" }), kv([["Nome de exibição", pf.nome_exibicao], ["Serviços", pf.servicos], ["Bairros", pf.bairros], ["Dias", pf.dias], ["Horários", pf.horarios], ["Faixa de preço", pf.faixa_preco], ["Sobre", pf.sobre], ["Revisado", pf.revisado ? "Sim" : "Não"]]),
+   pf.foto_url ? h("p", { class: "msg", text: "Foto de perfil e " + ((pf.fotos || []).length) + " fotos de serviço enviadas." }) : null) : null,
+  falta && falta.length ? h("div", { class: "al medio" }, ic("alert"), "Falta para publicar: " + falta.join(", ")) : null,
+  h("div", { class: "chips" }, tel ? h("a", { class: "btn sm green", href: "https://wa.me/55" + tel, target: "_blank", rel: "noopener" }, ic("wa"), "Abrir WhatsApp") : null,
+   admin() && !ATIVOS.includes(L.status) ? h("button", { class: "btn sm", type: "button", onclick: () => confirmarPix(L) }, ic("dollar"), "Confirmar pagamento por Pix") : null,
+   h("a", { class: "btn sm sec", href: "/painel/novo/", target: "_blank", rel: "noopener" }, ic("ext"), "Editar no painel atual")));
+}
+/* Pagamento recebido por Pix na chave CNPJ (enquanto o gateway não está liberado) */
+function confirmarPix(L) {
+ const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+ const valor = h("input", { class: "inp", inputmode: "decimal", value: "9,90" }), data = h("input", { class: "inp", type: "date", value: hoje, max: hoje });
+ const msg = h("div", { class: "msg" }), ok = h("button", { class: "btn full green", type: "submit" }, ic("check"), "Confirmar pagamento");
+ const form = h("form", null, h("p", { class: "msg", text: "Confira o Pix no extrato do banco antes de confirmar. Ao confirmar, " + (L.nome || "o prestador") + " vira pagante: recebe o e-mail de boas-vindas, o perfil é criado e o acesso ao portal é liberado." }),
+  h("div", { class: "fld" }, h("label", { text: "Valor recebido (R$)" }), valor), h("div", { class: "fld" }, h("label", { text: "Data do Pix" }), data), ok, msg);
+ const o = gaveta("Pagamento por Pix: " + (L.nome || ""), form);
+ form.onsubmit = async (e) => { e.preventDefault();
+  const v = Number(String(valor.value).replace(/\./g, "").replace(",", "."));
+  if (!(v > 0 && v < 10000)) { msg.className = "msg err"; msg.textContent = "Confira o valor."; return; }
+  if (!confirm("Confirmar Pix de " + BRL(v) + " de " + (L.nome || "") + "?")) return;
+  ok.disabled = true; msg.className = "msg"; msg.textContent = "Salvando…";
+  try {
+   await q(sb.from("pagamentos").insert({ id: "pix:" + L.id + ":" + data.value + ":" + Math.round(v * 100), lead_id: L.id, nome: L.nome, email: L.email || null, valor: v, status: "pix_confirmado", metodo: "pix", pago_em: new Date(data.value + "T12:00:00-03:00").toISOString(), dados: { confirmado_por: EU.email, origem: "painel v2" } }));
+   await q(sb.from("leads").update({ status: "assinou" }).eq("id", L.id));
+   toast("Pagamento registrado. " + (L.nome || "") + " agora é pagante."); o.remove(); document.querySelectorAll(".ovl").forEach((x) => x.remove()); abrir(atual());
+  } catch (er) { ok.disabled = false; msg.className = "msg err"; msg.textContent = /duplicate|23505/.test(er.message || "") ? "Esse pagamento já foi registrado." : er.message; }
+ };
+}
+async function detEnvio(id) {
+ const E = await q(sb.from("envios").select("*").eq("id", id).maybeSingle()).catch(erro); if (!E) return toast("Registro não encontrado.");
+ const d = E.dados || {}; const tel = soDig(d.WhatsApp);
+ const corpo = [h("div", { class: "chips" }, E.tipo === "pedido" ? etPill(E.etapa) : pill(({ nova: "Nova", vista: "Vista", aprovada: "Aprovada", recusada: "Recusada" })[E.situacao] || E.situacao, E.situacao === "nova" ? "amarelo" : E.situacao === "recusada" ? "vermelho" : "verde"), pill("Recebido " + DT(E.criado), "cinza")),
+  kv(Object.entries(d).filter(([k]) => !/^Abrir conversa$/.test(k)).map(([k, v]) => [k, typeof v === "object" ? JSON.stringify(v) : v])), E.obs ? kv([["Observação", E.obs]]) : null];
+ if (E.tipo === "pedido" && admin()) {
+  const s = h("select", { class: "sel" }, ["novo", "sem_prestador", "avisado", "orcamento", "aceito", "feito", "avaliado", "cancelado"].map((k) => h("option", { value: k, text: ETAPA[k][0], selected: (E.etapa || "novo") === k })));
+  corpo.push(h("div", { class: "card" }, h("h3", { text: "Mudar a etapa do pedido" }), h("div", { class: "filtros" }, s, h("button", { class: "btn sm", type: "button", onclick: async () => {
+   try { await q(sb.from("envios").update({ etapa: s.value, etapa_quando: new Date().toISOString() }).eq("id", id)); toast("Etapa atualizada."); o.remove(); abrir(atual()); } catch (e) { erro(e); } } }, "Salvar"))));
+ }
+ if (E.tipo !== "pedido" && admin()) {
+  const muda = (sit) => async () => { try { await q(sb.from("envios").update({ situacao: sit }).eq("id", id)); toast("Cadastro marcado como " + sit + "."); o.remove(); abrir(atual()); } catch (e) { erro(e); } };
+  corpo.push(h("div", { class: "chips" }, h("button", { class: "btn sm green", type: "button", onclick: muda("aprovada") }, ic("check"), "Aprovado"), h("button", { class: "btn sm sec", type: "button", onclick: muda("vista") }, "Marcar como visto"), h("button", { class: "btn sm red", type: "button", onclick: muda("recusada") }, ic("x"), "Recusar")));
+ }
+ if (tel) corpo.push(h("a", { class: "btn sm green", href: "https://wa.me/55" + tel.replace(/^55/, ""), target: "_blank", rel: "noopener" }, ic("wa"), "Abrir WhatsApp"));
+ if (E.lead_id) corpo.push(h("button", { class: "btn sm sec", type: "button", onclick: () => { o.remove(); detLead(E.lead_id); } }, "Ver o contato ligado"));
+ const o = gaveta((E.tipo === "pedido" ? "Pedido: " : "Cadastro: ") + (d.Nome || "sem nome"), corpo);
+}
+const atual = () => location.hash.slice(2);
+
+/* ---------- 2. Cadastros recebidos ---------- */
+TELAS.cadastros = async (c) => {
+ const f = FILTRO.cadastros || "nova"; delete FILTRO.cadastros;
+ const ls = await q(sb.from("envios").select("id,criado,tipo,dados,situacao,lead_id").in("tipo", ["profissional", "fotos"]).order("criado", { ascending: false }).limit(300));
+ cab(c, "Cadastros recebidos", "Fichas de profissional e envios de fotos pelo site.");
+ const fil = ls.filter((e) => f === "todas" || e.situacao === f);
+ const ch = h("div", { class: "chips" }, [["nova", "Aguardando análise"], ["aprovada", "Aprovados"], ["vista", "Vistos"], ["recusada", "Recusados"], ["todas", "Todos"]].map(([k, t]) =>
+  h("button", { class: "chip" + (k === f ? " on" : ""), type: "button", onclick: () => { FILTRO.cadastros = k; abrir("cadastros"); } }, t + " (" + (k === "todas" ? ls.length : ls.filter((e) => e.situacao === k).length) + ")")));
+ c.append(h("div", { class: "card" }, ch, h("div", { style: "height:12px" }), tabela([["Recebido", (e) => DT(e.criado)], ["Nome", (e) => (e.dados || {}).Nome], ["Tipo", (e) => e.tipo === "fotos" ? "Fotos" : "Ficha"], ["Serviços", (e) => (e.dados || {})["Serviços"] || (e.dados || {})["Outro serviço"]], ["WhatsApp", (e) => (e.dados || {}).WhatsApp], ["Situação", (e) => pill(e.situacao, e.situacao === "nova" ? "amarelo" : e.situacao === "recusada" ? "vermelho" : "verde")]], fil, (e) => detEnvio(e.id))));
+};
+
+/* ---------- 3. Prestadores ---------- */
+TELAS.prestadores = async (c) => {
+ const f = FILTRO.prestadores || "todos"; delete FILTRO.prestadores;
+ const ls = await q(sb.from("leads").select("id,nome,categoria,sub,status,tel,bairro,atualizado").in("status", CADASTRADOS).is("apagado_em", null).order("atualizado", { ascending: false, nullsFirst: false }).limit(500));
+ const grupos = { todos: ["Todos", () => true], ativos: ["Ativos", (l) => ATIVOS.includes(l.status)], aprovado: ["Aguardando pagamento", (l) => l.status === "aprovado"], analise: ["Aguardando aprovação", (l) => ["cadastro", "ficha"].includes(l.status)], nosite: ["Publicados", (l) => l.status === "nosite"] };
+ let txt = "";
+ cab(c, "Prestadores", "Profissionais que fizeram cadastro, foram aprovados ou estão ativos.", h("button", { class: "btn sm", type: "button", onclick: novoPrestador }, ic("plus"), "Novo prestador"));
+ const lista = h("div");
+ const desenha = () => { const fil = ls.filter(grupos[f][1]).filter((l) => !txt || (l.nome + " " + l.sub + " " + l.bairro + " " + l.tel).toLowerCase().includes(txt));
+  lista.replaceChildren(tabela([["Nome", (l) => l.nome], ["Serviço", (l) => l.sub || l.categoria], ["Bairro", (l) => l.bairro], ["Situação", (l) => stPill(l.status)], ["Última mudança", (l) => DIA(l.atualizado)]], fil, (l) => detLead(l.id))); };
+ const busca = h("input", { class: "inp", type: "search", placeholder: "Filtrar por nome, serviço, bairro…", oninput: (e) => { txt = e.target.value.toLowerCase(); desenha(); } });
+ c.append(h("div", { class: "card" }, h("div", { class: "filtros" }, busca, h("div", { class: "chips" }, Object.entries(grupos).map(([k, [t, fn]]) => h("button", { class: "chip" + (k === f ? " on" : ""), type: "button", onclick: () => { FILTRO.prestadores = k; abrir("prestadores"); } }, t + " (" + ls.filter(fn).length + ")")))), h("div", { style: "height:12px" }), lista));
+ desenha();
+};
+async function novoPrestador() {
+ if (!admin()) return;
+ const f = { nome: h("input", { class: "inp", required: true }), tel: h("input", { class: "inp", inputmode: "tel", placeholder: "(32) 9xxxx-xxxx", required: true }), categoria: h("input", { class: "inp", placeholder: "Ex.: Casa, obras e reparos" }), sub: h("input", { class: "inp", placeholder: "Ex.: eletricista" }), bairro: h("input", { class: "inp" }), email: h("input", { class: "inp", type: "email" }) };
+ const msg = h("div", { class: "msg" });
+ const form = h("form", null, [["Nome", "nome"], ["WhatsApp", "tel"], ["Categoria", "categoria"], ["Serviço", "sub"], ["Bairro", "bairro"], ["E-mail", "email"]].map(([l, k]) => h("div", { class: "fld" }, h("label", { text: l }), f[k])),
+  h("button", { class: "btn full", type: "submit" }, "Cadastrar"), msg);
+ const o = gaveta("Novo prestador (cadastro manual)", h("p", { class: "msg", text: "Entra com a situação “Fez cadastro”, como os cadastros à mão do painel atual." }), form);
+ form.onsubmit = async (e) => { e.preventDefault(); let tel = soDig(f.tel.value); if (tel.startsWith("55") && tel.length > 11) tel = tel.slice(2);
+  if (tel.length < 10) { msg.className = "msg err"; msg.textContent = "Confira o WhatsApp com DDD."; return; }
+  const ja = await q(sb.from("leads").select("id,nome").eq("tel", tel).limit(1)).catch(() => []);
+  if (ja && ja.length) { msg.className = "msg err"; msg.textContent = "Esse WhatsApp já está cadastrado: " + ja[0].nome + "."; return; }
+  try { await q(sb.from("leads").insert({ id: "m-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nome: f.nome.value.trim(), primeiro: f.nome.value.trim().split(/\s+/)[0], tel, categoria: f.categoria.value.trim() || "Não informado", sub: f.sub.value.trim(), bairro: f.bairro.value.trim(), email: f.email.value.trim().toLowerCase(), status: "cadastro", manual: true, origem: "Cadastro à mão", responsavel: EU.id }));
+   toast("Prestador cadastrado."); o.remove(); if (atual() === "prestadores" || atual() === "visao") abrir(atual()); } catch (er) { msg.className = "msg err"; msg.textContent = er.message; } };
+}
+
+/* ---------- 4. Clientes ---------- */
+TELAS.clientes = async (c) => {
+ const ps = await q(sb.from("envios").select("id,criado,dados,etapa").eq("tipo", "pedido").order("criado", { ascending: false }).limit(1000));
+ const M = {}; for (const p of ps) { const d = p.dados || {}; const k = soDig(d.WhatsApp) || ("sem-" + p.id); (M[k] = M[k] || { nome: d.Nome, tel: d.WhatsApp, bairro: d.Bairro, pedidos: [], ultimo: p.criado }).pedidos.push(p); }
+ const cl = Object.values(M);
+ cab(c, "Clientes", "Quem pediu serviço pelo site. Cada cliente é contado uma vez pelo WhatsApp.", h("button", { class: "btn sm sec", type: "button", onclick: () => csv("clientes", COLS, cl) }, ic("dl"), "Baixar CSV"));
+ const COLS = [["Nome", (x) => x.nome], ["WhatsApp", (x) => x.tel], ["Bairro", (x) => x.bairro], ["Pedidos", (x) => x.pedidos.length, "n"], ["Último pedido", (x) => DT(x.ultimo)]];
+ c.append(h("div", { class: "card" }, tabela(COLS, cl, (x) => x.pedidos.length === 1 ? detEnvio(x.pedidos[0].id) : gaveta(x.nome || "Cliente", kv([["WhatsApp", x.tel], ["Bairro", x.bairro]]),
+  h("div", { class: "rows" }, x.pedidos.map((p) => h("button", { class: "row", type: "button", onclick: () => detEnvio(p.id) }, h("span", { class: "rt" }, h("b", { text: (p.dados || {})["Serviço"] || "Serviço" }), h("small", { text: DT(p.criado) })), etPill(p.etapa))))))));
+};
+
+/* ---------- 5. Pedidos ---------- */
+TELAS.pedidos = async (c) => {
+ const f = FILTRO.pedidos || "abertos"; delete FILTRO.pedidos;
+ const ps = await q(sb.from("envios").select("id,criado,dados,etapa,prestador_id,etapa_quando").eq("tipo", "pedido").order("criado", { ascending: false }).limit(500));
+ const G = { abertos: ["Em aberto", (p) => !["feito", "avaliado", "cancelado"].includes(p.etapa)], sem: ["Sem profissional", (p) => ["novo", "sem_prestador", null, undefined].includes(p.etapa) && !p.prestador_id],
+  andamento: ["Em andamento", (p) => ["avisado", "avisados", "enviado", "orcamento", "aceito"].includes(p.etapa)], concluidos: ["Concluídos", (p) => ["feito", "avaliado"].includes(p.etapa)], cancelado: ["Cancelados", (p) => p.etapa === "cancelado"], todos: ["Todos", () => true] };
+ cab(c, "Pedidos e solicitações", "Pedidos de serviço feitos pelos clientes no site.", h("a", { class: "btn sm", href: "/pedir/", target: "_blank", rel: "noopener" }, ic("plus"), "Nova solicitação"));
+ c.append(h("div", { class: "card" }, h("div", { class: "chips" }, Object.entries(G).map(([k, [t, fn]]) => h("button", { class: "chip" + (k === f ? " on" : ""), type: "button", onclick: () => { FILTRO.pedidos = k; abrir("pedidos"); } }, t + " (" + ps.filter(fn).length + ")"))),
+  h("div", { style: "height:12px" }), tabela([["Recebido", (p) => DT(p.criado)], ["Cliente", (p) => (p.dados || {}).Nome], ["Serviço", (p) => (p.dados || {})["Serviço"]], ["Bairro", (p) => (p.dados || {}).Bairro], ["Para quando", (p) => (p.dados || {})["Para quando"]], ["Etapa", (p) => etPill(p.etapa)]], ps.filter(G[f][1]), (p) => detEnvio(p.id))));
+};
+
+/* ---------- 6. WhatsApp ---------- */
+TELAS.whatsapp = async (c) => {
+ const f = FILTRO.whatsapp || "todas"; delete FILTRO.whatsapp;
+ const ms = await q(sb.from("mensagens").select("id,lead_id,telefone,direcao,tipo,texto,situacao,criado").order("criado", { ascending: false }).limit(800));
+ const conv = {}; for (const m of ms) { const k = m.telefone || "?"; if (!conv[k]) conv[k] = { tel: k, lead_id: m.lead_id, ultima: m, n: 0, rec: 0 }; conv[k].n++; if (m.direcao === "recebida") conv[k].rec++; if (!conv[k].lead_id && m.lead_id) conv[k].lead_id = m.lead_id; }
+ const ids = [...new Set(Object.values(conv).map((x) => x.lead_id).filter(Boolean))];
+ const nomes = {}; for (let i = 0; i < ids.length; i += 150) (await q(sb.from("leads").select("id,nome").in("id", ids.slice(i, i + 150)))).forEach((l) => nomes[l.id] = l.nome);
+ let lista = Object.values(conv);
+ const G = { todas: ["Todas", () => true], aguardando: ["Aguardando resposta", (x) => x.ultima.direcao === "recebida"], responderam: ["Responderam alguma vez", (x) => x.rec > 0], falhas: ["Última com falha", (x) => /fail|falhou/.test(x.ultima.situacao || "")] };
+ cab(c, "WhatsApp e conversas", "Conversas do número oficial da Facilita JF (robô e respostas suas).");
+ c.append(h("div", { class: "card" }, h("div", { class: "chips" }, Object.entries(G).map(([k, [t, fn]]) => h("button", { class: "chip" + (k === f ? " on" : ""), type: "button", onclick: () => { FILTRO.whatsapp = k; abrir("whatsapp"); } }, t + " (" + lista.filter(fn).length + ")"))),
+  h("div", { style: "height:12px" }), lista.filter(G[f][1]).length ? h("div", { class: "rows" }, lista.filter(G[f][1]).map((x) => h("button", { class: "row", type: "button", onclick: () => conversa(x, nomes[x.lead_id]) },
+   h("span", { class: "ri", style: "background:#E3F7EC;color:#12B76A" }, ic("wa")), h("span", { class: "rt" }, h("b", { text: nomes[x.lead_id] || x.tel }), h("small", { text: (x.ultima.direcao === "recebida" ? "Recebida: " : "Enviada: ") + String(x.ultima.texto || "").slice(0, 90) })),
+   x.ultima.direcao === "recebida" ? pill("Aguardando", "amarelo") : null, h("span", { class: "rm", text: ha(x.ultima.criado) })))) : vazio("Nenhuma conversa neste filtro.")));
+};
+async function conversa(x, nome) {
+ const ms = await q(sb.from("mensagens").select("direcao,texto,situacao,criado,tipo").eq("telefone", x.tel).order("criado").limit(300)).catch(erro); if (!ms) return;
+ const th = h("div", { class: "thread" }, ms.map((m) => h("div", { class: "bub " + (m.direcao === "recebida" ? "in" : "out") }, m.texto || "[" + m.tipo + "]", h("small", { text: DT(m.criado) + (m.direcao === "enviada" ? " · " + (m.situacao || "") : "") }))));
+ const txt = h("textarea", { class: "inp", rows: 3, placeholder: "Escreva a resposta…" }); const msg = h("div", { class: "msg" });
+ const env = h("button", { class: "btn sm green", type: "button" }, ic("send"), "Enviar pelo WhatsApp");
+ env.onclick = async () => { const t = txt.value.trim(); if (!t || !x.lead_id) return; env.disabled = true; msg.className = "msg"; msg.textContent = "Enviando…";
+  try { const { data: { session } } = await sb.auth.getSession();
+   const r = await fetch("https://xykztgmsdsztlljkruqx.supabase.co/functions/v1/robo-whatsapp?acao=responder", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ lead_id: x.lead_id, texto: t }) });
+   const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.erro || "não enviou");
+   msg.textContent = "Enviada."; txt.value = ""; o.remove(); conversa(x, nome);
+  } catch (e) { msg.className = "msg err"; msg.textContent = e.message; } finally { env.disabled = false; } };
+ const o = gaveta(nome || x.tel, kv([["Telefone", x.tel]]), th, admin() && x.lead_id ? h("div", { class: "fld" }, txt, h("div", { class: "chips" }, env, h("a", { class: "btn sm sec", href: "https://wa.me/55" + soDig(x.tel), target: "_blank", rel: "noopener" }, ic("ext"), "Abrir no meu WhatsApp")), msg,
+  h("p", { class: "msg", text: "A Meta só deixa mandar mensagem livre até 24 horas depois da última mensagem da pessoa." })) : null);
+ setTimeout(() => { th.scrollTop = th.scrollHeight; }, 30);
+}
+
+/* ---------- 7. Financeiro ---------- */
+TELAS.financeiro = async (c) => {
+ const [pg, gs] = await Promise.all([q(sb.from("pagamentos").select("*").order("pago_em", { ascending: false }).limit(500)), q(sb.from("gastos").select("*").order("data", { ascending: false }).limit(500))]);
+ const rec = pg.reduce((a, p) => a + Number(p.valor || 0), 0), gas = gs.reduce((a, g) => a + Number(g.valor || 0), 0);
+ cab(c, "Financeiro", "Pagamentos recebidos dos prestadores e gastos da operação.");
+ c.append(h("div", { class: "kpis" },
+  h("div", { class: "kpi green" }, h("span", { class: "kb" }, ic("dollar")), h("span", { class: "kt" }, h("span", { class: "kv", text: BRL(rec) }), h("span", { class: "kl", text: "Recebido" }))),
+  h("div", { class: "kpi orange" }, h("span", { class: "kb" }, ic("wallet")), h("span", { class: "kt" }, h("span", { class: "kv", text: BRL(gas) }), h("span", { class: "kl", text: "Gastos" }))),
+  h("div", { class: "kpi blue" }, h("span", { class: "kb" }, ic("chart")), h("span", { class: "kt" }, h("span", { class: "kv", text: BRL(rec - gas) }), h("span", { class: "kl", text: "Resultado" }))),
+  h("div", { class: "kpi purple" }, h("span", { class: "kb" }, ic("users")), h("span", { class: "kt" }, h("span", { class: "kv", text: N(new Set(pg.map((p) => p.lead_id)).size) }), h("span", { class: "kl", text: "Prestadores que pagaram" })))));
+ c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Pagamentos" })), tabela([["Data", (p) => DT(p.pago_em)], ["Nome", (p) => p.nome], ["E-mail", (p) => p.email], ["Forma", (p) => p.metodo], ["Valor", (p) => BRL(p.valor), "n"]], pg, (p) => p.lead_id ? detLead(p.lead_id) : null)));
+ c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Gastos" })), tabela([["Data", (g) => DIA(g.data)], ["Descrição", (g) => g.descricao], ["Categoria", (g) => g.categoria], ["Recorrente", (g) => g.recorrente ? "Sim" : "Não"], ["Valor", (g) => BRL(g.valor), "n"]], gs)));
+};
+TELAS.cobrancas = async (c) => {
+ const [ft, ev] = await Promise.all([q(sb.from("faturas").select("*").order("vencimento", { ascending: false }).limit(500)), q(sb.from("eventos_cakto").select("id,recebido,evento,email,valor,resultado,lead_id").order("recebido", { ascending: false }).limit(200))]);
+ cab(c, "Cobranças e assinaturas", "Mensalidades dos prestadores e avisos dos meios de pagamento.");
+ c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Faturas" })), ft.length ? tabela([["Referência", (f) => f.referencia], ["Vencimento", (f) => DIA(f.vencimento)], ["Valor", (f) => BRL(f.valor), "n"], ["Situação", (f) => pill(f.situacao, f.situacao === "paga" ? "verde" : f.situacao === "atrasada" ? "vermelho" : "amarelo")]], ft, (f) => detLead(f.lead_id))
+  : vazio("Nenhuma fatura registrada ainda.", "As mensalidades passam a aparecer aqui quando a cobrança recorrente for ligada.")));
+ c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Avisos de pagamento (Cakto e Abacate Pay)" })), tabela([["Recebido", (e) => DT(e.recebido)], ["Evento", (e) => e.evento], ["E-mail", (e) => e.email], ["Valor", (e) => e.valor ? BRL(e.valor) : "—", "n"], ["Resultado", (e) => e.resultado]], ev)));
+};
+
+/* ---------- 8. Marketing e site ---------- */
+TELAS.marketing = async (c) => {
+ const [ps, em] = await Promise.all([q(sb.from("posts").select("id,publicar_em,tema,legenda,status,imagem_url,formato").order("publicar_em", { ascending: false }).limit(100)), q(sb.from("emails").select("tipo,situacao").limit(5000))]);
+ const E = {}; em.forEach((e) => { const k = e.tipo; E[k] = E[k] || {}; E[k][e.situacao] = (E[k][e.situacao] || 0) + 1; });
+ const pr = E.prospeccao || {}, tot = Object.values(pr).reduce((a, b) => a + b, 0);
+ cab(c, "Central de Marketing", "Posts do Instagram e e-mails de prospecção.");
+ c.append(h("div", { class: "mini" }, [["E-mails de prospecção", tot], ["Entregues", (pr.delivered || 0) + (pr.opened || 0) + (pr.clicked || 0)], ["Abertos", (pr.opened || 0) + (pr.clicked || 0)], ["Clicados", pr.clicked || 0], ["Voltaram", pr.bounced || 0], ["Posts publicados", ps.filter((p) => p.status === "publicado").length], ["Posts na fila", ps.filter((p) => p.status === "aprovado").length]].map(([l, v]) => h("div", { class: "mk" }, h("div", { class: "v", text: N(v) }), h("div", { class: "l", text: l })))));
+ c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Posts do Instagram" })), tabela([["Publicar em", (p) => DT(p.publicar_em)], ["Tema", (p) => p.tema], ["Formato", (p) => p.formato], ["Situação", (p) => pill(p.status, p.status === "publicado" ? "verde" : p.status === "erro" ? "vermelho" : "azul")]], ps,
+  (p) => gaveta(p.tema || "Post", p.imagem_url ? h("img", { src: p.imagem_url, alt: "", style: "width:100%;border-radius:12px" }) : null, kv([["Publicar em", DT(p.publicar_em)], ["Situação", p.status], ["Legenda", p.legenda]])))));
+};
+TELAS.site = async (c) => {
+ const pf = await q(sb.from("prestador_perfil").select("lead_id,nome_exibicao,servicos,bairros,revisado,foto_url,fotos,atualizado").order("atualizado", { ascending: false, nullsFirst: false }));
+ const ids = pf.map((p) => p.lead_id); const ls = ids.length ? await q(sb.from("leads").select("id,nome,status").in("id", ids)) : [];
+ const L = Object.fromEntries(ls.map((l) => [l.id, l]));
+ const faltas = {}; await Promise.all(pf.map(async (p) => { faltas[p.lead_id] = await q(sb.rpc("falta_no_cadastro", { lid: p.lead_id })).catch(() => null); }));
+ cab(c, "Publicação no site", "Perfis dos prestadores e o que falta para cada um aparecer no site.");
+ c.append(h("div", { class: "al medio" }, ic("alert"), "A página pública que lista os prestadores ainda não existe no site. Publicar aqui marca o prestador como “Publicado no site” e envia o e-mail de aviso a ele."));
+ c.append(h("div", { class: "card" }, tabela([["Prestador", (p) => p.nome_exibicao || (L[p.lead_id] || {}).nome], ["Serviços", (p) => p.servicos], ["Situação", (p) => stPill((L[p.lead_id] || {}).status)], ["Revisado", (p) => p.revisado ? pill("Sim", "verde") : pill("Não", "amarelo")],
+  ["Falta", (p) => (faltas[p.lead_id] || []).length ? (faltas[p.lead_id] || []).join(", ") : pill("Completo", "verde")], ["", (p) => {
+   const st = (L[p.lead_id] || {}).status; const ok = !(faltas[p.lead_id] || []).length;
+   if (st === "nosite") return pill("No site", "verde");
+   return h("span", { class: "chips" }, !p.revisado ? h("button", { class: "btn sm sec", type: "button", onclick: async (e) => { e.stopPropagation(); try { await q(sb.from("prestador_perfil").update({ revisado: true }).eq("lead_id", p.lead_id)); toast("Perfil marcado como revisado."); abrir("site"); } catch (er) { erro(er); } } }, "Revisado") : null,
+    ATIVOS.includes(st) && ok ? h("button", { class: "btn sm green", type: "button", onclick: async (e) => { e.stopPropagation(); if (!confirm("Publicar " + (p.nome_exibicao || "este prestador") + " no site? Ele recebe um e-mail de aviso.")) return; try { await q(sb.from("leads").update({ status: "nosite" }).eq("id", p.lead_id)); toast("Prestador publicado."); abrir("site"); } catch (er) { erro(er); } } }, "Publicar") : null);
+  }]], pf, (p) => detLead(p.lead_id))));
+};
+
+/* ---------- 9. Prospecção e CRM ---------- */
+TELAS.prospeccao = async (c) => {
+ const st = await q(sb.rpc("resumo_status")); const cont = {}; st.forEach((r) => cont[r.status] = (cont[r.status] || 0) + Number(r.n));
+ const ordem = ["novo", "enviada", "follow-up", "respondeu", "interessado", "negociando", "quase-fechado", "cadastro", "ficha", "aprovado", "assinou", "nosite", "sem-interesse", "numero-errado", "sem-whatsapp", "nao-contatar", "fora-do-perfil", "lixeira"];
+ const max = Math.max(1, ...ordem.filter((k) => k !== "novo").map((k) => cont[k] || 0));
+ let filtro = FILTRO.prospeccao || ""; delete FILTRO.prospeccao; let txt = "", pg = 0; const POR = 50;
+ cab(c, "Prospecção e CRM", admin() ? "Funil dos contatos de prestadores e a lista para trabalhar." : "Os contatos que estão com você.");
+ c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("target"), "Funil"), h("span", { class: "msg", text: N(cont.novo || 0) + " contatos ainda sem abordagem" })),
+  h("div", { class: "funil" }, ordem.filter((k) => k !== "novo" && cont[k]).map((k) => h("button", { class: "fb", type: "button", style: "border:0;background:transparent;text-align:left;padding:0", onclick: () => { filtro = k; pg = 0; carregar(); } },
+   h("span", { text: STATUS[k] || k }), h("span", { class: "bar" }, h("span", { style: "width:" + Math.max(2, (cont[k] || 0) / max * 100) + "%" })), h("b", { text: N(cont[k]) }))))));
+ const sel = h("select", { class: "sel" }, h("option", { value: "", text: "Todas as situações (menos novos)" }), ordem.map((k) => h("option", { value: k, text: (STATUS[k] || k) + " (" + N(cont[k] || 0) + ")", selected: k === filtro })));
+ const busca = h("input", { class: "inp", type: "search", placeholder: "Nome, telefone ou serviço" });
+ const lista = h("div"), pag = h("div", { class: "pag" });
+ c.append(h("div", { class: "card" }, h("div", { class: "filtros" }, busca, sel), h("div", { style: "height:12px" }), lista, pag));
+ sel.onchange = () => { filtro = sel.value; pg = 0; carregar(); };
+ let t; busca.oninput = () => { clearTimeout(t); t = setTimeout(() => { txt = busca.value.trim(); pg = 0; carregar(); }, 300); };
+ async function carregar() {
+  sel.value = filtro; lista.replaceChildren(h("div", { class: "load", text: "Carregando…" }));
+  let qq = sb.from("leads").select("id,nome,categoria,sub,status,tel,bairro,atualizado,temperatura", { count: "exact" }).is("apagado_em", null);
+  if (filtro) qq = qq.eq("status", filtro); else qq = qq.neq("status", "novo").neq("status", "lixeira");
+  if (txt) { const d = soDig(txt); qq = d.length >= 6 ? qq.like("tel", "%" + d + "%") : qq.or(`nome.ilike.%${txt.replace(/[%,()]/g, "")}%,sub.ilike.%${txt.replace(/[%,()]/g, "")}%`); }
+  const { data, error, count } = await qq.order("atualizado", { ascending: false, nullsFirst: false }).range(pg * POR, pg * POR + POR - 1);
+  if (error) { lista.replaceChildren(vazio("Erro ao carregar.", error.message)); return; }
+  lista.replaceChildren(tabela([["Nome", (l) => l.nome], ["Serviço", (l) => l.sub || l.categoria], ["Bairro", (l) => l.bairro], ["Situação", (l) => stPill(l.status)], ["Temperatura", (l) => l.temperatura == null ? "" : l.temperatura + "°"], ["Última mudança", (l) => DIA(l.atualizado)]], data, (l) => detLead(l.id)));
+  const tot = count || 0; pag.replaceChildren(h("span", { text: N(Math.min(tot, pg * POR + 1)) + "–" + N(Math.min(tot, (pg + 1) * POR)) + " de " + N(tot) }),
+   h("button", { class: "btn sm sec", type: "button", disabled: pg === 0, onclick: () => { pg--; carregar(); } }, "Anterior"), h("button", { class: "btn sm sec", type: "button", disabled: (pg + 1) * POR >= tot, onclick: () => { pg++; carregar(); } }, "Próxima"));
+ }
+ carregar();
+};
+
+/* ---------- 10. Relatórios ---------- */
+TELAS.relatorios = async (c) => {
+ const r = await q(sb.rpc("painel_resumo", { dias: DIAS })); const S = r.series || [];
+ const sel = h("select", { class: "sel" }, [[7, "Últimos 7 dias"], [30, "Últimos 30 dias"], [90, "Últimos 90 dias"], [365, "Últimos 12 meses"]].map(([v, t]) => h("option", { value: v, text: t, selected: v === DIAS })));
+ sel.onchange = () => { DIAS = Number(sel.value); abrir("relatorios"); };
+ const COLS = [["Dia", (d) => d.dia.split("-").reverse().join("/")], ["Pedidos", (d) => d.pedidos, "n"], ["Cadastros", (d) => d.cadastros, "n"], ["Mensagens recebidas", (d) => d.msg_recebidas, "n"], ["Mensagens enviadas", (d) => d.msg_enviadas, "n"], ["Receita", (d) => BRL(d.receita), "n"]];
+ cab(c, "Relatórios", "Movimento diário da operação. Os dados vêm direto do banco.", sel, h("button", { class: "btn sm sec", type: "button", onclick: () => csv("relatorio-facilita-" + DIAS + "-dias", COLS, S) }, ic("dl"), "Baixar CSV"));
+ const tot = (k) => S.reduce((a, d) => a + Number(d[k] || 0), 0);
+ c.append(h("div", { class: "mini" }, [["Pedidos", tot("pedidos")], ["Cadastros de prestador", tot("cadastros")], ["Mensagens recebidas", tot("msg_recebidas")], ["Mensagens enviadas", tot("msg_enviadas")]].map(([l, v]) => h("div", { class: "mk" }, h("div", { class: "v", text: N(v) }), h("div", { class: "l", text: l }))),
+  h("div", { class: "mk" }, h("div", { class: "v", text: BRL(tot("receita")) }), h("div", { class: "l", text: "Receita" }))));
+ c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("chart"), "WhatsApp: enviadas e recebidas")), S.some((d) => d.msg_enviadas || d.msg_recebidas) ? grafLinha([{ n: "Enviadas", cor: "#1652F0", v: S.map((d) => d.msg_enviadas) }, { n: "Recebidas", cor: "#12B76A", v: S.map((d) => d.msg_recebidas) }], S.map((d) => d.dia.slice(8, 10) + "/" + d.dia.slice(5, 7))) : vazio("Sem mensagens no período.")));
+ c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Dia a dia" })), tabela(COLS, S.slice().reverse())));
+};
+
+/* ---------- 11. Equipe ---------- */
+TELAS.equipe = async (c) => {
+ const ps = await q(sb.from("perfis").select("id,nome,email,papel,criado").order("criado"));
+ const PAP = { admin: "Administração", equipe: "Equipe (prospecção)", pendente: "Aguardando liberação", bloqueado: "Bloqueado" };
+ cab(c, "Equipe e permissões", "Quem acessa o painel e o que cada um pode ver.");
+ c.append(h("div", { class: "card" }, kv([["Administração", "Vê e altera todos os módulos."], ["Equipe (prospecção)", "Vê só Prospecção e WhatsApp, e só os contatos que estão com ela."], ["Aguardando liberação", "Criou conta, mas não vê nada até ser liberada."], ["Bloqueado", "Não entra mais no painel."]])));
+ c.append(h("div", { class: "card" }, tabela([["Nome", (p) => p.nome || "—"], ["E-mail", (p) => p.email], ["Desde", (p) => DIA(p.criado)], ["Permissão", (p) => {
+  if (p.id === EU.id) return pill(PAP[p.papel], "azul");
+  const s = h("select", { class: "sel", "aria-label": "Permissão de " + (p.email || "") }, Object.entries(PAP).map(([k, t]) => h("option", { value: k, text: t, selected: k === p.papel })));
+  s.onclick = (e) => e.stopPropagation();
+  s.onchange = async () => { if (!confirm("Mudar a permissão de " + (p.email || p.nome) + " para “" + PAP[s.value] + "”?")) { s.value = p.papel; return; }
+   try { await q(sb.from("perfis").update({ papel: s.value }).eq("id", p.id)); toast("Permissão atualizada."); p.papel = s.value; } catch (e) { s.value = p.papel; erro(e); } };
+  return s; }]], ps)));
+};
+
+/* ---------- 12. Histórico ---------- */
+TELAS.historico = async (c) => {
+ const hs = await q(sb.from("historico").select("id,lead_id,status,por,quando").order("quando", { ascending: false }).limit(300));
+ const ids = [...new Set(hs.map((x) => x.lead_id))]; const nomes = {};
+ for (let i = 0; i < ids.length; i += 150) (await q(sb.from("leads").select("id,nome").in("id", ids.slice(i, i + 150)))).forEach((l) => nomes[l.id] = l.nome);
+ const pf = Object.fromEntries((await q(sb.from("perfis").select("id,nome,email"))).map((p) => [p.id, p.nome || p.email]));
+ const COLS = [["Quando", (x) => DT(x.quando)], ["Contato", (x) => nomes[x.lead_id] || "(cadastro de teste apagado)"], ["Mudou para", (x) => stPill(x.status)], ["Por", (x) => x.por ? (pf[x.por] || "usuário") : "sistema automático"]];
+ cab(c, "Histórico e auditoria", "As últimas 300 mudanças de situação. Nada é apagado de vez: o que sai vai para a lixeira.", h("button", { class: "btn sm sec", type: "button", onclick: () => csv("historico", COLS, hs) }, ic("dl"), "Baixar CSV"));
+ c.append(h("div", { class: "card" }, tabela(COLS, hs, (x) => nomes[x.lead_id] ? detLead(x.lead_id) : null)));
+};
+
+/* ---------- 13. Configurações ---------- */
+TELAS.config = async (c) => {
+ const cf = await q(sb.from("config").select("chave,valor").order("chave")); const C = Object.fromEntries(cf.map((x) => [x.chave, x.valor]));
+ const TOG = [["robo_ligado", "Robô do WhatsApp", "Manda as primeiras mensagens de prospecção, dentro do horário e do limite do dia."], ["email_prosp_ligado", "E-mail de prospecção", "Manda e-mails para contatos que ainda não foram abordados."], ["email_seq_ligado", "Sequência de e-mails", "Acompanha cada prestador até o fim do cadastro."], ["aprovacao_auto", "Aprovação automática", "Fichas do site são aprovadas na hora e recebem o link de pagamento."], ["pedido_sem_prestador_avisa_cliente", "Avisar cliente sem prestador", "Manda aviso ao cliente quando nenhum prestador aceita o pedido."]];
+ const SEG = /key|token|secret|senha|chave_interna|webhook/i;
+ cab(c, "Configurações", "Liga e desliga as automações. Chaves de integração ficam escondidas.");
+ c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Automações" })), TOG.map(([k, t, d]) => {
+  const inp = h("input", { type: "checkbox", checked: C[k] === "sim" });
+  inp.onchange = async () => { const v = inp.checked ? "sim" : "nao"; if (!confirm((inp.checked ? "Ligar" : "Desligar") + " “" + t + "”?")) { inp.checked = !inp.checked; return; }
+   try { await q(sb.from("config").upsert({ chave: k, valor: v }, { onConflict: "chave" })); toast(t + (inp.checked ? " ligado." : " desligado.")); } catch (e) { inp.checked = !inp.checked; erro(e); } };
+  return h("div", { class: "tog" }, h("div", null, h("b", { text: t }), h("div", { class: "msg", style: "margin:2px 0 0", text: d })), h("label", { class: "sw" }, inp, h("span")));
+ })));
+ c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Todos os parâmetros" })), tabela([["Chave", (x) => x.chave], ["Valor", (x) => SEG.test(x.chave) ? "•••••• (escondido)" : String(x.valor || "").slice(0, 80)]], cf)));
+};
+
+/* ---------- início ---------- */
+sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") tela("telaAuth"); });
+iniciar().catch((e) => { tela("telaAuth"); $("#aMsg").className = "msg err"; $("#aMsg").textContent = "Não consegui conectar: " + (e.message || e); });
+</script>
+</body>
+</html>
