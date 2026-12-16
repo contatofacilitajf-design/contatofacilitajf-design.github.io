@@ -1049,12 +1049,13 @@ async function cardSegmento() {
    lista.map((x) => h("option", { value: x.sub, text: x.sub + " (" + N(x[campo]) + ")", selected: x.sub === atual })));
   const qtd = h("input", { class: "inp", type: "number", min: "0", max: "1000", inputmode: "numeric", value: C[chQtd] || "" });
   const bt = h("button", { class: "btn sm", type: "button" }, ic("check"), "Salvar");
-  const st = h("div", { class: "msg", text: C[chLig] === "sim" ? canal + " ligado." : canal + " desligado em Configurações." });
+  const st = h("div", { class: "msg", text: C[chLig] === "sim" ? canal + " ligado." : canal + " pausado. Ao salvar, ele liga de novo." });
   bt.onclick = async () => { const n = Number(qtd.value);
    if (!(n >= 0 && n <= 1000)) return toast("Quantidade por dia entre 0 e 1000.");
    if (!confirm(canal + ": " + (sel.value ? "segmento “" + sel.value + "”" : "todos os segmentos") + ", " + n + " por dia. Confirmar?")) return;
-   try { await q(sb.from("config").upsert([{ chave: chSeg, valor: sel.value }, { chave: chQtd, valor: String(n) }], { onConflict: "chave" }));
-    await q(sb.rpc("prospectar_agora")).catch(() => null);
+   try { const r = await q(sb.rpc("salvar_segmento", { p_canal: canal === "WhatsApp" ? "whatsapp" : "email", p_sub: sel.value, p_qtd: n }));
+    if (r && r !== "ok") { toast(canal + ": " + r); st.textContent = r; return; }
+    st.textContent = canal + " ligado, mandando para " + (sel.value ? "“" + sel.value + "”" : "todos os segmentos") + ", até " + n + " por dia.";
     toast(canal + ": salvo e os envios já começaram."); } catch (e) { erro(e); } };
   return h("div", { class: "fld", style: "margin:0" }, h("h4", { text: rot, style: "margin:0 0 8px" }),
    h("label", { text: "Segmento (contatos disponíveis)" }), sel,
