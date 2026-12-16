@@ -276,7 +276,7 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
   <div class="auth-logo"><img src="/logo-escuro.svg" alt="Facilita JF"></div>
   <h1>Criar senha nova</h1>
   <p>Digite a senha nova duas vezes.</p>
-  <div class="fld"><label for="nSenha">Senha nova</label><input class="inp" id="nSenha" type="password" autocomplete="new-password" minlength="8" required></div>
+  <div class="fld"><label for="nSenha">Senha nova</label><input class="inp" id="nSenha" type="password" autocomplete="new-password" minlength="10" required></div>
   <div class="fld"><label for="nSenha2">Repita a senha</label><input class="inp" id="nSenha2" type="password" autocomplete="new-password" minlength="8" required></div>
   <button class="btn full" type="submit">Salvar senha</button>
   <div class="msg" id="nMsg" role="status"></div>
@@ -781,6 +781,12 @@ function editLead(L, pf) {
   return inp; };
  const inPerfil = escolhe(false, "perfil"), inServ = escolhe(true, "servico");
  desenha();
+ const igUser = h("input", { class: "inp", placeholder: "@perfil", value: P.instagram ? "@" + P.instagram : "" });
+ const igp = Array.isArray(P.instagram_posts) ? P.instagram_posts : [];
+ const [ig1, ig2, ig3] = [0, 1, 2].map((i) => h("input", { class: "inp", type: "url", inputmode: "url", placeholder: "https://www.instagram.com/p/…", value: igp[i] || "" }));
+ const blocoIg = h("div", null, h("h3", { text: "Instagram", style: "margin:16px 0 8px" }),
+  h("p", { class: "msg", style: "margin:0 0 8px", text: "Cole o @ e o link de até 3 publicações (no Instagram: ••• na publicação > Copiar link). Elas aparecem na ficha do prestador no site." }),
+  h("div", { class: "fld" }, h("label", { text: "Perfil" }), igUser), h("div", { class: "fld" }, h("label", { text: "Publicações" }), ig1, ig2, ig3));
  const blocoFotos = h("div", null, h("h3", { text: "Fotos", style: "margin:16px 0 8px" }),
   h("div", { class: "fld" }, h("label", { text: "Foto de perfil" }), caixaPerfil, h("div", null, h("button", { class: "btn sm sec", type: "button", style: "margin-top:8px", onclick: () => inPerfil.click() }, ic("dl"), "Escolher foto de perfil")), inPerfil),
   h("div", { class: "fld" }, h("label", { text: "Fotos de serviço (opcional)" }), caixaServ, h("div", null, h("button", { class: "btn sm sec", type: "button", style: "margin-top:8px", onclick: () => inServ.click() }, ic("dl"), "Adicionar fotos de serviço")), inServ), fMsg);
@@ -790,7 +796,7 @@ function editLead(L, pf) {
   h("h3", { text: "Dados do contato", style: "margin:0 0 8px" }), grade(fNome, fTel, fEmail, fBairro, fSub, fCat),
   h("div", { class: "fld" }, h("label", { text: "Situação" }), sit), fAnot,
   h("h3", { text: "Classificação", style: "margin:16px 0 8px" }), grade(fVinc, fCort, fCad, fOper), fPub,
-  h("h3", { text: "Perfil no site", style: "margin:16px 0 8px" }), grade(fpNome, fpServ, fpBai, fpDias, fpHor, fpPreco), fpSobre, blocoFotos,
+  h("h3", { text: "Perfil no site", style: "margin:16px 0 8px" }), grade(fpNome, fpServ, fpBai, fpDias, fpHor, fpPreco), fpSobre, blocoFotos, blocoIg,
   h("div", { style: "height:14px" }), ok, msg);
  const o = gaveta("Editar: " + (L.nome || ""), form);
  form.onsubmit = async (e) => { e.preventDefault();
@@ -801,7 +807,9 @@ function editLead(L, pf) {
    if (vinc.value === "cortesia" && !cort.value) { msg.className = "msg err"; msg.textContent = "Informe até quando vale a cortesia."; return; }
   }
   if (!up.nome) { msg.className = "msg err"; msg.textContent = "O nome não pode ficar vazio."; return; }
-  const per = { nome_exibicao: pNome.value.trim(), servicos: pServ.value.trim(), bairros: pBai.value.trim(), dias: pDias.value.trim(), horarios: pHor.value.trim(), faixa_preco: pPreco.value.trim(), sobre: pSobre.value.trim() };
+  const posts = [ig1, ig2, ig3].map((i) => i.value.trim().split("?")[0]).filter(Boolean);
+  if (posts.some((u) => !/^https:\/\/(www\.)?instagram\.com\/(p|reel)\/[A-Za-z0-9_-]+\/?$/.test(u))) { msg.className = "msg err"; msg.textContent = "Os links do Instagram precisam ser de publicação, assim: https://www.instagram.com/p/XXXX/"; return; }
+  const per = { instagram: igUser.value.trim().replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//, "").replace(/[/?].*$/, ""), instagram_posts: posts, nome_exibicao: pNome.value.trim(), servicos: pServ.value.trim(), bairros: pBai.value.trim(), dias: pDias.value.trim(), horarios: pHor.value.trim(), faixa_preco: pPreco.value.trim(), sobre: pSobre.value.trim() };
   per.foto_url = fotoPerfil; per.fotos = fotos;
   const temPerfil = pf || Object.values(per).some((v) => Array.isArray(v) ? v.length : Boolean(v));
   ok.disabled = true; msg.className = "msg"; msg.textContent = "Salvando…";
@@ -956,6 +964,8 @@ TELAS.whatsapp = async (c) => {
    x.ultima.direcao === "recebida" ? pill("Aguardando", "amarelo") : falhou(x) ? pill(motivoFalha(x.ultima.erro)[0], "vermelho") : null, h("span", { class: "rm", text: ha(x.ultima.criado) })))) : vazio("Nenhuma conversa neste filtro.")));
 };
 async function conversa(x, nome) {
+ if (!x.lead_id) { const ach = await q(sb.from("leads").select("id").eq("tel", soDig(x.tel).slice(-11)).limit(1)).catch(() => []); if (ach && ach[0]) x.lead_id = ach[0].id; }
+ const LL = x.lead_id ? await q(sb.from("leads").select("id,assumir,assumir_motivo").eq("id", x.lead_id).maybeSingle()).catch(() => null) : null;
  const ms = await q(sb.from("mensagens").select("direcao,texto,situacao,erro,criado,tipo").eq("telefone", x.tel).order("criado").limit(300)).catch(erro); if (!ms) return;
  const th = h("div", { class: "thread" }, ms.map((m) => h("div", { class: "bub " + (m.direcao === "recebida" ? "in" : "out") }, m.texto || "[" + m.tipo + "]", h("small", { text: DT(m.criado) + (m.direcao === "enviada" ? " · " + ({ sent: "enviada", delivered: "entregue", read: "lida", failed: "falhou", falhou: "falhou", enviada: "enviada" }[m.situacao] || m.situacao || "") : "") }),
   /fail|falhou/.test(m.situacao || "") ? h("small", { style: "display:block;color:#B42318;margin-top:4px", text: motivoFalha(m.erro).join(": ") }) : null)));
@@ -967,7 +977,14 @@ async function conversa(x, nome) {
    const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.erro || "não enviou");
    msg.textContent = "Enviada."; txt.value = ""; o.remove(); conversa(x, nome);
   } catch (e) { msg.className = "msg err"; msg.textContent = e.message; } finally { env.disabled = false; } };
- const o = gaveta(nome || x.tel, kv([["Telefone", x.tel]]), th, admin() && x.lead_id ? h("div", { class: "fld" }, txt, h("div", { class: "chips" }, env, h("a", { class: "btn sm sec", href: "https://wa.me/55" + soDig(x.tel), target: "_blank", rel: "noopener" }, ic("ext"), "Abrir no meu WhatsApp")), msg,
+ const quem = LL ? h("div", { class: "al " + (LL.assumir ? "medio" : "ok"), style: "margin:8px 0" }, ic(LL.assumir ? "user" : "wa"), LL.assumir ? "Você está atendendo: o robô não responde esta pessoa." : "O robô está respondendo esta pessoa.") : null;
+ const troca = LL && admin() ? h("button", { class: "btn sm " + (LL.assumir ? "green" : "sec"), type: "button", onclick: async () => {
+   try { if (LL.assumir) { const { data: { session } } = await sb.auth.getSession();
+     const r = await fetch("https://xykztgmsdsztlljkruqx.supabase.co/functions/v1/robo-whatsapp?acao=reativar_robo", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ lead_id: LL.id }) });
+     if (!r.ok) throw new Error("não consegui devolver ao robô"); toast("Devolvido ao robô."); }
+    else { await q(sb.from("leads").update({ assumir: true, assumir_motivo: "Você pegou a conversa", assumir_quando: new Date().toISOString() }).eq("id", LL.id)); toast("Conversa com você. O robô parou de responder esta pessoa."); }
+    o.remove(); conversa(x, nome); } catch (e) { erro(e); } } }, ic(LL.assumir ? "refresh" : "user"), LL.assumir ? "Devolver para o robô" : "Pegar para mim") : null;
+ const o = gaveta(nome || x.tel, kv([["Telefone", x.tel]]), quem, troca, th, admin() && x.lead_id ? h("div", { class: "fld" }, txt, h("div", { class: "chips" }, env, h("a", { class: "btn sm sec", href: "https://wa.me/55" + soDig(x.tel), target: "_blank", rel: "noopener" }, ic("ext"), "Abrir no meu WhatsApp")), msg,
   h("p", { class: "msg", text: "A Meta só deixa mandar mensagem livre até 24 horas depois da última mensagem da pessoa." })) : null);
  setTimeout(() => { th.scrollTop = th.scrollHeight; }, 30);
 }
@@ -990,7 +1007,7 @@ TELAS.cobrancas = async (c) => {
  cab(c, "Cobranças e assinaturas", "Mensalidades dos prestadores e avisos dos meios de pagamento.");
  c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Faturas" })), ft.length ? tabela([["Referência", (f) => f.referencia], ["Vencimento", (f) => DIA(f.vencimento)], ["Valor", (f) => BRL(f.valor), "n"], ["Situação", (f) => pill(f.situacao, f.situacao === "paga" ? "verde" : f.situacao === "atrasada" ? "vermelho" : "amarelo")]], ft, (f) => detLead(f.lead_id))
   : vazio("Nenhuma fatura registrada ainda.", "As mensalidades passam a aparecer aqui quando a cobrança recorrente for ligada.")));
- c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Avisos de pagamento (Cakto e Abacate Pay)" })), tabela([["Recebido", (e) => DT(e.recebido)], ["Evento", (e) => e.evento], ["E-mail", (e) => e.email], ["Valor", (e) => e.valor ? BRL(e.valor) : "—", "n"], ["Resultado", (e) => e.resultado]], ev)));
+ c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Avisos de pagamento (histórico)" })), tabela([["Recebido", (e) => DT(e.recebido)], ["Evento", (e) => e.evento], ["E-mail", (e) => e.email], ["Valor", (e) => e.valor ? BRL(e.valor) : "—", "n"], ["Resultado", (e) => e.resultado]], ev)));
 };
 
 /* ---------- 8. Marketing e site ---------- */
@@ -1196,14 +1213,23 @@ let _ordT; new MutationObserver(() => { clearTimeout(_ordT); _ordT = setTimeout(
 /* ---------- início ---------- */
 let RECUPERANDO = /type=recovery/.test(location.hash);
 sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") tela("telaAuth"); if (ev === "PASSWORD_RECOVERY") { RECUPERANDO = true; tela("telaNova"); } });
+async function senhaVazada(s) {
+ try { const hx = [...new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+  const r = await fetch("https://api.pwnedpasswords.com/range/" + hx.slice(0, 5), { headers: { "Add-Padding": "true" } }); if (!r.ok) return false;
+  return (await r.text()).split("\n").some((l) => { const [suf, n] = l.trim().split(":"); return suf === hx.slice(5) && Number(n) > 0; });
+ } catch { return false; }
+}
+const senhaFraca = (s) => s.length < 10 ? "Use pelo menos 10 caracteres." : !(/[a-zA-Z]/.test(s) && /\d/.test(s)) ? "Misture letras e números." : null;
 $("#fNova").onsubmit = async (e) => { e.preventDefault(); const a = $("#nSenha").value, b = $("#nSenha2").value, m = $("#nMsg");
- if (a.length < 8) { m.className = "msg err"; m.textContent = "Use pelo menos 8 caracteres."; return; }
+ if (senhaFraca(a)) { m.className = "msg err"; m.textContent = senhaFraca(a); return; }
  if (a !== b) { m.className = "msg err"; m.textContent = "As duas senhas não são iguais."; return; }
+ if (await senhaVazada(a)) { m.className = "msg err"; m.textContent = "Essa senha já apareceu em vazamentos na internet. Escolha outra."; return; }
  const { error } = await sb.auth.updateUser({ password: a });
  if (error) { m.className = "msg err"; m.textContent = error.message; return; }
  RECUPERANDO = false; history.replaceState(null, "", location.pathname); toast("Senha trocada."); iniciar(); };
 $("#aCriar").onclick = async () => { const em = $("#aEmail").value.trim(), se = $("#aSenha").value, m = $("#aMsg");
- if (!em || se.length < 8) { m.className = "msg err"; m.textContent = "Digite o seu e-mail e uma senha de pelo menos 8 caracteres, e toque aqui de novo."; return; }
+ if (!em || senhaFraca(se)) { m.className = "msg err"; m.textContent = "Digite o seu e-mail e uma senha de pelo menos 10 caracteres, com letras e números, e toque aqui de novo."; return; }
+ if (await senhaVazada(se)) { m.className = "msg err"; m.textContent = "Essa senha já apareceu em vazamentos na internet. Escolha outra."; return; }
  const { data, error } = await sb.auth.signUp({ email: em, password: se, options: { emailRedirectTo: location.origin + "/painel/" } });
  if (error) { m.className = "msg err"; m.textContent = /registered|exists/i.test(error.message) ? "Este e-mail já tem conta. Use Entrar." : error.message; return; }
  m.className = "msg"; m.textContent = data.session ? "Acesso pedido. A administração precisa liberar." : "Pedido feito. Abra o seu e-mail, confirme o link e depois entre aqui. A administração libera o acesso."; };
