@@ -45,7 +45,7 @@
 <header><div class="wrap"><a href="/"><img src="/logo.svg" alt="Facilita JF"></a><span class="dica">Precisou? Facilita.</span></div></header>
 <main><div class="wrap">
   <h1>Envie suas fotos</h1>
-  <p class="lead">Para aparecer no site, precisamos de uma foto sua e de pelo menos 3 fotos de serviços que você já fez. Fotos bem iluminadas e do trabalho pronto trazem mais clientes.</p>
+  <p class="lead">Para aparecer no site, precisamos de uma foto sua, de rosto e bem iluminada. Se quiser, mande também fotos de serviços que você já fez: elas são opcionais, mas trazem mais clientes.</p>
 
   <form id="f" novalidate>
     <label>Seu nome<input type="text" id="nome" maxlength="80" autocomplete="name"></label>
@@ -62,10 +62,10 @@
     </div>
 
     <div>
-      <label for="inServ">Fotos de serviços * <span class="dica" id="contServ">(0 de 8, mínimo 3)</span></label>
+      <label for="inServ">Fotos de serviços (opcional) <span class="dica" id="contServ">(0 de 8)</span></label>
       <span class="dica">Trabalhos que você já fez. Pode escolher várias de uma vez.</span>
       <div class="grade" id="prevServ"></div>
-      <div class="escolher" style="margin-top:8px"><button type="button" class="btn btn-sec" id="btServ">Adicionar fotos de serviços</button></div>
+      <div class="escolher" style="margin-top:8px"><button type="button" class="btn btn-sec" id="btServ">Adicionar fotos de serviços (opcional)</button></div>
       <input type="file" id="inServ" accept="image/*" multiple hidden>
     </div>
 
@@ -80,7 +80,7 @@
 <script>
 (() => {
   const URL_FUNCAO = "https://xykztgmsdsztlljkruqx.supabase.co/functions/v1/receber-fotos";
-  const MIN = 3, MAX = 8;
+  const MIN = 0, MAX = 8;
   const $ = (id) => document.getElementById(id);
   let perfil = null; let servs = [];
 
@@ -112,7 +112,7 @@
       x.onclick = () => { servs.splice(idx, 1); desenha(); };
       fig.append(i, x); g.append(fig);
     });
-    $("contServ").textContent = "(" + servs.length + " de " + MAX + ", mínimo " + MIN + ")";
+    $("contServ").textContent = "(" + servs.length + " de " + MAX + ")";
     $("btServ").hidden = servs.length >= MAX;
   }
 

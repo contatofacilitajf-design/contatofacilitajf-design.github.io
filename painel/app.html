@@ -760,7 +760,7 @@ function editLead(L, pf) {
  desenha();
  const blocoFotos = h("div", null, h("h3", { text: "Fotos", style: "margin:16px 0 8px" }),
   h("div", { class: "fld" }, h("label", { text: "Foto de perfil" }), caixaPerfil, h("div", null, h("button", { class: "btn sm sec", type: "button", style: "margin-top:8px", onclick: () => inPerfil.click() }, ic("dl"), "Escolher foto de perfil")), inPerfil),
-  h("div", { class: "fld" }, h("label", { text: "Fotos de serviço (pelo menos 3 para publicar)" }), caixaServ, h("div", null, h("button", { class: "btn sm sec", type: "button", style: "margin-top:8px", onclick: () => inServ.click() }, ic("dl"), "Adicionar fotos de serviço")), inServ), fMsg);
+  h("div", { class: "fld" }, h("label", { text: "Fotos de serviço (opcional)" }), caixaServ, h("div", null, h("button", { class: "btn sm sec", type: "button", style: "margin-top:8px", onclick: () => inServ.click() }, ic("dl"), "Adicionar fotos de serviço")), inServ), fMsg);
  const msg = h("div", { class: "msg" }), ok = h("button", { class: "btn full", type: "submit" }, ic("check"), "Salvar alterações");
  const grade = (...x) => h("div", { class: "grid2 ed-g", style: "display:grid;grid-template-columns:1fr 1fr;gap:0 14px" }, ...x);
  const form = h("form", null,
