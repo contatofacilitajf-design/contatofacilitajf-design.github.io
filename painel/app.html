@@ -955,18 +955,28 @@ TELAS.whatsapp = async (c) => {
  const ids = [...new Set(Object.values(conv).map((x) => x.lead_id).filter(Boolean))];
  const nomes = {}, stl = {}; for (let i = 0; i < ids.length; i += 150) (await q(sb.from("leads").select("id,nome,status").in("id", ids.slice(i, i + 150)))).forEach((l) => { nomes[l.id] = l.nome; stl[l.id] = l.status; });
  const falhou = (x) => /fail|falhou/.test(x.ultima.situacao || "");
- let lista = Object.values(conv);
+ const lixo = new Set((await q(sb.from("leads").select("tel").eq("status", "lixeira").limit(2000)).catch(() => [])).map((l) => soDig(l.tel || "").slice(-11)));
+ const oc = {}; String((await q(sb.from("config").select("valor").eq("chave", "conversas_ocultas").maybeSingle()).catch(() => null))?.valor || "").split(",").forEach((p) => { const [t, d] = p.split(":"); if (t) oc[t] = Number(d) || 0; });
+ let lista = Object.values(conv).filter((x) => stl[x.lead_id] !== "lixeira" && !lixo.has(soDig(x.tel).slice(-11)) && !(oc[soDig(x.tel).slice(-11)] && new Date(x.ultima.criado).getTime() <= oc[soDig(x.tel).slice(-11)]));
  const G = { todas: ["Todas", () => true], aguardando: ["Aguardando resposta", (x) => x.ultima.direcao === "recebida"], responderam: ["Responderam alguma vez", (x) => x.rec > 0], falhas: ["Última com falha", falhou] };
  cab(c, "WhatsApp e conversas", "Conversas do número oficial da Facilita JF (robô e respostas suas).");
  c.append(h("div", { class: "card" }, h("div", { class: "chips" }, Object.entries(G).map(([k, [t, fn]]) => h("button", { class: "chip" + (k === f ? " on" : ""), type: "button", onclick: () => { FILTRO.whatsapp = k; abrir("whatsapp"); } }, t + " (" + lista.filter(fn).length + ")"))),
   f === "falhas" ? (() => { const cont = {}; lista.filter(falhou).forEach((x) => { const t = motivoFalha(x.ultima.erro)[0]; cont[t] = (cont[t] || 0) + 1; });
    return h("div", { class: "card", style: "margin:12px 0 0;padding:12px 14px" }, h("h3", { text: "Por que falharam", style: "margin:0 0 6px" }),
     kv(Object.entries(cont).sort((a, b) => b[1] - a[1]).map(([t, n]) => [t, String(n)])),
-    h("p", { class: "msg", style: "margin:8px 0 0", text: "Toque numa conversa para ver a explicação. Números sem WhatsApp já vão para a lixeira sozinhos." })); })() : null,
+    h("p", { class: "msg", style: "margin:8px 0 0", text: "Toque numa conversa para ver a explicação. Quem não tem WhatsApp ou não pode receber vai para a lixeira sozinho e sai desta lista." })); })() : null,
   h("div", { style: "height:12px" }), lista.filter(G[f][1]).length ? h("div", { class: "rows" }, lista.filter(G[f][1]).map((x) => h("button", { class: "row", type: "button", onclick: () => conversa(x, nomes[x.lead_id]) },
    h("span", { class: "ri", style: "background:#E3F7EC;color:#12B76A" }, ic("wa")), h("span", { class: "rt" }, h("b", { text: nomes[x.lead_id] || x.tel }), h("small", { text: falhou(x) ? "Falhou: " + motivoFalha(x.ultima.erro)[0] + (stl[x.lead_id] === "lixeira" ? " (na lixeira)" : "") : (x.ultima.direcao === "recebida" ? "Recebida: " : "Enviada: ") + String(x.ultima.texto || "").slice(0, 90) })),
    x.ultima.direcao === "recebida" ? pill("Aguardando", "amarelo") : falhou(x) ? pill(motivoFalha(x.ultima.erro)[0], "vermelho") : null, h("span", { class: "rm", text: ha(x.ultima.criado) })))) : vazio("Nenhuma conversa neste filtro.")));
 };
+async function excluirConversa(x, nome) {
+ if (x.lead_id) { const L = await q(sb.from("leads").select("id,nome,status,anotacao").eq("id", x.lead_id).maybeSingle()).catch(() => null); if (L) return paraLixeira(L); }
+ if (!confirm("Excluir a conversa com " + (nome || x.tel) + "? Ela sai da lista. Se a pessoa escrever de novo, a conversa volta.")) return;
+ try { const atualOc = String((await q(sb.from("config").select("valor").eq("chave", "conversas_ocultas").maybeSingle()).catch(() => null))?.valor || "");
+  const t = soDig(x.tel).slice(-11); const novo = atualOc.split(",").filter((p) => p && p.split(":")[0] !== t).concat(t + ":" + Date.now()).join(",");
+  await q(sb.from("config").upsert({ chave: "conversas_ocultas", valor: novo }, { onConflict: "chave" }));
+  toast("Conversa excluída."); document.querySelectorAll(".ovl").forEach((o) => o.remove()); abrir(atual()); } catch (e) { erro(e); }
+}
 async function conversa(x, nome) {
  if (!x.lead_id) { const ach = await q(sb.from("leads").select("id").eq("tel", soDig(x.tel).slice(-11)).limit(1)).catch(() => []); if (ach && ach[0]) x.lead_id = ach[0].id; }
  const LL = x.lead_id ? await q(sb.from("leads").select("id,assumir,assumir_motivo").eq("id", x.lead_id).maybeSingle()).catch(() => null) : null;
@@ -988,7 +998,8 @@ async function conversa(x, nome) {
      if (!r.ok) throw new Error("não consegui devolver ao robô"); toast("Devolvido ao robô."); }
     else { await q(sb.from("leads").update({ assumir: true, assumir_motivo: "Você pegou a conversa", assumir_quando: new Date().toISOString() }).eq("id", LL.id)); toast("Conversa com você. O robô parou de responder esta pessoa."); }
     o.remove(); conversa(x, nome); } catch (e) { erro(e); } } }, ic(LL.assumir ? "refresh" : "user"), LL.assumir ? "Devolver para o robô" : "Pegar para mim") : null;
- const o = gaveta(nome || x.tel, kv([["Telefone", x.tel]]), quem, troca, th, admin() && x.lead_id ? h("div", { class: "fld" }, txt, h("div", { class: "chips" }, env, h("a", { class: "btn sm sec", href: "https://wa.me/55" + soDig(x.tel), target: "_blank", rel: "noopener" }, ic("ext"), "Abrir no meu WhatsApp")), msg,
+ const exc = admin() ? h("button", { class: "btn sm red", type: "button", onclick: () => excluirConversa(x, nome) }, ic("trash"), "Excluir conversa") : null;
+ const o = gaveta(nome || x.tel, kv([["Telefone", x.tel]]), quem, h("div", { class: "chips" }, troca, exc), th, admin() && x.lead_id ? h("div", { class: "fld" }, txt, h("div", { class: "chips" }, env, h("a", { class: "btn sm sec", href: "https://wa.me/55" + soDig(x.tel), target: "_blank", rel: "noopener" }, ic("ext"), "Abrir no meu WhatsApp")), msg,
   h("p", { class: "msg", text: "A Meta só deixa mandar mensagem livre até 24 horas depois da última mensagem da pessoa." })) : null);
  setTimeout(() => { th.scrollTop = th.scrollHeight; }, 30);
 }
