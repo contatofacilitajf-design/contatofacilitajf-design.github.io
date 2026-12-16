@@ -2,11 +2,11 @@
    Regras de segurança:
    - Só guarda em cache páginas e arquivos PÚBLICOS do próprio site.
    - Nunca toca em /painel/, /portal/, /pagar/, /pagamento-ok/, /fotos/, /sair/ nem em chamadas ao Supabase,
-     à Abacate Pay, à Cakto ou a qualquer outro servidor: essas vão sempre direto para a internet.
+     ao Mercado Pago ou a qualquer outro servidor: essas vão sempre direto para a internet.
    - Formulários não funcionam sem internet: o envio depende de o servidor confirmar.
    Atualização: cada versão tem um nome de cache novo; a página mostra "Nova versão disponível" e
    só troca quando a pessoa toca em "Atualizar" (ou quando todas as abas fecham). */
-const VERSAO = "facilita-2026-12-16-1";
+const VERSAO = "facilita-2026-12-16-2";
 const ESTATICO = "estatico-" + VERSAO;
 const PAGINAS = "paginas-" + VERSAO;
 const PRECACHE = [

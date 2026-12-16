@@ -49,6 +49,7 @@ main{max-width:1100px;margin:-28px auto 40px;padding:0 16px}
 .vazio .acoes{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 footer{text-align:center;color:var(--mut);font-size:13px;padding:24px 16px 40px}
 @media (max-width:560px){header nav .btn.sec{display:none}.hero{padding:28px 18px 50px}}
+.ig{margin-top:10px}.ig-t{font-weight:600;margin:0 0 6px}.ig .instagram-media{min-width:0!important;width:100%!important;max-width:540px;margin:0 0 10px!important}
 </style>
 </head>
 <body>
@@ -94,10 +95,15 @@ function desenha() {
     p.bairros ? h("p", { text: "Atende: " + p.bairros }) : null,
     p.dias || p.horarios ? h("p", { text: [p.dias, p.horarios].filter(Boolean).join(" · ") }) : null,
     p.faixa_preco ? h("p", { text: "Faixa de preço: " + p.faixa_preco }) : null,
-    p.sobre ? h("p", { text: p.sobre }) : null),
+    p.sobre ? h("p", { text: p.sobre }) : null,
+    (p.instagram_posts || []).length ? h("div", { class: "ig" }, h("p", { class: "ig-t", text: "Últimos trabalhos no Instagram" + (p.instagram ? " (@" + p.instagram + ")" : "") }),
+     ...(p.instagram_posts || []).slice(0, 3).map((u) => { const b = document.createElement("blockquote"); b.className = "instagram-media"; b.setAttribute("data-instgrm-permalink", u); b.setAttribute("data-instgrm-version", "14");
+      const a = document.createElement("a"); a.href = u; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Ver publicação no Instagram"; b.append(a); return b; })) :
+     (p.instagram ? h("p", null, h("a", { href: "https://instagram.com/" + p.instagram, target: "_blank", rel: "noopener", text: "Instagram: @" + p.instagram })) : null)),
    h("a", { class: "btn azul", href: "/pedir/?prestador=" + encodeURIComponent(p.ref), text: "Pedir orçamento" })));
  }
  box.append(g);
+ if (TODOS.some((p) => (p.instagram_posts || []).length)) { if (window.instgrm) window.instgrm.Embeds.process(); else if (!document.getElementById("igjs")) { const s = document.createElement("script"); s.id = "igjs"; s.async = true; s.src = "https://www.instagram.com/embed.js"; document.body.append(s); } }
 }
 document.getElementById("busca").addEventListener("input", desenha);
 fetch(URL_BASE + "/rest/v1/rpc/vitrine_prestadores", { method: "POST", headers: { apikey: CHAVE, "Content-Type": "application/json" }, body: "{}" })
