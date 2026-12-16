@@ -243,6 +243,9 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
  .tab.resp td:first-child{display:block;font-size:16px;font-weight:700;color:var(--tx);padding:0 0 6px;margin-bottom:4px;border-bottom:1px solid var(--line)}
  .tab.resp td:first-child:before{display:none}
  .tab.resp td.n{text-align:left}
+ .tab.resp td>*{min-width:0;max-width:100%}
+ .tab.resp .pill{white-space:normal;line-height:1.3}
+ .ed-g{grid-template-columns:1fr!important}
  .funil .fb{grid-template-columns:120px 1fr 54px}
  .kv{grid-template-columns:1fr}.kv dt{margin-top:6px}
 }
@@ -322,6 +325,7 @@ const $ = (s, r = document) => r.querySelector(s);
 
 /* ---------- ícones (traço simples, sem emoji) ---------- */
 const IC = {
+ edit: "M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z",
  home:"M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z",
  clip:"M9 3h6v3H9z M7 4.5H5V21h14V4.5h-2 M8 11h8 M8 15h6",
  ucheck:"M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M16 11l2 2 4-4",
@@ -389,7 +393,7 @@ async function q(p) { const { data, error, count } = await p; if (error) throw e
 
 const STATUS = {
  novo: "Novo", enviada: "1ª mensagem enviada", "follow-up": "Follow-up", respondeu: "Respondeu", interessado: "Interessado", negociando: "Negociando",
- "quase-fechado": "Quase fechado", cadastro: "Fez cadastro", ficha: "Ficha recebida", aprovado: "Aprovado, aguardando pagamento",
+ "quase-fechado": "Quase fechado", cadastro: "Pré-cadastro (falta a ficha)", ficha: "Ficha recebida", aprovado: "Aprovado, aguardando pagamento",
  assinou: "Pagante", nosite: "Publicado no site", "sem-interesse": "Sem interesse", recusado: "Recusado", "numero-errado": "Número errado",
  "nao-contatar": "Não contatar", "sem-whatsapp": "Sem WhatsApp", "fora-do-perfil": "Fora do perfil", lixeira: "Lixeira"
 };
@@ -700,7 +704,40 @@ async function detLead(id) {
   falta && falta.length ? h("div", { class: "al medio" }, ic("alert"), "Falta para publicar: " + falta.join(", ")) : null,
   h("div", { class: "chips" }, tel ? h("a", { class: "btn sm green", href: "https://wa.me/55" + tel, target: "_blank", rel: "noopener" }, ic("wa"), "Abrir WhatsApp") : null,
    admin() && !ATIVOS.includes(L.status) ? h("button", { class: "btn sm", type: "button", onclick: () => confirmarPix(L) }, ic("dollar"), "Confirmar pagamento por Pix") : null,
-   h("a", { class: "btn sm sec", href: "/painel/editar/", target: "_blank", rel: "noopener" }, ic("ext"), "Editar cadastro completo")));
+   admin() ? h("button", { class: "btn sm sec", type: "button", onclick: () => editLead(L, pf) }, ic("edit"), "Editar cadastro") : null));
+}
+/* Editar o cadastro no próprio painel */
+function editLead(L, pf) {
+ const campo = (rot, val, tipo) => { const i = tipo === "area" ? h("textarea", { class: "inp", rows: 3 }) : h("input", { class: "inp", type: tipo || "text" }); i.value = val == null ? "" : String(val); return [i, h("div", { class: "fld" }, h("label", { text: rot }), i)]; };
+ const [nome, fNome] = campo("Nome", L.nome), [tel, fTel] = campo("WhatsApp", L.tel, "tel"), [email, fEmail] = campo("E-mail", L.email, "email");
+ const [sub, fSub] = campo("Serviço", L.sub), [cat, fCat] = campo("Categoria", L.categoria), [bairro, fBairro] = campo("Bairro", L.bairro);
+ const [anot, fAnot] = campo("Anotação", L.anotacao, "area");
+ const sit = h("select", { class: "sel" }, Object.entries(STATUS).map(([k, t]) => h("option", { value: k, text: t, selected: k === L.status })));
+ if (!STATUS[L.status]) sit.prepend(h("option", { value: L.status || "", text: L.status || "—", selected: true }));
+ const P = pf || {};
+ const [pNome, fpNome] = campo("Nome de exibição no site", P.nome_exibicao), [pServ, fpServ] = campo("Serviços", P.servicos), [pBai, fpBai] = campo("Bairros que atende", P.bairros);
+ const [pDias, fpDias] = campo("Dias", P.dias), [pHor, fpHor] = campo("Horários", P.horarios), [pPreco, fpPreco] = campo("Faixa de preço", P.faixa_preco), [pSobre, fpSobre] = campo("Sobre o trabalho", P.sobre, "area");
+ const msg = h("div", { class: "msg" }), ok = h("button", { class: "btn full", type: "submit" }, ic("check"), "Salvar alterações");
+ const grade = (...x) => h("div", { class: "grid2 ed-g", style: "display:grid;grid-template-columns:1fr 1fr;gap:0 14px" }, ...x);
+ const form = h("form", null,
+  h("h3", { text: "Dados do contato", style: "margin:0 0 8px" }), grade(fNome, fTel, fEmail, fBairro, fSub, fCat),
+  h("div", { class: "fld" }, h("label", { text: "Situação" }), sit), fAnot,
+  h("h3", { text: "Perfil no site", style: "margin:16px 0 8px" }), grade(fpNome, fpServ, fpBai, fpDias, fpHor, fpPreco), fpSobre,
+  ok, msg);
+ const o = gaveta("Editar: " + (L.nome || ""), form);
+ form.onsubmit = async (e) => { e.preventDefault();
+  const up = { nome: nome.value.trim(), tel: soDig(tel.value) || null, email: email.value.trim().toLowerCase() || null, sub: sub.value.trim(), categoria: cat.value.trim(), bairro: bairro.value.trim(), anotacao: anot.value.trim() };
+  if (sit.value && sit.value !== L.status) up.status = sit.value;
+  if (!up.nome) { msg.className = "msg err"; msg.textContent = "O nome não pode ficar vazio."; return; }
+  const per = { nome_exibicao: pNome.value.trim(), servicos: pServ.value.trim(), bairros: pBai.value.trim(), dias: pDias.value.trim(), horarios: pHor.value.trim(), faixa_preco: pPreco.value.trim(), sobre: pSobre.value.trim() };
+  const temPerfil = pf || Object.values(per).some(Boolean);
+  ok.disabled = true; msg.className = "msg"; msg.textContent = "Salvando…";
+  try {
+   await q(sb.from("leads").update(up).eq("id", L.id));
+   if (temPerfil) await q(sb.from("prestador_perfil").upsert({ lead_id: L.id, ...per, atualizado: new Date().toISOString() }, { onConflict: "lead_id" }));
+   toast("Cadastro salvo."); o.remove(); document.querySelectorAll(".ovl").forEach((x) => x.remove()); detLead(L.id);
+  } catch (er) { ok.disabled = false; msg.className = "msg err"; msg.textContent = er.message || String(er); }
+ };
 }
 /* Pagamento recebido por Pix na chave CNPJ (enquanto o gateway não está liberado) */
 function confirmarPix(L) {
@@ -872,7 +909,7 @@ TELAS.site = async (c) => {
  const L = Object.fromEntries(ls.map((l) => [l.id, l]));
  const faltas = {}; await Promise.all(pf.map(async (p) => { faltas[p.lead_id] = await q(sb.rpc("falta_no_cadastro", { lid: p.lead_id })).catch(() => null); }));
  cab(c, "Publicação no site", "Perfis dos prestadores e o que falta para cada um aparecer no site.");
- c.append(h("div", { class: "al medio" }, ic("alert"), "A página pública que lista os prestadores ainda não existe no site. Publicar aqui marca o prestador como “Publicado no site” e envia o e-mail de aviso a ele."));
+ c.append(h("div", { class: "al medio" }, ic("alert"), "Publicar aqui marca o prestador como “Publicado no site”: ele aparece na vitrine facilitajf.com.br/prestadores e recebe o e-mail de aviso."));
  c.append(h("div", { class: "card" }, tabela([["Prestador", (p) => p.nome_exibicao || (L[p.lead_id] || {}).nome], ["Serviços", (p) => p.servicos], ["Situação", (p) => stPill((L[p.lead_id] || {}).status)], ["Revisado", (p) => p.revisado ? pill("Sim", "verde") : pill("Não", "amarelo")],
   ["Falta", (p) => (faltas[p.lead_id] || []).length ? (faltas[p.lead_id] || []).join(", ") : pill("Completo", "verde")], ["", (p) => {
    const st = (L[p.lead_id] || {}).status; const ok = !(faltas[p.lead_id] || []).length;
@@ -883,12 +920,40 @@ TELAS.site = async (c) => {
 };
 
 /* ---------- 9. Prospecção e CRM ---------- */
+async function cardSegmento() {
+ const [segs, cf] = await Promise.all([q(sb.rpc("segmentos_prospeccao")).catch(() => []), q(sb.from("config").select("chave,valor").in("chave", ["robo_prioridade_sub", "robo_limite_dia", "robo_ligado", "email_segmento", "email_prosp_limite", "email_prosp_ligado"]))]);
+ const C = Object.fromEntries(cf.map((x) => [x.chave, x.valor]));
+ const bloco = (canal, chSeg, chQtd, chLig, campo, rot) => {
+  const lista = segs.filter((x) => x[campo] > 0).sort((a, b) => b[campo] - a[campo]);
+  let atual = (C[chSeg] || "").trim();
+  const casa = atual && lista.find((x) => x.sub.toLowerCase().startsWith(atual.toLowerCase())); if (casa) atual = casa.sub;
+  const sel = h("select", { class: "sel" }, h("option", { value: "", text: "Todos os segmentos (automático)" }),
+   atual && !lista.some((x) => x.sub === atual) ? h("option", { value: atual, text: atual + " (0 disponíveis)", selected: true }) : null,
+   lista.map((x) => h("option", { value: x.sub, text: x.sub + " (" + N(x[campo]) + ")", selected: x.sub === atual })));
+  const qtd = h("input", { class: "inp", type: "number", min: "0", max: "1000", inputmode: "numeric", value: C[chQtd] || "" });
+  const bt = h("button", { class: "btn sm", type: "button" }, ic("check"), "Salvar");
+  const st = h("div", { class: "msg", text: C[chLig] === "sim" ? canal + " ligado." : canal + " desligado em Configurações." });
+  bt.onclick = async () => { const n = Number(qtd.value);
+   if (!(n >= 0 && n <= 1000)) return toast("Quantidade por dia entre 0 e 1000.");
+   if (!confirm(canal + ": " + (sel.value ? "segmento “" + sel.value + "”" : "todos os segmentos") + ", " + n + " por dia. Confirmar?")) return;
+   try { await q(sb.from("config").upsert([{ chave: chSeg, valor: sel.value }, { chave: chQtd, valor: String(n) }], { onConflict: "chave" })); toast(canal + ": salvo. Vale a partir do próximo envio."); } catch (e) { erro(e); } };
+  return h("div", { class: "fld", style: "margin:0" }, h("h4", { text: rot, style: "margin:0 0 8px" }),
+   h("label", { text: "Segmento (contatos disponíveis)" }), sel,
+   h("label", { text: "Quantidade por dia", style: "margin-top:8px;display:block" }), h("div", { style: "display:flex;gap:8px;align-items:center" }, qtd, bt), st);
+ };
+ return h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("target"), "O que trabalhar agora")),
+  h("p", { class: "msg", style: "margin:0 0 12px", text: "Escolha o segmento e quantos contatos por dia. Vale a partir do próximo envio. Com um segmento escolhido, o robô manda só para ele; quando o segmento acabar, ele pausa e te avisa por e-mail." }),
+  h("div", { class: "grid2 ed-g", style: "display:grid;grid-template-columns:1fr 1fr;gap:18px" },
+   bloco("WhatsApp", "robo_prioridade_sub", "robo_limite_dia", "robo_ligado", "whatsapp", "WhatsApp (robô)"),
+   bloco("E-mail", "email_segmento", "email_prosp_limite", "email_prosp_ligado", "email", "E-mail de prospecção")));
+}
 TELAS.prospeccao = async (c) => {
  const st = await q(sb.rpc("resumo_status")); const cont = {}; st.forEach((r) => cont[r.status] = (cont[r.status] || 0) + Number(r.n));
  const ordem = ["novo", "enviada", "follow-up", "respondeu", "interessado", "negociando", "quase-fechado", "cadastro", "ficha", "aprovado", "assinou", "nosite", "sem-interesse", "numero-errado", "sem-whatsapp", "nao-contatar", "fora-do-perfil", "lixeira"];
  const max = Math.max(1, ...ordem.filter((k) => k !== "novo").map((k) => cont[k] || 0));
  let filtro = FILTRO.prospeccao || ""; delete FILTRO.prospeccao; let txt = "", pg = 0; const POR = 50;
  cab(c, "Prospecção e CRM", admin() ? "Funil dos contatos de prestadores e a lista para trabalhar." : "Os contatos que estão com você.");
+ if (admin()) c.append(await cardSegmento());
  c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("target"), "Funil"), h("span", { class: "msg", text: N(cont.novo || 0) + " contatos ainda sem abordagem" })),
   h("div", { class: "funil" }, ordem.filter((k) => k !== "novo" && cont[k]).map((k) => h("button", { class: "fb", type: "button", style: "border:0;background:transparent;text-align:left;padding:0", onclick: () => { filtro = k; pg = 0; carregar(); } },
    h("span", { text: STATUS[k] || k }), h("span", { class: "bar" }, h("span", { style: "width:" + Math.max(2, (cont[k] || 0) / max * 100) + "%" })), h("b", { text: N(cont[k]) }))))));
@@ -928,17 +993,26 @@ TELAS.relatorios = async (c) => {
 
 /* ---------- 11. Equipe ---------- */
 TELAS.equipe = async (c) => {
- const ps = await q(sb.from("perfis").select("id,nome,email,papel,criado").order("criado"));
+ const todos = await q(sb.from("perfis").select("id,nome,email,papel,criado").order("criado"));
+ const acs = await q(sb.from("prestador_acesso").select("user_id,lead_id")).catch(() => []);
+ const leadDe = Object.fromEntries(acs.map((a) => [a.user_id, a.lead_id]));
+ const lids = [...new Set(acs.map((a) => a.lead_id))];
+ const LD = lids.length ? Object.fromEntries((await q(sb.from("leads").select("id,nome,sub,status").in("id", lids))).map((l) => [l.id, l])) : {};
+ const ehPrest = (p) => p.papel === "prestador" || !!leadDe[p.id];
+ const ps = todos.filter((p) => !ehPrest(p)), prs = todos.filter(ehPrest);
  const PAP = { admin: "Administração", equipe: "Equipe (prospecção)", pendente: "Aguardando liberação", bloqueado: "Bloqueado" };
  cab(c, "Equipe e permissões", "Quem acessa o painel e o que cada um pode ver.");
  c.append(h("div", { class: "card" }, kv([["Administração", "Vê e altera todos os módulos."], ["Equipe (prospecção)", "Vê só Prospecção e WhatsApp, e só os contatos que estão com ela."], ["Aguardando liberação", "Criou conta, mas não vê nada até ser liberada."], ["Bloqueado", "Não entra mais no painel."]])));
- c.append(h("div", { class: "card" }, tabela([["Nome", (p) => p.nome || "—"], ["E-mail", (p) => p.email], ["Desde", (p) => DIA(p.criado)], ["Permissão", (p) => {
+ c.append(h("div", { class: "card" }, tabela([["Nome", (p) => p.nome || p.email || "—"], ["E-mail", (p) => p.email], ["Desde", (p) => DIA(p.criado)], ["Permissão", (p) => {
   if (p.id === EU.id) return pill(PAP[p.papel], "azul");
   const s = h("select", { class: "sel", "aria-label": "Permissão de " + (p.email || "") }, Object.entries(PAP).map(([k, t]) => h("option", { value: k, text: t, selected: k === p.papel })));
   s.onclick = (e) => e.stopPropagation();
   s.onchange = async () => { if (!confirm("Mudar a permissão de " + (p.email || p.nome) + " para “" + PAP[s.value] + "”?")) { s.value = p.papel; return; }
    try { await q(sb.from("perfis").update({ papel: s.value }).eq("id", p.id)); toast("Permissão atualizada."); p.papel = s.value; } catch (e) { s.value = p.papel; erro(e); } };
   return s; }]], ps)));
+ c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Prestadores com acesso (" + prs.length + ")" }), h("span", { class: "msg", text: "Entram na área do prestador (/portal), não no painel." })),
+  prs.length ? tabela([["Nome", (p) => (LD[leadDe[p.id]] || {}).nome || p.nome || p.email], ["E-mail", (p) => p.email], ["Serviço", (p) => (LD[leadDe[p.id]] || {}).sub || "—"], ["Situação", (p) => leadDe[p.id] ? stPill((LD[leadDe[p.id]] || {}).status) : pill("Sem cadastro ligado", "amarelo")], ["Desde", (p) => DIA(p.criado)]], prs, (p) => leadDe[p.id] ? detLead(leadDe[p.id]) : null)
+  : vazio("Nenhum prestador com acesso ainda.", "Quando um prestador criar a conta dele na área do prestador, ele aparece aqui.")));
 };
 
 /* ---------- 12. Histórico ---------- */
