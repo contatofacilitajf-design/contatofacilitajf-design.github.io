@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0B1B3F">
 <title>Painel Facilita JF</title>
+<script src="/servicos.js"></script>
 <link rel="manifest" href="/painel/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-icon.png">
@@ -389,6 +390,13 @@ function ha(s) {
  if (hh < 24) return "Há " + hh + " h"; const d = Math.round(hh / 24); return d === 1 ? "Ontem" : "Há " + d + " dias";
 }
 const soDig = (x) => String(x || "").replace(/\D/g, "");
+/* padrão de escrita: nomes e bairros com iniciais maiúsculas, telefone (32) 99999-9999 */
+const MINUS = new Set(["de", "da", "do", "das", "dos", "e", "di", "du", "del", "van", "von"]);
+const fmtNome = (x) => { const t = String(x ?? "").replace(/\s+/g, " ").trim(); if (!t || /\d{3}/.test(t) || /@|https?:/.test(t)) return t;
+ return t.toLowerCase().split(" ").map((w, i) => (i > 0 && MINUS.has(w)) ? w : w.split("-").map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join("-")).join(" "); };
+const fmtTel = (x) => { let d = soDig(x); if (d.length >= 12 && d.startsWith("55")) d = d.slice(2); if (d.length === 11) return "(" + d.slice(0, 2) + ") " + d.slice(2, 7) + "-" + d.slice(7); if (d.length === 10) return "(" + d.slice(0, 2) + ") " + d.slice(2, 6) + "-" + d.slice(6); return String(x ?? ""); };
+const fmtPorRotulo = (k, v) => { if (v == null || v instanceof Node || typeof v !== "string") return v; const r = String(k || "");
+ if (/whatsapp|telefone|celular/i.test(r)) return fmtTel(v); if (/^(nome|cliente|prestador|contato|profissional)\b|nome de exibição/i.test(r)) return fmtNome(v); if (/bairro|cidade/i.test(r) && !/bairros/i.test(r)) return fmtNome(v); return v; };
 function toast(t) { const e = $("#toast"); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 4200); }
 function erro(e) { const m = (e && (e.message || e.error_description)) || String(e || "erro"); toast(/Failed to fetch|NetworkError/i.test(m) ? "Sem conexão com a internet. Nada foi salvo." : "Erro: " + m); }
 async function q(p) { const { data, error, count } = await p; if (error) throw error; return count != null && data == null ? count : data; }
@@ -578,7 +586,7 @@ function tabela(cols, linhas, onRow) {
  return h("div", { class: "tw" }, h("table", { class: "tab resp" },
   h("thead", null, h("tr", null, cols.map((c) => h("th", { text: c[0], class: c[2] === "n" ? "n" : null })))),
   h("tbody", null, linhas.map((l) => h("tr", { class: onRow ? "cl" : null, onclick: onRow ? () => onRow(l) : null },
-   cols.map((c) => { const v = c[1](l); return h("td", { "data-l": c[0], class: c[2] === "n" ? "n" : null }, v instanceof Node ? v : (v == null || v === "" ? "—" : String(v))); }))))));
+   cols.map((c) => { const v = fmtPorRotulo(c[0], c[1](l)); return h("td", { "data-l": c[0], class: c[2] === "n" ? "n" : null }, v instanceof Node ? v : (v == null || v === "" ? "—" : String(v))); }))))));
 }
 function csv(nome, cols, linhas) {
  const esc = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
@@ -706,13 +714,28 @@ function gaveta(titulo, ...corpo) {
   h("div", { class: "drw", role: "dialog", "aria-label": titulo }, h("div", { class: "drw-h" }, h("h2", { text: titulo }), h("button", { class: "ico-btn", type: "button", "aria-label": "Fechar", onclick: () => o.remove() }, ic("x"))), corpo));
  document.body.append(o); return o;
 }
-const kv = (pares) => h("dl", { class: "kv" }, pares.filter((p) => p[1] != null && p[1] !== "").map(([k, v]) => [h("dt", { text: k }), h("dd", null, v instanceof Node ? v : String(v))]));
+const kv = (pares) => h("dl", { class: "kv" }, pares.filter((p) => p[1] != null && p[1] !== "").map(([k, v]) => [h("dt", { text: k }), h("dd", null, v instanceof Node ? v : String(fmtPorRotulo(k, String(v))))]));
+/* escolher serviços da lista única (servicos.js); valor = "A, B, C" */
+function seletorServicos(inicial) {
+ let lista = (window.FJ_LISTA ? window.FJ_LISTA(inicial) : String(inicial || "").split(/\s*,\s*/).filter(Boolean));
+ const chips = h("div", { class: "chips", style: "margin:0 0 8px" }), sel = h("select", { class: "inp sel" }), outro = h("input", { class: "inp", placeholder: "Outro serviço (escreva)" });
+ const desenha = () => { chips.innerHTML = ""; if (!lista.length) chips.append(h("small", { text: "Nenhum serviço escolhido." }));
+  lista.forEach((nm) => chips.append(h("button", { class: "chip on", type: "button", title: "Tirar", onclick: () => { lista = lista.filter((x) => x !== nm); desenha(); } }, nm + " ×")));
+  sel.innerHTML = ""; sel.append(h("option", { value: "", text: lista.length ? "Adicionar outro serviço…" : "Escolher serviço…" }));
+  (window.FJ_SERVICOS || []).filter((g) => g.cat !== "outro").forEach((g) => sel.append(h("optgroup", { label: g.seg }, g.itens.filter((nm) => !lista.includes(nm)).map((nm) => h("option", { value: nm, text: nm }))))); };
+ sel.onchange = () => { if (sel.value && !lista.includes(sel.value)) lista.push(sel.value); desenha(); };
+ const add = h("button", { class: "btn sm sec", type: "button", onclick: () => { const t = outro.value.trim(); if (t && !lista.includes(t)) lista.push(t); outro.value = ""; desenha(); } }, "Adicionar");
+ desenha();
+ const el = h("div", { class: "fld" }, h("label", { text: "Serviços que faz (lista da Facilita)" }), chips, sel, h("div", { style: "display:flex;gap:8px;margin-top:8px" }, outro, add),
+  h("small", { text: "O pedido do cliente só é encaminhado para quem tem o serviço marcado aqui." }));
+ return { el, get value() { return lista.join(", "); } };
+}
 async function detLead(id) {
  const L = await q(sb.from("leads").select("*").eq("id", id).maybeSingle()).catch(erro); if (!L) return toast("Contato não encontrado.");
  const pf = admin() ? await q(sb.from("prestador_perfil").select("*").eq("lead_id", id).maybeSingle()).catch(() => null) : null;
  const falta = admin() && CADASTRADOS.includes(L.status) ? await q(sb.rpc("falta_no_cadastro", { lid: id })).catch(() => null) : null;
  const tel = soDig(L.tel);
- gaveta(L.nome || id,
+ gaveta(fmtNome(L.nome) || id,
   h("div", { class: "chips" }, stPill(L.status), L.categoria ? pill(L.categoria, "cinza") : null),
   L.status === "lixeira" ? h("div", { class: "al alto", style: "margin:8px 0" }, ic("trash"), "Na lixeira: " + motivoLixeira(L) + (L.apagado_em ? " (desde " + DT(L.apagado_em) + ")" : "")) : null,
   L.situacao_cadastral || L.vinculo ? (() => { const [ok, pq] = elegivel(L); return h("div", { class: "card", style: "padding:12px 14px" },
@@ -756,7 +779,8 @@ function editLead(L, pf) {
  const fVinc = fl("Vínculo comercial", vinc), fCort = fl("Cortesia válida até", cort), fCad = fl("Situação cadastral", cad), fOper = fl("Situação operacional", oper), fPub = fl("Publicação no site", pub);
  const mostraCort = () => { fCort.style.display = vinc.value === "cortesia" ? "" : "none"; }; vinc.onchange = mostraCort; mostraCort();
  const P = pf || {};
- const [pNome, fpNome] = campo("Nome de exibição no site", P.nome_exibicao), [pServ, fpServ] = campo("Serviços", P.servicos), [pBai, fpBai] = campo("Bairros que atende", P.bairros);
+ const [pNome, fpNome] = campo("Nome de exibição no site", P.nome_exibicao), [pBai, fpBai] = campo("Bairros que atende", P.bairros);
+ const pServ = seletorServicos(P.servicos || (L.ficha && L.ficha.servicos) || ""), fpServ = pServ.el;
  const [pDias, fpDias] = campo("Dias", P.dias), [pHor, fpHor] = campo("Horários", P.horarios), [pPreco, fpPreco] = campo("Faixa de preço", P.faixa_preco), [pSobre, fpSobre] = campo("Sobre o trabalho", P.sobre, "area");
  /* fotos: sobem na hora para o armazenamento; só entram no perfil ao salvar */
  const URLF = (k) => k ? (/^https?:/.test(k) ? k : sb.storage.from("fotos-prestadores").getPublicUrl(k).data.publicUrl) : "";
@@ -800,7 +824,7 @@ function editLead(L, pf) {
   h("h3", { text: "Dados do contato", style: "margin:0 0 8px" }), grade(fNome, fTel, fEmail, fBairro, fSub, fCat),
   h("div", { class: "fld" }, h("label", { text: "Situação" }), sit), fAnot,
   h("h3", { text: "Classificação", style: "margin:16px 0 8px" }), grade(fVinc, fCort, fCad, fOper), fPub,
-  h("h3", { text: "Perfil no site", style: "margin:16px 0 8px" }), grade(fpNome, fpServ, fpBai, fpDias, fpHor, fpPreco), fpSobre, blocoFotos, blocoIg,
+  h("h3", { text: "Perfil no site", style: "margin:16px 0 8px" }), grade(fpNome, fpBai, fpDias, fpHor, fpPreco), fpServ, fpSobre, blocoFotos, blocoIg,
   h("div", { style: "height:14px" }), ok, msg);
  const o = gaveta("Editar: " + (L.nome || ""), form);
  form.onsubmit = async (e) => { e.preventDefault();
@@ -844,6 +868,49 @@ function confirmarPix(L) {
   } catch (er) { ok.disabled = false; msg.className = "msg err"; msg.textContent = /duplicate|23505/.test(er.message || "") ? "Esse pagamento já foi registrado." : er.message; }
  };
 }
+/* ---------- Encaminhar pedido: prestadores pagos com o serviço marcado ---------- */
+const PAGOS = (l) => ["assinou", "nosite"].includes(l.status) || ["pagante", "fundador"].includes(l.vinculo);
+async function blocoEncaminhar(E) {
+ const d = E.dados || {}, serv = String(d["Serviço"] || ""), bairro = fmtNome(d.Bairro || ""), cli = fmtNome(d.Nome || ""), cliTel = fmtTel(d.WhatsApp || "");
+ const [ls, pfs] = await Promise.all([
+  q(sb.from("leads").select("id,nome,primeiro,tel,status,vinculo,sub,ficha,bairro").is("apagado_em", null).or("status.in.(assinou,nosite),vinculo.in.(pagante,fundador)")).catch(() => []),
+  q(sb.from("prestador_perfil").select("lead_id,nome_exibicao,servicos,bairros")).catch(() => [])]);
+ const PF = Object.fromEntries(pfs.map((p) => [p.lead_id, p]));
+ const servDe = (l) => (window.FJ_LISTA ? window.FJ_LISTA((PF[l.id] || {}).servicos || (l.ficha || {}).servicos || "") : []);
+ const cands = ls.filter(PAGOS).map((l) => ({ l, servs: servDe(l), pf: PF[l.id] || {} })).map((x) => ({ ...x, faz: x.servs.includes(serv), bairroOk: /juiz de fora|cidade toda|inteira/i.test(x.pf.bairros || "") || (bairro && new RegExp(bairro.replace(/[.*+?^${}()|[\]\\]/g, ""), "i").test(x.pf.bairros || "")) }))
+  .sort((a, b) => (b.faz - a.faz) || (b.bairroOk - a.bairroOk));
+ const nomeP = (x) => fmtNome(x.pf.nome_exibicao || x.l.nome);
+ const marc = new Map(cands.map((x) => [x.l.id, x.faz]));
+ const lista = h("div"), msgs = h("div"), aviso = h("div", { class: "msg" });
+ const txtPrest = (x) => `Oi, ${fmtNome(x.l.primeiro || String(x.l.nome || "").split(" ")[0])}! Aqui é a Jessica, da Facilita JF. Chegou um pedido para você:\n\n${serv} · ${bairro}\n${String(d["Descrição"] || "").trim()}\nPara quando: ${d["Para quando"] || "-"}\n\nCliente: ${cli} · ${cliTel}\n\nO cliente já sabe que você vai chamar. Pode falar direto com ele e combinar valor e horário. Depois me conta se deu certo!`;
+ const txtCli = (sel) => `Oi, ${cli.split(" ")[0]}! Aqui é a Jessica, da Facilita JF, sobre o seu pedido de ${serv.toLowerCase()}.\n\n${sel.length > 1 ? "Os profissionais indicados são:" : "O profissional indicado é:"}\n${sel.map((x) => "• " + nomeP(x) + " · " + fmtTel(x.l.tel)).join("\n")}\n\n${sel.length > 1 ? "Eles vão" : "Ele(a) vai"} te chamar no WhatsApp, e você também pode chamar direto. Qualquer coisa, estou por aqui!`;
+ const copia = (t) => { navigator.clipboard && navigator.clipboard.writeText(t).then(() => toast("Mensagem copiada."), () => toast("Não consegui copiar.")); };
+ const caixa = (titulo, tel, t) => h("div", { class: "card", style: "padding:10px 12px;margin:8px 0" }, h("b", { text: titulo }),
+  h("p", { class: "msg", style: "white-space:pre-wrap;margin:6px 0" , text: t }),
+  h("div", { class: "chips" }, h("button", { class: "btn sm sec", type: "button", onclick: () => copia(t) }, "Copiar"),
+   soDig(tel) ? h("a", { class: "btn sm green", href: "https://wa.me/55" + soDig(tel).replace(/^55(?=\d{10,11}$)/, "") + "?text=" + encodeURIComponent(t), target: "_blank", rel: "noopener" }, ic("wa"), "Abrir no WhatsApp") : null));
+ const redesenha = () => {
+  lista.innerHTML = "";
+  if (!cands.length) lista.append(h("p", { class: "msg", text: "Nenhum prestador pago ainda." }));
+  cands.forEach((x) => { const cb = h("input", { type: "checkbox" }); cb.checked = !!marc.get(x.l.id); cb.onchange = () => { marc.set(x.l.id, cb.checked); redesenha(); };
+   lista.append(h("label", { class: "row", style: "cursor:pointer" }, cb, h("span", { class: "rt" }, h("b", { text: nomeP(x) }), h("small", { text: fmtTel(x.l.tel) + " · " + (x.servs.join(", ") || "sem serviços marcados") })),
+    x.faz ? pill("Faz esse serviço", "verde") : pill("Não marcou esse serviço", "cinza"))); });
+  const sel = cands.filter((x) => marc.get(x.l.id)); msgs.innerHTML = "";
+  if (!cands.some((x) => x.faz)) aviso.textContent = "Nenhum prestador pago marcou \"" + serv + "\". Você pode marcar alguém manualmente ou avisar o cliente que está procurando.";
+  else aviso.textContent = "";
+  if (!sel.length) return;
+  msgs.append(h("h3", { text: "Mensagens", style: "margin:12px 0 4px" }));
+  sel.forEach((x) => msgs.append(caixa("Para " + nomeP(x) + " · " + fmtTel(x.l.tel), x.l.tel, txtPrest(x))));
+  msgs.append(caixa("Para o cliente " + cli + " · " + cliTel, d.WhatsApp, txtCli(sel)));
+  msgs.append(h("button", { class: "btn green", type: "button", onclick: async () => {
+   try { const nomes = sel.map(nomeP).join(", ");
+    await q(sb.from("envios").update({ etapa: "avisado", etapa_quando: new Date().toISOString(), prestador_id: sel.length === 1 ? sel[0].l.id : E.prestador_id,
+     obs: ((E.obs ? E.obs + " | " : "") + "Encaminhado em " + new Date().toLocaleDateString("pt-BR") + " para: " + nomes).slice(-2000) }).eq("id", E.id));
+    toast("Pedido marcado como encaminhado."); document.querySelectorAll(".ovl").forEach((o) => o.remove()); abrir(atual()); } catch (e) { erro(e); } } }, ic("check"), "Marcar como encaminhado"));
+ };
+ redesenha();
+ return h("div", { class: "card" }, h("h3", { text: "Encaminhar para prestadores" }), h("p", { class: "msg", style: "margin:0 0 8px", text: "Só aparecem prestadores que pagaram. Já vêm marcados os que fazem \"" + serv + "\"." }), aviso, lista, msgs);
+}
 async function detEnvio(id) {
  const E = await q(sb.from("envios").select("*").eq("id", id).maybeSingle()).catch(erro); if (!E) return toast("Registro não encontrado.");
  const d = E.dados || {}; const tel = soDig(d.WhatsApp);
@@ -854,13 +921,14 @@ async function detEnvio(id) {
   corpo.push(h("div", { class: "card" }, h("h3", { text: "Mudar a etapa do pedido" }), h("div", { class: "filtros" }, s, h("button", { class: "btn sm", type: "button", onclick: async () => {
    try { await q(sb.from("envios").update({ etapa: s.value, etapa_quando: new Date().toISOString() }).eq("id", id)); toast("Etapa atualizada."); o.remove(); abrir(atual()); } catch (e) { erro(e); } } }, "Salvar"))));
  }
+ if (E.tipo === "pedido" && admin()) corpo.push(await blocoEncaminhar(E));
  if (E.tipo !== "pedido" && admin()) {
   const muda = (sit) => async () => { try { await q(sb.from("envios").update({ situacao: sit }).eq("id", id)); toast("Cadastro marcado como " + sit + "."); o.remove(); abrir(atual()); } catch (e) { erro(e); } };
   corpo.push(h("div", { class: "chips" }, h("button", { class: "btn sm green", type: "button", onclick: muda("aprovada") }, ic("check"), "Aprovado"), h("button", { class: "btn sm sec", type: "button", onclick: muda("vista") }, "Marcar como visto"), h("button", { class: "btn sm red", type: "button", onclick: muda("recusada") }, ic("x"), "Recusar")));
  }
  if (tel) corpo.push(h("a", { class: "btn sm green", href: "https://wa.me/55" + tel.replace(/^55/, ""), target: "_blank", rel: "noopener" }, ic("wa"), "Abrir WhatsApp"));
  if (E.lead_id) corpo.push(h("button", { class: "btn sm sec", type: "button", onclick: () => { o.remove(); detLead(E.lead_id); } }, "Ver o contato ligado"));
- const o = gaveta((E.tipo === "pedido" ? "Pedido: " : "Cadastro: ") + (d.Nome || "sem nome"), corpo);
+ const o = gaveta((E.tipo === "pedido" ? "Pedido: " : "Cadastro: ") + (fmtNome(d.Nome) || "sem nome"), corpo);
 }
 const atual = () => location.hash.slice(2);
 
@@ -967,7 +1035,7 @@ TELAS.whatsapp = async (c) => {
     kv(Object.entries(cont).sort((a, b) => b[1] - a[1]).map(([t, n]) => [t, String(n)])),
     h("p", { class: "msg", style: "margin:8px 0 0", text: "Toque numa conversa para ver a explicação. Quem não tem WhatsApp ou não pode receber vai para a lixeira sozinho e sai desta lista." })); })() : null,
   h("div", { style: "height:12px" }), lista.filter(G[f][1]).length ? h("div", { class: "rows" }, lista.filter(G[f][1]).map((x) => h("button", { class: "row", type: "button", onclick: () => conversa(x, nomes[x.lead_id]) },
-   h("span", { class: "ri", style: "background:#E3F7EC;color:#12B76A" }, ic("wa")), h("span", { class: "rt" }, h("b", { text: nomes[x.lead_id] || x.tel }), h("small", { text: falhou(x) ? "Falhou: " + motivoFalha(x.ultima.erro)[0] + (stl[x.lead_id] === "lixeira" ? " (na lixeira)" : "") : (x.ultima.direcao === "recebida" ? "Recebida: " : "Enviada: ") + String(x.ultima.texto || "").slice(0, 90) })),
+   h("span", { class: "ri", style: "background:#E3F7EC;color:#12B76A" }, ic("wa")), h("span", { class: "rt" }, h("b", { text: fmtNome(nomes[x.lead_id]) || fmtTel(x.tel) }), h("small", { text: falhou(x) ? "Falhou: " + motivoFalha(x.ultima.erro)[0] + (stl[x.lead_id] === "lixeira" ? " (na lixeira)" : "") : (x.ultima.direcao === "recebida" ? "Recebida: " : "Enviada: ") + String(x.ultima.texto || "").slice(0, 90) })),
    x.ultima.direcao === "recebida" ? pill("Aguardando", "amarelo") : falhou(x) ? pill(motivoFalha(x.ultima.erro)[0], "vermelho") : null, h("span", { class: "rm", text: ha(x.ultima.criado) })))) : vazio("Nenhuma conversa neste filtro.")));
 };
 const MODELOS_WA = {
@@ -1039,15 +1107,66 @@ async function conversa(x, nome) {
 }
 
 /* ---------- 7. Financeiro ---------- */
+/* ---------- Contas a pagar ---------- */
+const hojeISO = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+const DDATA = (d) => d ? String(d).slice(0, 10).split("-").reverse().join("/") : "—";
+const grade2 = (...x) => h("div", { style: "display:grid;grid-template-columns:1fr 1fr;gap:0 14px" }, ...x);
+async function cardContasPagar() {
+ let cs = null; try { cs = await q(sb.from("contas_pagar").select("*").eq("cancelada", false).order("vencimento").limit(500)); } catch (e) { cs = null; }
+ const novo = admin() ? h("button", { class: "btn sm green", type: "button", onclick: () => formConta() }, ic("plus"), "Nova conta") : null;
+ const card = h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Contas a pagar" }), novo));
+ if (!cs) { card.append(h("p", { class: "msg", text: "As contas a pagar ainda não foram ligadas no banco de dados." })); return card; }
+ const hoje = hojeISO(), em7 = new Date(Date.now() + 7 * 864e5 - 3 * 3600e3).toISOString().slice(0, 10);
+ const abertas = cs.filter((x) => !x.pago_em), pagas = cs.filter((x) => x.pago_em).sort((a, b) => String(b.pago_em).localeCompare(String(a.pago_em))).slice(0, 20);
+ const venc = abertas.filter((x) => x.vencimento < hoje), semana = abertas.filter((x) => x.vencimento >= hoje && x.vencimento <= em7), depois = abertas.filter((x) => x.vencimento > em7);
+ const soma = (l) => BRL(l.reduce((a, x) => a + Number(x.valor || 0), 0));
+ card.append(h("div", { class: "chips", style: "margin:0 0 10px" }, pill("Vencidas: " + venc.length + " · " + soma(venc), venc.length ? "vermelho" : "cinza"), pill("Vencem em 7 dias: " + semana.length + " · " + soma(semana), semana.length ? "amarelo" : "cinza"), pill("Depois: " + depois.length + " · " + soma(depois), "cinza")));
+ const acoes = (x) => admin() ? h("span", { class: "chips" }, !x.pago_em ? h("button", { class: "btn sm green", type: "button", onclick: (ev) => { ev.stopPropagation(); pagarConta(x); } }, ic("check"), "Paguei") : null) : null;
+ const linhas = (l) => tabela([["Vencimento", (x) => DDATA(x.vencimento)], ["Descrição", (x) => x.descricao + (x.recorrente ? " (todo mês)" : "")], ["Categoria", (x) => x.categoria], ["Valor", (x) => BRL(x.valor), "n"], ["", (x) => acoes(x)]], l, (x) => admin() && formConta(x));
+ if (!abertas.length) card.append(vazio("Nenhuma conta em aberto.", "Toque em Nova conta para lançar aluguel, internet, anúncios e o que mais for pagar."));
+ if (venc.length) card.append(h("h4", { text: "Vencidas", style: "margin:10px 0 4px;color:#B42318" }), linhas(venc));
+ if (semana.length) card.append(h("h4", { text: "Vencem nos próximos 7 dias", style: "margin:10px 0 4px" }), linhas(semana));
+ if (depois.length) card.append(h("h4", { text: "Próximas", style: "margin:10px 0 4px" }), linhas(depois));
+ if (pagas.length) card.append(h("details", { style: "margin-top:10px" }, h("summary", { text: "Pagas recentemente (" + pagas.length + ")" }), tabela([["Pago em", (x) => DDATA(x.pago_em)], ["Descrição", (x) => x.descricao], ["Valor", (x) => BRL(x.valor), "n"]], pagas, (x) => admin() && formConta(x))));
+ return card;
+}
+async function pagarConta(x) {
+ try { await q(sb.from("contas_pagar").update({ pago_em: hojeISO() }).eq("id", x.id)); toast(x.recorrente ? "Paga. A do mês que vem já foi lançada." : "Conta marcada como paga."); abrir("financeiro"); } catch (e) { erro(e); }
+}
+function formConta(x) {
+ x = x || {}; const msg = h("div", { class: "msg" });
+ const desc = h("input", { class: "inp", value: x.descricao || "", placeholder: "Ex.: Internet, anúncio no Instagram, domínio" });
+ const cat = h("input", { class: "inp", value: x.categoria || "", placeholder: "Ex.: Marketing, Ferramentas, Impostos", list: "cats-conta" });
+ const dl = h("datalist", { id: "cats-conta" }, ["Marketing", "Ferramentas e sistemas", "Impostos e taxas", "Telefone e internet", "Contador", "Outros"].map((t) => h("option", { value: t })));
+ const val = h("input", { class: "inp", inputmode: "decimal", value: x.valor != null ? String(x.valor).replace(".", ",") : "", placeholder: "0,00" });
+ const ven = h("input", { class: "inp", type: "date", value: x.vencimento || hojeISO() });
+ const rec = h("input", { type: "checkbox" }); rec.checked = !!x.recorrente;
+ const pago = h("input", { class: "inp", type: "date", value: x.pago_em || "" });
+ const obs = h("textarea", { class: "inp", rows: 2 }); obs.value = x.obs || "";
+ const fl = (t, el) => h("label", { class: "fld" }, h("span", { text: t }), el);
+ const salvar = h("button", { class: "btn green", type: "button" }, ic("check"), "Salvar");
+ salvar.onclick = async () => {
+  const v = Number(String(val.value).replace(/\./g, "").replace(",", ".")); if (!desc.value.trim()) { msg.className = "msg err"; msg.textContent = "Escreva a descrição."; return; }
+  if (!(v >= 0) || val.value.trim() === "") { msg.className = "msg err"; msg.textContent = "Valor inválido."; return; } if (!ven.value) { msg.className = "msg err"; msg.textContent = "Escolha o vencimento."; return; }
+  const dados = { descricao: desc.value.trim(), categoria: cat.value.trim() || null, valor: v, vencimento: ven.value, recorrente: rec.checked, pago_em: pago.value || null, obs: obs.value.trim() || null };
+  salvar.disabled = true;
+  try { if (x.id) await q(sb.from("contas_pagar").update(dados).eq("id", x.id)); else await q(sb.from("contas_pagar").insert(dados)); toast("Conta salva."); o.remove(); abrir("financeiro"); } catch (e) { msg.className = "msg err"; msg.textContent = e.message || String(e); } finally { salvar.disabled = false; } };
+ const cancelar = x.id ? h("button", { class: "btn sm red", type: "button", onclick: async () => { if (!confirm("Cancelar esta conta? Ela sai da lista, mas fica guardada no histórico.")) return;
+  try { await q(sb.from("contas_pagar").update({ cancelada: true }).eq("id", x.id)); toast("Conta cancelada."); o.remove(); abrir("financeiro"); } catch (e) { erro(e); } } }, ic("trash"), "Cancelar conta") : null;
+ const o = gaveta(x.id ? "Editar conta" : "Nova conta a pagar", fl("Descrição", desc), fl("Categoria", cat), dl, grade2(fl("Valor (R$)", val), fl("Vencimento", ven)),
+  h("label", { class: "opcao", style: "display:flex;gap:8px;align-items:center;margin:8px 0" }, rec, h("span", { text: "Repete todo mês (ao pagar, a próxima é lançada sozinha)" })),
+  fl("Paga em (deixe vazio se ainda não pagou)", pago), fl("Observação", obs), h("div", { class: "chips" }, salvar, cancelar), msg);
+}
 TELAS.financeiro = async (c) => {
  const [pg, gs] = await Promise.all([q(sb.from("pagamentos").select("*").eq("teste", false).order("pago_em", { ascending: false }).limit(500)), q(sb.from("gastos").select("*").order("data", { ascending: false }).limit(500))]);
  const rec = pg.reduce((a, p) => a + Number(p.valor || 0), 0), gas = gs.reduce((a, g) => a + Number(g.valor || 0), 0);
- cab(c, "Financeiro", "Pagamentos recebidos dos prestadores e gastos da operação.");
+ cab(c, "Financeiro", "Contas a pagar, pagamentos recebidos dos prestadores e gastos da operação.");
  c.append(h("div", { class: "kpis" },
   h("div", { class: "kpi green" }, h("span", { class: "kb" }, ic("dollar")), h("span", { class: "kt" }, h("span", { class: "kv", text: BRL(rec) }), h("span", { class: "kl", text: "Recebido" }))),
   h("div", { class: "kpi orange" }, h("span", { class: "kb" }, ic("wallet")), h("span", { class: "kt" }, h("span", { class: "kv", text: BRL(gas) }), h("span", { class: "kl", text: "Gastos" }))),
   h("div", { class: "kpi blue" }, h("span", { class: "kb" }, ic("chart")), h("span", { class: "kt" }, h("span", { class: "kv", text: BRL(rec - gas) }), h("span", { class: "kl", text: "Resultado" }))),
   h("div", { class: "kpi purple" }, h("span", { class: "kb" }, ic("users")), h("span", { class: "kt" }, h("span", { class: "kv", text: N(new Set(pg.map((p) => p.lead_id)).size) }), h("span", { class: "kl", text: "Prestadores que pagaram" })))));
+ c.append(await cardContasPagar());
  c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Pagamentos" })), tabela([["Data", (p) => DT(p.pago_em)], ["Nome", (p) => p.nome], ["E-mail", (p) => p.email], ["Forma", (p) => p.metodo], ["Valor", (p) => BRL(p.valor), "n"]], pg, (p) => p.lead_id ? detLead(p.lead_id) : null)));
  c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Gastos" })), tabela([["Data", (g) => DIA(g.data)], ["Descrição", (g) => g.descricao], ["Categoria", (g) => g.categoria], ["Recorrente", (g) => g.recorrente ? "Sim" : "Não"], ["Valor", (g) => BRL(g.valor), "n"]], gs)));
 };
