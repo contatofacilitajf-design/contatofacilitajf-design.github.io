@@ -837,7 +837,7 @@ async function conversa(x, nome) {
 
 /* ---------- 7. Financeiro ---------- */
 TELAS.financeiro = async (c) => {
- const [pg, gs] = await Promise.all([q(sb.from("pagamentos").select("*").order("pago_em", { ascending: false }).limit(500)), q(sb.from("gastos").select("*").order("data", { ascending: false }).limit(500))]);
+ const [pg, gs] = await Promise.all([q(sb.from("pagamentos").select("*").eq("teste", false).order("pago_em", { ascending: false }).limit(500)), q(sb.from("gastos").select("*").order("data", { ascending: false }).limit(500))]);
  const rec = pg.reduce((a, p) => a + Number(p.valor || 0), 0), gas = gs.reduce((a, g) => a + Number(g.valor || 0), 0);
  cab(c, "Financeiro", "Pagamentos recebidos dos prestadores e gastos da operação.");
  c.append(h("div", { class: "kpis" },
