@@ -887,23 +887,44 @@ TELAS.pedidos = async (c) => {
 };
 
 /* ---------- 6. WhatsApp ---------- */
+/* motivo da falha de envio, pelo código que a Meta devolve */
+const FALHA = {
+ 131026: ["Número sem WhatsApp", "O número não tem WhatsApp (ou a pessoa não pode receber). Vai para a lixeira."],
+ 131049: ["Meta segurou a propaganda", "A Meta limita quantas mensagens de propaganda a mesma pessoa recebe. Dá para tentar de novo depois de 1 ou 2 dias."],
+ 130472: ["Número em teste da Meta", "A Meta separou esse número para um teste e não entrega propaganda para ele agora."],
+ 131047: ["Passou das 24 horas", "Mensagem livre só vale até 24h depois da última mensagem da pessoa. Fora disso, só com modelo aprovado."],
+ 132001: ["Modelo não encontrado", "O nome do modelo de mensagem não existe na Meta."],
+ 132000: ["Modelo com dados errados", "A quantidade de campos do modelo não bate."],
+ 131048: ["Limite de envio", "A Meta reduziu o envio por qualidade. Esperar e mandar menos por dia."],
+ 131056: ["Muitas mensagens seguidas", "Muitas mensagens para o mesmo número em pouco tempo."],
+ 131050: ["Pessoa bloqueou propaganda", "A pessoa pediu para não receber propaganda da empresa."],
+ 131000: ["Erro na Meta", "Falha temporária na Meta. Pode tentar de novo."]
+};
+const codFalha = (e) => { const m = String(e || "").match(/"code"\s*:\s*(\d+)/) || String(e || "").match(/\b(13\d{4})\b/); return m ? Number(m[1]) : null; };
+const motivoFalha = (e) => { const k = codFalha(e); return FALHA[k] || [k ? "Falha " + k : "Falha no envio", String(e || "").slice(0, 160)]; };
 TELAS.whatsapp = async (c) => {
  const f = FILTRO.whatsapp || "todas"; delete FILTRO.whatsapp;
- const ms = await q(sb.from("mensagens").select("id,lead_id,telefone,direcao,tipo,texto,situacao,criado").order("criado", { ascending: false }).limit(800));
+ const ms = await q(sb.from("mensagens").select("id,lead_id,telefone,direcao,tipo,texto,situacao,erro,criado").order("criado", { ascending: false }).limit(800));
  const conv = {}; for (const m of ms) { const k = m.telefone || "?"; if (!conv[k]) conv[k] = { tel: k, lead_id: m.lead_id, ultima: m, n: 0, rec: 0 }; conv[k].n++; if (m.direcao === "recebida") conv[k].rec++; if (!conv[k].lead_id && m.lead_id) conv[k].lead_id = m.lead_id; }
  const ids = [...new Set(Object.values(conv).map((x) => x.lead_id).filter(Boolean))];
- const nomes = {}; for (let i = 0; i < ids.length; i += 150) (await q(sb.from("leads").select("id,nome").in("id", ids.slice(i, i + 150)))).forEach((l) => nomes[l.id] = l.nome);
+ const nomes = {}, stl = {}; for (let i = 0; i < ids.length; i += 150) (await q(sb.from("leads").select("id,nome,status").in("id", ids.slice(i, i + 150)))).forEach((l) => { nomes[l.id] = l.nome; stl[l.id] = l.status; });
+ const falhou = (x) => /fail|falhou/.test(x.ultima.situacao || "");
  let lista = Object.values(conv);
- const G = { todas: ["Todas", () => true], aguardando: ["Aguardando resposta", (x) => x.ultima.direcao === "recebida"], responderam: ["Responderam alguma vez", (x) => x.rec > 0], falhas: ["Última com falha", (x) => /fail|falhou/.test(x.ultima.situacao || "")] };
+ const G = { todas: ["Todas", () => true], aguardando: ["Aguardando resposta", (x) => x.ultima.direcao === "recebida"], responderam: ["Responderam alguma vez", (x) => x.rec > 0], falhas: ["Última com falha", falhou] };
  cab(c, "WhatsApp e conversas", "Conversas do número oficial da Facilita JF (robô e respostas suas).");
  c.append(h("div", { class: "card" }, h("div", { class: "chips" }, Object.entries(G).map(([k, [t, fn]]) => h("button", { class: "chip" + (k === f ? " on" : ""), type: "button", onclick: () => { FILTRO.whatsapp = k; abrir("whatsapp"); } }, t + " (" + lista.filter(fn).length + ")"))),
+  f === "falhas" ? (() => { const cont = {}; lista.filter(falhou).forEach((x) => { const t = motivoFalha(x.ultima.erro)[0]; cont[t] = (cont[t] || 0) + 1; });
+   return h("div", { class: "card", style: "margin:12px 0 0;padding:12px 14px" }, h("h3", { text: "Por que falharam", style: "margin:0 0 6px" }),
+    kv(Object.entries(cont).sort((a, b) => b[1] - a[1]).map(([t, n]) => [t, String(n)])),
+    h("p", { class: "msg", style: "margin:8px 0 0", text: "Toque numa conversa para ver a explicação. Números sem WhatsApp já vão para a lixeira sozinhos." })); })() : null,
   h("div", { style: "height:12px" }), lista.filter(G[f][1]).length ? h("div", { class: "rows" }, lista.filter(G[f][1]).map((x) => h("button", { class: "row", type: "button", onclick: () => conversa(x, nomes[x.lead_id]) },
-   h("span", { class: "ri", style: "background:#E3F7EC;color:#12B76A" }, ic("wa")), h("span", { class: "rt" }, h("b", { text: nomes[x.lead_id] || x.tel }), h("small", { text: (x.ultima.direcao === "recebida" ? "Recebida: " : "Enviada: ") + String(x.ultima.texto || "").slice(0, 90) })),
-   x.ultima.direcao === "recebida" ? pill("Aguardando", "amarelo") : null, h("span", { class: "rm", text: ha(x.ultima.criado) })))) : vazio("Nenhuma conversa neste filtro.")));
+   h("span", { class: "ri", style: "background:#E3F7EC;color:#12B76A" }, ic("wa")), h("span", { class: "rt" }, h("b", { text: nomes[x.lead_id] || x.tel }), h("small", { text: falhou(x) ? "Falhou: " + motivoFalha(x.ultima.erro)[0] + (stl[x.lead_id] === "lixeira" ? " (na lixeira)" : "") : (x.ultima.direcao === "recebida" ? "Recebida: " : "Enviada: ") + String(x.ultima.texto || "").slice(0, 90) })),
+   x.ultima.direcao === "recebida" ? pill("Aguardando", "amarelo") : falhou(x) ? pill(motivoFalha(x.ultima.erro)[0], "vermelho") : null, h("span", { class: "rm", text: ha(x.ultima.criado) })))) : vazio("Nenhuma conversa neste filtro.")));
 };
 async function conversa(x, nome) {
- const ms = await q(sb.from("mensagens").select("direcao,texto,situacao,criado,tipo").eq("telefone", x.tel).order("criado").limit(300)).catch(erro); if (!ms) return;
- const th = h("div", { class: "thread" }, ms.map((m) => h("div", { class: "bub " + (m.direcao === "recebida" ? "in" : "out") }, m.texto || "[" + m.tipo + "]", h("small", { text: DT(m.criado) + (m.direcao === "enviada" ? " · " + (m.situacao || "") : "") }))));
+ const ms = await q(sb.from("mensagens").select("direcao,texto,situacao,erro,criado,tipo").eq("telefone", x.tel).order("criado").limit(300)).catch(erro); if (!ms) return;
+ const th = h("div", { class: "thread" }, ms.map((m) => h("div", { class: "bub " + (m.direcao === "recebida" ? "in" : "out") }, m.texto || "[" + m.tipo + "]", h("small", { text: DT(m.criado) + (m.direcao === "enviada" ? " · " + ({ sent: "enviada", delivered: "entregue", read: "lida", failed: "falhou", falhou: "falhou", enviada: "enviada" }[m.situacao] || m.situacao || "") : "") }),
+  /fail|falhou/.test(m.situacao || "") ? h("small", { style: "display:block;color:#B42318;margin-top:4px", text: motivoFalha(m.erro).join(": ") }) : null)));
  const txt = h("textarea", { class: "inp", rows: 3, placeholder: "Escreva a resposta…" }); const msg = h("div", { class: "msg" });
  const env = h("button", { class: "btn sm green", type: "button" }, ic("send"), "Enviar pelo WhatsApp");
  env.onclick = async () => { const t = txt.value.trim(); if (!t || !x.lead_id) return; env.disabled = true; msg.className = "msg"; msg.textContent = "Enviando…";
