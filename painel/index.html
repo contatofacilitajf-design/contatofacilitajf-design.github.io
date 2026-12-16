@@ -673,7 +673,7 @@ async function iniciar(){
 }
 
 /* ---------- IMPORTAÇÃO (uma vez só) ---------- */
-async function conferirImportacao(){
+async function conferirImportacao(){return; // importação concluída; arquivo removido do site
  const {count}=await sb.from("leads").select("id",{count:"exact",head:true});
  if((count||0)>=6000)return;
  const b=$("#banner");b.hidden=false;b.textContent="Trazendo os 6.855 contatos para o painel (só desta vez)…";
@@ -697,7 +697,7 @@ async function conferirImportacao(){
 }
 
 /* ---------- IMPORTAÇÃO 2: todos os serviços (uma vez só) ---------- */
-async function importarServicos(){
+async function importarServicos(){return; // importação concluída; arquivo removido do site
  const {data:cfg,error:e0}=await sb.from("config").select("chave,valor").in("chave",["chave_importacao2","importacao2_ok"]);
  if(e0||!cfg)return;const C=Object.fromEntries(cfg.map(x=>[x.chave,x.valor]));
  if(!C.chave_importacao2||C.importacao2_ok)return;
@@ -848,7 +848,7 @@ function card(L){const s=L.status;
    const ad=el("button",{class:"btn small bad",type:"button",text:"Apagar de vez"});
    ad.onclick=async()=>{if(ad.dataset.conf!=="1"){ad.dataset.conf="1";ad.textContent="Toque de novo para apagar de vez";setTimeout(()=>{ad.dataset.conf="";ad.textContent="Apagar de vez";},4000);return;}
     const {error}=await sb.from("leads").delete().eq("id",L.id);if(error)return toast(erroTxt(error));c.remove();resumo();toast(L.nome+" foi apagado de vez");};
-   act.append(rt,ad);
+   act.append(rt);
   }else{
    const ap=el("button",{class:"btn small bad",type:"button",text:"🗑 Apagar"});
    ap.onclick=()=>{const prev=L.status;salvar(L,{status:"lixeira",status_antes:prev,apagado_em:new Date().toISOString(),assumir:false}).then(()=>{c.remove();resumo();
