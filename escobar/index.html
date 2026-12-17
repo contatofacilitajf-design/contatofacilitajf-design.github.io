@@ -501,7 +501,7 @@ async function addLoan(){const v=+$('#lv').value,cobra=$('#ljuros').value,r=cobr
  const cid0=$('#lc').value;if(!cid0)return say('Selecione um cliente antes de registrar.');await save('loans',id,{cid:cid0,value:v,mod:m,n,dias:m=='diario'?n:null,contaDomingo:m=='diario'?sun:null,cobraJuros:cobra==='sim',rate:r,start:s,total:k.total,sch:k.sch,created:Date.now()});closeLoanModal();if(db)contrato(cid0,v,m,n,k)}
 async function pay(id,ix){const l=loans.find(x=>x.id==id),i=l.sch[ix],c=clients.find(x=>x.id==l.cid)||{name:''};
  const o=$('#mo');if(o)o.remove();const d=document.createElement('div');d.id='mo';d.style.cssText='position:fixed;inset:0;background:#0009;z-index:20;display:flex;align-items:flex-end;justify-content:center';
- d.innerHTML=`<div class="c" style="width:100%;max-width:560px;margin:0;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))"><h2>${i.paid?'Pagamento registrado':'Dar baixa'}</h2><div class="mu">${esc(c.name)} · parcela ${i.n}/${l.n} · ${R(i.val)} · vence ${fd(i.due)}</div>${field('pd','Dia que foi pago','date',i.paidOn||today())}${field('pv','Valor recebido (R$)','number',i.val)}<div class="mu" style="margin:-4px 0 8px">${i.ajuste?`Parcela original: ${R(i.valOrig)} · ajuste de ${i.ajuste>0?'+':''}${R(i.ajuste)}. `:''}Se ele pagou a mais (juros do atraso) ou a menos, mude o valor aqui.</div><div id="pdc"><div class="mu" style="margin:6px 0">Procurando Pix no extrato…</div></div><div class="mu" style="margin:0 0 8px">💡 Valor menor que a parcela = <b>baixa parcial</b> (o resto fica em aberto). Ligar a um Pix é opcional.</div><label style="display:flex;gap:8px;align-items:center;margin:0 0 10px"><input type="checkbox" id="pdes" style="width:auto"> Dar desconto (quitar a parcela inteira com esse valor)</label><button class="b" onclick="payDo('${id}',${ix})">${i.paid?'Salvar o dia do pagamento':'✓ Confirmar baixa'}</button>${i.paid?`<button class="b s d" style="width:100%;margin-top:10px;padding:12px" onclick="payUndo('${id}',${ix})">Desfazer baixa</button>`:''}<button class="b s" style="width:100%;margin-top:10px;padding:12px" onclick="$('#mo').remove()">Cancelar</button></div>`;document.body.appendChild(d);window._mL=null;payCands(id,ix)}
+ d.innerHTML=`<div class="c" style="width:100%;max-width:560px;margin:0;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))"><h2>${i.paid?'Pagamento registrado':'Dar baixa'}</h2><div class="mu">${esc(c.name)} · parcela ${i.n}/${l.n} · ${R(i.val)} · vence ${fd(i.due)}</div>${field('pd','Dia que foi pago','date',i.paidOn||today())}${field('pv','Valor recebido (R$)','number',i.val)}<div class="mu" style="margin:-4px 0 8px">${i.ajuste?`Parcela original: ${R(i.valOrig)} · ajuste de ${i.ajuste>0?'+':''}${R(i.ajuste)}. `:''}Se ele pagou a mais (juros do atraso) ou a menos, mude o valor aqui.</div><div id="pdc"><div class="mu" style="margin:6px 0">Procurando Pix no extrato…</div></div><div class="mu" style="margin:0 0 8px">Se receber menos que a parcela, a diferença será somada à próxima parcela automaticamente. Se quiser dispensar essa diferença, marque “Dar desconto”.</div><label style="display:flex;gap:8px;align-items:center;margin:0 0 10px"><input type="checkbox" id="pdes" style="width:auto"> Dar desconto (quitar a parcela inteira com esse valor)</label><button class="b" onclick="payDo('${id}',${ix})">${i.paid?'Salvar o dia do pagamento':'✓ Confirmar baixa'}</button>${i.paid?`<button class="b s d" style="width:100%;margin-top:10px;padding:12px" onclick="payUndo('${id}',${ix})">Desfazer baixa</button>`:''}<button class="b s" style="width:100%;margin-top:10px;padding:12px" onclick="$('#mo').remove()">Cancelar</button></div>`;document.body.appendChild(d);window._mL=null;payCands(id,ix)}
 let MX=null;
 async function mixAbre(id){const l=loans.find(x=>x.id==id);if(!l||!db)return;const c=clients.find(x=>x.id==l.cid)||{name:''};MX={id,sel:new Set(),L:[],todos:false};
  try{
@@ -962,22 +962,25 @@ async function payDo(id,ix){const l=loans.find(x=>x.id==id),dt=$('#pd').value;if
  const marca=(o,v)=>{if(ks.length){o.impk=ks[0];o.impks=ks;o.pixv={[ks[0]]:Math.min(v,+mL.valor||v)};delete o.semExt;if(mL.dataBaixa)o.paidOn=mL.dataBaixa}else{delete o.semExt}return o};
  let s=l.sch.map(x=>({...x}));
  if(!cur.paid&&pv<cur.val-0.005&&!desc){
-  if(!await askC(`Baixa parcial de ${R(pv)} na parcela ${cur.n||ix+1} (${R(cur.val)})?\n\nFica faltando ${R(cur.val-pv)} em aberto, vencendo ${fd(cur.due)}.`))return;
-  const pago=marca({due:cur.due,n:cur.n,val:pv,paid:true,paidOn:dt,parcial:true},pv),resto={...cur,val:r2x(cur.val-pv),paid:false};
-  ['paidOn','semExt','impk','impks','pixv','valOrig','ajuste','parcial','pags'].forEach(k=>delete resto[k]);
-  s.splice(ix,1,pago,resto);
+  const diferenca=r2x(cur.val-pv);
+  if(!await askC('Registrar o recebimento de '+R(pv)+' nesta parcela e transferir os '+R(diferenca)+' restantes para a próxima parcela?'))return;
+  let alvo=-1;for(let j=ix+1;j<s.length;j++){if(!s[j].paid){alvo=j;break}}
+  if(alvo<0){const ult=s[s.length-1],ant=s.length>1?s[s.length-2]:null,intervalo=ant?Math.max(1,Math.round((new Date(ult.due+'T12:00:00')-new Date(ant.due+'T12:00:00'))/86400000)):1;let nd=addDays(ult.due,intervalo);if(l.mod==='diario')while(noCob(nd))nd=addDays(nd,1);s.push({n:s.length+1,due:nd,val:diferenca,paid:false,transferencia:true});alvo=s.length-1}
+  else s[alvo].val=r2x((+s[alvo].val||0)+diferenca);
+  const pago=marca({...cur,val:pv,paid:true,paidOn:dt,parcial:true,transferido:diferenca,transferidoPara:s[alvo].n},pv);
+  pago.valOrig=cur.valOrig??cur.val;
+  s[ix]=pago;
  }else{
   if(desc&&pv<cur.val-0.005&&!await askC('Quitar a parcela inteira com '+R(pv)+' (desconto de '+R(cur.val-pv)+')?'))return;
   const o=s[ix];o.paid=true;o.paidOn=dt;delete o.pixv;marca(o,pv);
   if(Math.abs(pv-orig)>0.005){o.valOrig=orig;o.val=pv;o.ajuste=r2x(pv-orig)}else{o.val=orig;delete o.valOrig;delete o.ajuste}
  }
- await save('loans',id,{...strip(l),sch:s,total:r2x(s.reduce((a,x)=>a+(+x.val||0),0))});window._mL=null;const m=$('#mo');if(m)m.remove();
+ await save('loans',id,{...strip(l),sch:s,n:s.length,total:r2x(s.reduce((a,x)=>a+(+x.val||0),0))});window._mL=null;const m=$('#mo');if(m)m.remove();
  say('Baixa feita ✓')}
 async function payUndo(id,ix){const l=loans.find(x=>x.id==id),s=l.sch.map(x=>({...x})),it=s[ix];
- const nx=s[ix+1];if(it.parcial&&nx&&!nx.paid&&nx.due==it.due){nx.val=r2x(nx.val+it.val);s.splice(ix,1)}
+ if(it.parcial&&it.transferido>0){const j=s.findIndex(x=>x.n===it.transferidoPara);if(j>=0&&!s[j].paid){s[j].val=r2x(s[j].val-it.transferido);if(s[j].val<=0.005)s.splice(j,1)}it.val=it.valOrig??r2x(it.val+it.transferido);it.paid=false;it.paidOn=null;['semExt','impk','impks','pixv','valOrig','ajuste','parcial','transferido','transferidoPara'].forEach(k=>delete it[k])}
  else{it.paid=false;it.paidOn=null;['semExt','impk','impks','pixv','pags'].forEach(k=>delete it[k]);if(it.valOrig!=null){it.val=it.valOrig;delete it.valOrig;delete it.ajuste}}
- await save('loans',id,{...strip(l),sch:s,total:r2x(s.reduce((a,x)=>a+(+x.val||0),0))});const m=$('#mo');if(m)m.remove()}
-
+ await save('loans',id,{...strip(l),sch:s,n:s.length,total:r2x(s.reduce((a,x)=>a+(+x.val||0),0))});const m=$('#mo');if(m)m.remove()}
 // baixas que ainda esperam Pix do extrato
 function aguardaL(){const A=[];loans.forEach(l=>(l.sch||[]).forEach((i,ix)=>{if(aguarda(i))A.push({l,i,ix})}));return A.sort((a,b)=>(a.i.paidOn||'').localeCompare(b.i.paidOn||''))}
 function dDias(a,b){return Math.abs((new Date(a+'T12:00:00Z')-new Date(b+'T12:00:00Z'))/864e5)}
