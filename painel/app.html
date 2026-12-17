@@ -1003,6 +1003,7 @@ TELAS.pedidos = async (c) => {
 /* ---------- 6. WhatsApp ---------- */
 /* motivo da falha de envio, pelo código que a Meta devolve */
 const FALHA = {
+ 131042: ["Problema de cobrança na Meta", "A Meta recusou o envio por uma restrição de pagamento da conta WhatsApp Business. Depois de regularizar, é possível testar novamente."],
  131026: ["Número sem WhatsApp", "O número não tem WhatsApp (ou a pessoa não pode receber). Vai para a lixeira."],
  131049: ["Meta segurou a propaganda", "A Meta limita quantas mensagens de propaganda a mesma pessoa recebe. Dá para tentar de novo depois de 1 ou 2 dias."],
  130472: ["Número em teste da Meta", "A Meta separou esse número para um teste e não entrega propaganda para ele agora."],
@@ -1016,6 +1017,24 @@ const FALHA = {
 };
 const codFalha = (e) => { const m = String(e || "").match(/"code"\s*:\s*(\d+)/) || String(e || "").match(/\b(13\d{4})\b/); return m ? Number(m[1]) : null; };
 const motivoFalha = (e) => { const k = codFalha(e); return FALHA[k] || [k ? "Falha " + k : "Falha no envio", String(e || "").slice(0, 160)]; };
+async function tentarReenvio131042() {
+ if (!confirm("A Meta já liberou os envios após a regularização da cobrança?\n\nVou tentar reenviar apenas 1 contato com erro 131042. Nenhuma mensagem será enviada em lote.")) return;
+ const b = document.querySelector("#btnReenvio131042");
+ if (b) { b.disabled = true; b.textContent = "Testando envio…"; }
+ try {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session?.access_token) throw new Error("Sua sessão expirou. Entre novamente no painel.");
+  const r = await fetch("https://xykztgmsdsztlljkruqx.supabase.co/functions/v1/robo-whatsapp?acao=reenviar_falhas", {
+   method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+   body: JSON.stringify({ confirmar: true, codigo: "131042", limite: 1 })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) throw new Error(j.erro || "Não foi possível iniciar a tentativa.");
+  toast("Teste concluído: " + (j.enviadas || 0) + " enviada(s), " + (j.falharam || 0) + " falha(s), " + (j.ignoradas || 0) + " ignorada(s).");
+  abrir("whatsapp");
+ } catch (e) { erro(e); }
+ finally { if (b) { b.disabled = false; b.textContent = "Testar reenvio (1 contato)"; } }
+}
 TELAS.whatsapp = async (c) => {
  const f = FILTRO.whatsapp || "todas"; delete FILTRO.whatsapp;
  const ms = await q(sb.from("mensagens").select("id,lead_id,telefone,direcao,tipo,texto,situacao,erro,criado").order("criado", { ascending: false }).limit(800));
@@ -1028,7 +1047,7 @@ TELAS.whatsapp = async (c) => {
  let lista = Object.values(conv).filter((x) => stl[x.lead_id] !== "lixeira" && !lixo.has(soDig(x.tel).slice(-11)) && !(!x.lead_id && /fail|falhou/.test(x.ultima.situacao || "") && /"code\\?":(131026|130472)/.test(x.ultima.erro || "")) && !(oc[soDig(x.tel).slice(-11)] && new Date(x.ultima.criado).getTime() <= oc[soDig(x.tel).slice(-11)]));
  const G = { todas: ["Todas", () => true], aguardando: ["Aguardando resposta", (x) => x.ultima.direcao === "recebida"], responderam: ["Responderam alguma vez", (x) => x.rec > 0], falhas: ["Última com falha", falhou] };
  cab(c, "WhatsApp e conversas", "Conversas do número oficial da Facilita JF (robô e respostas suas).");
- if (admin()) c.append(h("div", { style: "margin:0 0 12px" }, h("button", { class: "btn sm green", type: "button", onclick: novaConversa }, ic("send"), "Nova conversa")));
+ if (admin()) c.append(h("div", { class: "chips", style: "margin:0 0 12px" }, h("button", { class: "btn sm green", type: "button", onclick: novaConversa }, ic("send"), "Nova conversa"), h("button", { id: "btnReenvio131042", class: "btn sm sec", type: "button", onclick: tentarReenvio131042 }, ic("refresh"), "Testar reenvio (1 contato)")));
  c.append(h("div", { class: "card" }, h("div", { class: "chips" }, Object.entries(G).map(([k, [t, fn]]) => h("button", { class: "chip" + (k === f ? " on" : ""), type: "button", onclick: () => { FILTRO.whatsapp = k; abrir("whatsapp"); } }, t + " (" + lista.filter(fn).length + ")"))),
   f === "falhas" ? (() => { const cont = {}; lista.filter(falhou).forEach((x) => { const t = motivoFalha(x.ultima.erro)[0]; cont[t] = (cont[t] || 0) + 1; });
    return h("div", { class: "card", style: "margin:12px 0 0;padding:12px 14px" }, h("h3", { text: "Por que falharam", style: "margin:0 0 6px" }),
