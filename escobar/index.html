@@ -171,14 +171,15 @@ function sbTela(msg,modo){let el=document.getElementById('sblog');if(!el){el=doc
   ${rec?'':'<button class="b s" style="width:100%;margin-top:8px" id="sbesq">Esqueci a senha</button>'}
   <div class="mu" id="sbmsg" style="margin-top:10px;font-weight:600">${msg||''}</div></div>`;
   const m=t=>{document.getElementById('sbmsg').textContent=t},em=()=>(document.getElementById('sbe').value||'').trim().toLowerCase(),pw=()=>document.getElementById('sbp').value;
-  document.getElementById('sbgo').onclick=async()=>{if(rec){if(pw().length<6)return m('A senha precisa de pelo menos 6 caracteres.');const {error}=await SB.auth.updateUser({password:pw(),data:{trocar_senha:false}});if(error)return m('Não deu: '+error.message);m('Senha salva ✓');location.hash='';setTimeout(()=>location.reload(),800);return}
+  document.getElementById('sbgo').onclick=async()=>{if(rec){if(pw().length<6)return m('A senha precisa de pelo menos 6 caracteres.');const {error}=await SB.auth.updateUser({password:pw(),data:{trocar_senha:false}});if(error)return m('Não deu: '+error.message);m('Senha salva ✓');history.replaceState(null,'',location.pathname);setTimeout(()=>location.reload(),800);return}
     m('Entrando…');const {error}=await SB.auth.signInWithPassword({email:em(),password:pw()});if(error)m(/confirm/i.test(error.message)?'Confirme o e-mail primeiro (veja sua caixa de entrada).':'E-mail ou senha errados.')};
-  if(!rec){document.getElementById('sbesq').onclick=async()=>{if(!em())return m('Coloque seu e-mail.');await SB.auth.resetPasswordForEmail(em(),{redirectTo:'https://facilitajf.com.br/escobar/'});m('Se o e-mail tiver acesso, chegou um link para criar nova senha.')}}}
+  if(!rec){document.getElementById('sbesq').onclick=async()=>{if(!em())return m('Coloque seu e-mail.');await SB.auth.resetPasswordForEmail(em(),{redirectTo:'https://facilitajf.com.br/escobar/?recovery=1'});m('Se o e-mail tiver acesso, chegou um link para criar nova senha.')}}}
 function SB_LOGIN(){return new Promise(async ok=>{await libJs('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js',()=>window.supabase);
-  SB=supabase.createClient(SB_URL,SB_KEY);let feito=false;
-  const pronto=s=>{if(feito||!s)return;window.SBUSER=(s.user&&s.user.email)||'';if(s.user&&s.user.user_metadata&&s.user.user_metadata.trocar_senha){sbTela('Primeiro acesso: crie sua senha pessoal (mínimo 6 caracteres).','rec');return}feito=true;const el=document.getElementById('sblog');if(el)el.remove();SBDB=sbMkDb();SBASSETS=SBA;ok(s)};
-  SB.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY'){sbTela('','rec');return}if(ev==='SIGNED_IN'&&!/type=recovery/.test(location.hash))pronto(s)});
-  const {data}=await SB.auth.getSession();if(data.session&&!/type=recovery/.test(location.hash))pronto(data.session);else if(!/type=recovery/.test(location.hash))sbTela('')})}
+  SB=supabase.createClient(SB_URL,SB_KEY);let feito=false;const recoveryUrl=()=>new URLSearchParams(location.search).has('recovery')||/type=recovery/.test(location.hash);
+  const mostrarRec=s=>{if(s&&s.user)window.SBUSER=(s.user.email)||'';sbTela('','rec')};
+  const pronto=s=>{if(feito||!s)return;if(recoveryUrl()){mostrarRec(s);return}window.SBUSER=(s.user&&s.user.email)||'';if(s.user&&s.user.user_metadata&&s.user.user_metadata.trocar_senha){sbTela('Primeiro acesso: crie sua senha pessoal (mínimo 6 caracteres).','rec');return}feito=true;const el=document.getElementById('sblog');if(el)el.remove();SBDB=sbMkDb();SBASSETS=SBA;ok(s)};
+  SB.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY'||(recoveryUrl()&&s)){mostrarRec(s);return}if(ev==='SIGNED_IN')pronto(s)});
+  const {data}=await SB.auth.getSession();if(recoveryUrl()){if(data.session)mostrarRec(data.session);else sbTela('O link de recuperação expirou ou é inválido. Solicite outro e-mail.')}else if(data.session)pronto(data.session);else sbTela('')})}
 async function sbSair(){await SB.auth.signOut();location.reload()}
 /* ---------- importação única do app antigo (arquivo .zip) ---------- */
 function sbImportTela(){const el=document.createElement('div');el.id='sbimp';el.style.cssText='position:fixed;inset:0;z-index:9998;background:rgba(18,20,24,.75);display:flex;align-items:center;justify-content:center;padding:20px';
