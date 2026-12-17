@@ -438,7 +438,7 @@ const MOD = [
  { id: "pedidos", t: "Pedidos e solicitações", curto: "Pedidos", i: "cart" },
  { id: "whatsapp", t: "WhatsApp e conversas", curto: "WhatsApp", i: "wa", badge: "mensagens_aguardando" },
  { g: "Financeiro", i: "wallet", itens: [{ id: "financeiro", t: "Financeiro" }, { id: "cobrancas", t: "Cobranças e assinaturas" }] },
- { g: "Marketing", i: "mega", itens: [{ id: "marketing", t: "Central de Marketing" }, { id: "instagram", t: "Instagram" }, { id: "site", t: "Publicação no site" }] },
+ { g: "Marketing", i: "mega", itens: [{ id: "marketing", t: "Central de Marketing" }, { id: "criador", t: "Criador de imagens com IA" }, { id: "instagram", t: "Instagram" }, { id: "site", t: "Publicação no site" }] },
  { id: "prospeccao", t: "Prospecção e CRM", curto: "Prospecção", i: "target" },
  { id: "analise", t: "Análise de prospecção", curto: "Análise", i: "chart" },
  { id: "relatorios", t: "Relatórios", i: "chart" },
@@ -1268,6 +1268,47 @@ TELAS.instagram = async (c) => {
  c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Respostas automáticas" })),
   h("p", { class: "msg", style: "margin:0 0 8px", text: pode.direct && pode.comentarios ? "Ligadas." : "Ficam prontas assim que a chave nova for colada. O que vai acontecer:" }),
   kv([["Quem quer serviço", "Recebe o link facilitajf.com.br/pedir"], ["Profissional", "Recebe o link de cadastro facilitajf.com.br/seja-prestador"], ["Todo mundo", "Convite para continuar no WhatsApp oficial (32) 98806-2217"]])));
+};
+/* ---------- Criador de imagens com IA ---------- */
+TELAS.criador = async (c) => {
+ cab(c, "Criador de imagens com IA", "Descreva sua ideia e gere uma arte com a identidade visual da Facilita JF.");
+ const prompt = h("textarea", { class: "inp", rows: 5, placeholder: "Ex.: Crie uma arte divulgando nossos profissionais de limpeza de piscinas, com chamada para orçamento pelo WhatsApp." });
+ prompt.style.resize = "vertical";
+ const formato = h("select", { class: "sel" },
+  h("option", { value: "1024x1024", text: "Quadrado · Feed" }),
+  h("option", { value: "1024x1536", text: "Vertical · Stories e WhatsApp", selected: true }),
+  h("option", { value: "1536x1024", text: "Horizontal · Facebook e banners" }));
+ const gerar = h("button", { class: "btn", type: "button" }, ic("star"), "Gerar imagem com IA");
+ const status = h("div", { class: "msg", role: "status" });
+ const preview = h("div", { class: "card", style: "display:grid;gap:12px" });
+ const brand = "Identidade visual obrigatória: Facilita JF, azul principal #1652F0, azul-marinho #0B1B3F, branco e detalhes amarelos #FDB022. Visual profissional, moderno, limpo e confiável. Usar o conceito de conectar moradores a profissionais de Juiz de Fora. Não inventar telefone, endereço, preços, promoções ou garantias. Se não forem fornecidos textos exatos, usar pouco texto e português brasileiro correto.";
+ const card = h("div", { class: "card", style: "display:grid;gap:14px" },
+  h("div", { class: "fld" }, h("label", { text: "O que você quer criar?" }), prompt),
+  h("div", { class: "fld" }, h("label", { text: "Formato da imagem" }), formato),
+  h("div", { class: "chips" }, gerar),
+  status);
+ gerar.onclick = async () => {
+  const ideia = prompt.value.trim();
+  if (ideia.length < 8) { status.className = "msg err"; status.textContent = "Descreva um pouco melhor a imagem que deseja."; return; }
+  gerar.disabled = true; gerar.replaceChildren(ic("clock"), "Criando sua imagem…"); status.className = "msg"; status.textContent = "A IA está criando a arte. Isso pode levar alguns instantes."; preview.replaceChildren();
+  try {
+   const { data, error } = await sb.functions.invoke("criar-imagem-ia", { body: { prompt: ideia + "\\n\\n" + brand, size: formato.value } });
+   if (error) throw error;
+   if (!data || !data.b64_json) throw new Error((data && data.erro) || "A geração não retornou uma imagem.");
+   const mime = data.output_format === "jpeg" ? "image/jpeg" : data.output_format === "webp" ? "image/webp" : "image/png";
+   const bin = atob(data.b64_json), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+   const blob = new Blob([bytes], { type: mime }), url = URL.createObjectURL(blob);
+   const img = h("img", { src: url, alt: "Imagem criada pela IA para a Facilita JF", style: "display:block;width:100%;max-width:760px;margin:auto;border-radius:12px" });
+   const baixar = h("a", { class: "btn green", href: url, download: "facilita-jf-arte." + (data.output_format || "png") }, ic("dl"), "Baixar imagem");
+   preview.append(h("div", { class: "card-h" }, h("h3", { text: "Sua imagem está pronta" })), img, h("div", { class: "chips" }, baixar));
+   status.className = "msg ok"; status.textContent = "Imagem gerada. Você pode baixar e usar nas suas divulgações.";
+  } catch (e) {
+   const m = String(e && (e.message || e) || "Erro ao gerar imagem.");
+   status.className = "msg err";
+   status.textContent = /OPENAI_API_KEY|chave.*não configurada|not configured/i.test(m) ? "A tela está pronta, mas falta configurar OPENAI_API_KEY nos Secrets do Supabase para liberar a geração." : "Não foi possível gerar a imagem: " + m;
+  } finally { gerar.disabled = false; gerar.replaceChildren(ic("star"), "Gerar imagem com IA"); }
+ };
+ c.append(card, preview);
 };
 TELAS.marketing = async (c) => {
  const [ps, em] = await Promise.all([q(sb.from("posts").select("id,publicar_em,tema,legenda,status,imagem_url,formato").order("publicar_em", { ascending: false }).limit(100)), q(sb.from("emails").select("tipo,situacao").limit(5000))]);
