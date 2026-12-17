@@ -13,6 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="/pwa.js" defer></script>
+<script src="/servicos.js"></script>
 <style>
 :root{--navy:#0B1B3F;--blue:#1652F0;--blue-s:#E6EEFF;--green:#12B76A;--yellow:#FDB022;--bg:#F5F7FC;--line:#DCE3F2;--tx:#111A33;--mut:#5A6788;--r:16px}
 *{box-sizing:border-box}html,body{margin:0}
@@ -67,6 +68,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:24px 16px 40px}
 </main>
 <footer>Facilita JF · Juiz de Fora · <a href="/termos/">Termos</a> · <a href="/privacidade/">Privacidade</a></footer>
 <script>
+const servDoCatalogo = (txt) => { const todos = (window.FJ_SERVICOS || []).flatMap((g) => g.itens); const l = window.FJ_LISTA ? window.FJ_LISTA(txt) : []; return l.find((x) => todos.includes(x) && x !== "Outro serviço") || ""; };
 "use strict";
 const URL_BASE = "https://xykztgmsdsztlljkruqx.supabase.co", CHAVE = "sb_publishable_2LPpK6PqKvF9KZ4qhrBuoQ_un2wOKmm";
 const foto = (p) => !p ? "" : /^https?:/.test(p) ? p : URL_BASE + "/storage/v1/object/public/fotos-prestadores/" + String(p).split("/").map(encodeURIComponent).join("/");
@@ -100,7 +102,7 @@ function desenha() {
      ...(p.instagram_posts || []).slice(0, 3).map((u) => { const b = document.createElement("blockquote"); b.className = "instagram-media"; b.setAttribute("data-instgrm-permalink", u); b.setAttribute("data-instgrm-version", "14");
       const a = document.createElement("a"); a.href = u; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Ver publicação no Instagram"; b.append(a); return b; })) :
      (p.instagram ? h("p", null, h("a", { href: "https://instagram.com/" + p.instagram, target: "_blank", rel: "noopener", text: "Instagram: @" + p.instagram })) : null)),
-   h("a", { class: "btn azul", href: "/pedir/?prestador=" + encodeURIComponent(p.ref), text: "Pedir orçamento" })));
+   h("a", { class: "btn azul", href: "/pedir/?prestador=" + encodeURIComponent(p.ref) + (servDoCatalogo(p.servicos) ? "&servico=" + encodeURIComponent(servDoCatalogo(p.servicos)) : ""), text: "Solicitar serviço" })));
  }
  box.append(g);
  if (TODOS.some((p) => (p.instagram_posts || []).length)) { if (window.instgrm) window.instgrm.Embeds.process(); else if (!document.getElementById("igjs")) { const s = document.createElement("script"); s.id = "igjs"; s.async = true; s.src = "https://www.instagram.com/embed.js"; document.body.append(s); } }
