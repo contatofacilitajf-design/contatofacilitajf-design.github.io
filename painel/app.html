@@ -99,6 +99,30 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 
 .content{padding:24px;display:grid;gap:20px;max-width:1500px;width:100%}
 .hello{display:grid;grid-template-columns:1fr minmax(0,560px);gap:20px;align-items:center}
+.meta500{background:linear-gradient(125deg,#0B1B3F 0%,#17356F 62%,#2453A8 100%);color:#fff;border:0;padding:22px 24px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:24px;align-items:center;overflow:hidden}
+.meta500 h2{margin:0;font-size:22px;color:#fff}.meta500 .sub{color:#C7D5F4;font-size:13px;margin-top:5px}
+.meta500 .big{font-size:42px;line-height:1.05;font-weight:800;letter-spacing:-1.5px;margin:10px 0 3px}
+.meta500 .goal-side{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:16px}
+.meta500 .goal-line{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:#D7E3FF;margin-bottom:9px}
+.meta500 .track{height:13px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden}
+.meta500 .track span{height:100%;display:block;border-radius:99px;background:linear-gradient(90deg,#35D39A,#8CE7BD);min-width:3px}
+.meta500 .goal-foot{display:flex;justify-content:space-between;gap:12px;margin-top:9px;color:#D7E3FF;font-size:12px}
+.meta500 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.meta500 .stat{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);border-radius:11px;padding:10px 12px}
+.meta500 .stat b{font-size:20px;display:block;color:#fff}.meta500 .stat span{font-size:11px;color:#C7D5F4}
+.growth-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px}
+.growth-funnel{display:grid;gap:11px}
+.growth-step{display:grid;grid-template-columns:120px minmax(50px,1fr) 48px;gap:10px;align-items:center;font-size:13px}
+.growth-step .track{height:9px;background:#EEF2FA;border-radius:99px;overflow:hidden}
+.growth-step .track span{height:100%;display:block;background:linear-gradient(90deg,#1652F0,#6C8FFF);border-radius:99px}
+.growth-step b{text-align:right;font-variant-numeric:tabular-nums}
+.signal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.signal{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff}
+.signal b{font-size:23px;display:block;line-height:1.2}.signal span{font-size:12px;color:var(--mut)}
+.signal small{display:block;font-size:11px;color:var(--mut);margin-top:4px}
+@media(max-width:900px){.meta500{grid-template-columns:1fr}.growth-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.meta500{padding:18px}.meta500 .big{font-size:36px}.meta500 .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.meta500 .stat{padding:9px}.meta500 .stat b{font-size:17px}.growth-step{grid-template-columns:100px minmax(40px,1fr) 42px}}
+
 .hello h1{font-size:34px;line-height:1.15;margin:0;color:var(--navy)}
 .hello p{margin:6px 0 0;color:var(--mut);font-size:17px}
 .banner{background:linear-gradient(100deg,#4B2BD9 0%,#6A3BF0 55%,#7F4DF7 100%);color:#fff;border-radius:16px;padding:18px 22px;display:flex;align-items:center;gap:18px;box-shadow:0 10px 26px rgba(106,59,240,.3)}
@@ -649,6 +673,58 @@ TELAS.visao = async (c) => {
   kpi("green", "check", N(I.prestadores_ativos), "Prestadores ativos", N(I.prestadores_publicados) + " publicados no site", () => { FILTRO.prestadores = "ativos"; abrir("prestadores"); }),
   kpi("purple", "cart", N(I.pedidos_recebidos), "Pedidos recebidos", "+" + N(soma("pedidos")) + " no período", () => abrir("pedidos")),
   kpi("orange", "dollar", BRL(I.receita_recebida), "Receita recebida", BRL(soma("receita")) + " no período", () => abrir("financeiro"))));
+
+ // Painel estratégico: meta de 500 prestadores pagantes e aquisição
+ const META_PAGANTES = 500;
+ const pagantes = Number(I.prestadores_pagantes || 0);
+ const faltam = Math.max(0, META_PAGANTES - pagantes);
+ const progresso = Math.min(100, pagantes / META_PAGANTES * 100);
+ let A30 = null;
+ try { A30 = await q(sb.rpc("analise_prospeccao", { dias: 30 })); } catch (e) { console.warn("Análise de prospecção indisponível", e); }
+ const M30 = A30?.mensagens || {}, F30 = A30?.funil || {}, T30 = A30?.taxas || {};
+ const metaCard = h("div", { class: "card meta500" },
+  h("div", null,
+   h("div", { style: "font-size:12px;font-weight:800;letter-spacing:.12em;color:#9FB9F4;text-transform:uppercase", text: "Objetivo principal da Facilita JF" }),
+   h("h2", { text: "Rumo aos 500 prestadores pagantes" }),
+   h("div", { class: "big", text: N(pagantes) + " / " + N(META_PAGANTES) }),
+   h("div", { class: "sub", text: faltam ? "Faltam " + N(faltam) + " prestadores pagando para alcançar a meta." : "Meta de 500 prestadores pagantes alcançada!" }),
+   h("div", { class: "stats" },
+    h("div", { class: "stat" }, h("b", { text: progresso.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%" }), h("span", { text: "Meta concluída" })),
+    h("div", { class: "stat" }, h("b", { text: N(I.prestadores_cadastrados) }), h("span", { text: "Cadastros qualificados" })),
+    h("div", { class: "stat" }, h("b", { text: N(I.prestadores_publicados) }), h("span", { text: "Perfis publicados" })))),
+  h("div", { class: "goal-side" },
+   h("div", { class: "goal-line" }, h("b", { text: "Progresso da meta" }), h("b", { text: progresso.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%" })),
+   h("div", { class: "track" }, h("span", { style: "width:" + progresso + "%" })),
+   h("div", { class: "goal-foot" }, h("span", { text: "0 pagantes" }), h("span", { text: "Meta: 500" })),
+   h("div", { style: "margin-top:16px;padding-top:13px;border-top:1px solid rgba(255,255,255,.14);display:flex;justify-content:space-between;gap:10px;align-items:center" },
+    h("span", { style: "font-size:12px;color:#D7E3FF", text: "Receita confirmada nos últimos 30 dias" }),
+    h("b", { style: "font-size:17px;color:#fff", text: BRL((S || []).slice(-30).reduce((a,d)=>a+Number(d.receita||0),0)) }))));
+ c.append(metaCard);
+
+ const etapas = [
+  ["Abordagens", Number(F30.enviados_status || 0)],
+  ["Responderam", Number(F30.responderam_status || 0)],
+  ["Interessados", Number(F30.interessados || 0)],
+  ["Cadastro/ficha", Number(F30.cadastros || 0)],
+  ["Aprovados", Number(F30.aprovados || 0)],
+  ["Pagantes", pagantes]
+ ];
+ const maxEtapa = Math.max(1, ...etapas.map(x=>x[1]));
+ const funilCard = h("div", { class: "card" },
+  h("div", { class: "card-h" }, h("h3", null, ic("target"), "Funil de aquisição"), h("span", { class: "msg", text: "Situação atual da base" })),
+  A30 ? h("div", { class: "growth-funnel" }, etapas.map(([rotulo,valor])=>h("div",{class:"growth-step"},
+   h("span",{text:rotulo}),h("span",{class:"track"},h("span",{style:"width:"+Math.max(valor?1:0,valor/maxEtapa*100)+"%"})),h("b",{text:N(valor)}))))
+   : vazio("Funil indisponível","Não foi possível consultar a análise agora."),
+  h("p",{class:"msg",style:"margin:12px 0 0",text:"Os pagantes são contados por prestadores únicos com pagamento registrado. Os demais estágios mostram o status atual dos contatos."}));
+ const canaisCard = h("div", { class: "card" },
+  h("div", { class: "card-h" }, h("h3", null, ic("message"), "Desempenho da prospecção"), h("span", { class: "msg", text: "Últimos 30 dias" })),
+  h("div", { class: "signal-grid" },
+   h("div",{class:"signal"},h("b",{text:N(M30.contatos_alcancados)}),h("span",{text:"Contatos alcançados"}),h("small",{text:"Números únicos com envio aceito"})),
+   h("div",{class:"signal"},h("b",{text:N(M30.contatos_responderam)}),h("span",{text:"Contatos que responderam"}),h("small",{text:"Números únicos que retornaram"})),
+   h("div",{class:"signal"},h("b",{text:(T30.resposta??0).toLocaleString("pt-BR")+"%"}),h("span",{text:"Taxa de resposta"}),h("small",{text:"Respostas ÷ contatos alcançados"})),
+   h("div",{class:"signal"},h("b",{text:(T30.falha??0).toLocaleString("pt-BR")+"%"}),h("span",{text:"Taxa de falha WhatsApp"}),h("small",{text:N(M30.falhas)+" mensagens com falha em "+N(M30.tentativas)+" tentativas"}))),
+  h("p",{class:"msg",style:"margin:12px 0 0",text:"Uma mesma pessoa pode receber mais de uma mensagem; a taxa de resposta usa contatos únicos para evitar inflar o resultado."}));
+ c.append(h("div",{class:"growth-grid"},funilCard,canaisCard));
 
  // evolução
  const sel = h("select", { class: "sel", "aria-label": "Período" }, [[7, "Últimos 7 dias"], [30, "Últimos 30 dias"], [90, "Últimos 90 dias"]].map(([v, t]) => h("option", { value: v, text: t, selected: v === DIAS })));
