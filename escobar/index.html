@@ -1162,13 +1162,12 @@ async function finSyncRec(){
  finally{finSyncBusy=false}
 }
 function finNav(v){finView=v;finEditId=null;rf()}
-function finSaveAccount(){
+async function finSaveAccount(){
  const name=($('#fa_name').value||'').trim(),kind=$('#fa_kind').value,opening=Number(($('#fa_opening').value||'0').replace(',','.'))||0;
  if(!name)return say('Informe o nome da conta.');
  const id=finEditId||('fa_'+Date.now().toString(36));
  const old=finAccounts.find(a=>a.id===id)||{};
- db.collection('finance_accounts').doc(id).set({...old,name,kind,opening_balance:opening,active:true});
- finEditId=null;finView='accounts';say('Conta salva.');
+ try{await db.collection('finance_accounts').doc(id).set({...old,name,kind,opening_balance:opening,active:true});finEditId=null;finView='accounts';say('Conta salva.')}catch(e){say('Não foi possível salvar a conta.')}
 }
 function finAccountForm(id=''){
  const a=finAccounts.find(x=>x.id===id)||{};
