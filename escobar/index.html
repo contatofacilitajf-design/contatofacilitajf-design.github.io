@@ -1333,8 +1333,18 @@ async function finSaveBudget(){
  await db.collection('finance_budgets').doc(id).set({month,category,limit});
  finView='budgets';say('Orçamento salvo.');
 }
+var finFilters={q:'',type:'all',status:'all',category:'all',from:'',to:''};
 function finEntryRows(type){
- const arr=finEntries.filter(e=>(!type||e.type===type)&&e.status!=='cancelled').sort((a,b)=>(a.due_date||'').localeCompare(b.due_date||''));
+ const q=String(finFilters.q||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
+ const arr=finEntries.filter(e=>{
+  if(e.status==='cancelled'||(type&&e.type!==type))return false;
+  const account=finAccountName(e.account_id);
+  const hay=[e.description,e.category,e.subcategory,e.notes,account].join(' ').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
+  const paid=(e.settlements||[]).reduce((a,m)=>a+(+m.amount||0),0),left=Math.max(0,(+e.amount||0)-paid),late=left>0&&e.due_date<today();
+  const status=left<=0?'done':late?'late':paid>0?'partial':'pending';
+  return (!q||hay.includes(q))&&(finFilters.type==='all'||e.type===finFilters.type)&&(finFilters.category==='all'||(e.category||'Outros')===finFilters.category)&&
+   (finFilters.status==='all'||status===finFilters.status)&&(!finFilters.from||e.due_date>=finFilters.from)&&(!finFilters.to||e.due_date<=finFilters.to);
+ }).sort((a,b)=>(a.due_date||'').localeCompare(b.due_date||''));
  if(!arr.length)return '<p class="mu">Nenhum lançamento cadastrado.</p>';
  return arr.map(e=>{
   const settled=(e.settlements||[]).reduce((a,m)=>a+(+m.amount||0),0),left=Math.max(0,(+e.amount||0)-settled),late=left>0&&e.due_date<today(),label=e.type==='payable'?'A pagar':'A receber';
@@ -1345,6 +1355,7 @@ function finEntryRows(type){
   (e.settlements||[]).map(m=>'<div class="row"><span class="mu">'+fd(m.date)+' · '+finEsc(finAccountName(m.account_id))+' · '+finMoney(m.amount)+'</span><button class="b s d" onclick="finUndoSettlement(\''+finEsc(e.id)+'\',\''+finEsc(m.id)+'\')">Estornar</button></div>').join('')+'</div>';
  }).join('');
 }
+function finRenderEntryList(){const host=$('#fin_entries_list');if(host)host.innerHTML=finEntryRows('')}
 function rf(){
  const root=$('#f');if(!root)return;
  const t=finTotals(),month=today().slice(0,7),spent={};
@@ -1358,8 +1369,17 @@ function rf(){
   '<div class="c"><h2>Próximos vencimentos</h2>'+upcoming.map(e=>'<div class="row"><span>'+finEsc(e.description)+'<small class="mu"> · '+fd(e.due_date)+' · '+(e.type==='payable'?'Pagar':'Receber')+'</small></span><b>'+finMoney(Math.max(0,e.amount-(e.settlements||[]).reduce((a,m)=>a+m.amount,0)))+'</b></div>').join('')+'</div>'+
   '<div class="g2"><button class="b" onclick="finEntryForm()">Novo lançamento</button><button class="b s" onclick="finRecurringForm()">Nova recorrência</button><button class="b s" onclick="finAccountForm()">Nova conta</button><button class="b s" onclick="finBudgetForm()">Novo orçamento</button></div>';
  }else if(finView==='entries'){
-  body='<div class="g2"><button class="b" onclick="finEntryForm()">Novo lançamento</button><button class="b s" onclick="finRecurringForm()">Criar recorrência</button></div>'+
-  '<div class="c"><h2>Contas a pagar</h2>'+finEntryRows('payable')+'</div><div class="c"><h2>Contas a receber</h2>'+finEntryRows('receivable')+'</div>';
+  const cats=[...new Set(finEntries.filter(e=>e.status!=='cancelled').map(e=>e.category||'Outros'))].sort();
+  body='<div class="c" style="margin-top:0"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h2 style="margin:0">Lançamentos</h2><small class="mu">Pesquise e filtre suas contas</small></div><button class="b" style="width:auto;margin:0;padding:12px 18px" onclick="finEntryForm()">+ Novo lançamento</button></div>'+
+  '<button class="b s" style="margin-top:10px" onclick="finRecurringForm()">Criar recorrência</button></div>'+
+  '<div class="c"><h2>Filtros</h2><label>Pesquisar por descrição, categoria ou conta</label><input id="fin_f_q" value="'+finEsc(finFilters.q)+'" placeholder="Ex.: aluguel, internet, Nubank" oninput="finFilters.q=this.value;finRenderEntryList()">'+
+  '<div class="g2"><div><label>Tipo</label><select id="fin_f_type" onchange="finFilters.type=this.value;finRenderEntryList()"><option value="all">Todos</option><option value="payable" '+(finFilters.type==='payable'?'selected':'')+'>A pagar</option><option value="receivable" '+(finFilters.type==='receivable'?'selected':'')+'>A receber</option></select></div>'+
+  '<div><label>Situação</label><select id="fin_f_status" onchange="finFilters.status=this.value;finRenderEntryList()"><option value="all">Todas</option><option value="pending" '+(finFilters.status==='pending'?'selected':'')+'>Pendente</option><option value="partial" '+(finFilters.status==='partial'?'selected':'')+'>Parcial</option><option value="late" '+(finFilters.status==='late'?'selected':'')+'>Atrasada</option><option value="done" '+(finFilters.status==='done'?'selected':'')+'>Concluída</option></select></div>'+
+  '<div><label>Categoria</label><select id="fin_f_cat" onchange="finFilters.category=this.value;finRenderEntryList()"><option value="all">Todas</option>'+cats.map(c=>'<option value="'+finEsc(c)+'" '+(finFilters.category===c?'selected':'')+'>'+finEsc(c)+'</option>').join('')+'</select></div>'+
+  '<div><label>Vencimento de</label><input id="fin_f_from" type="date" value="'+finEsc(finFilters.from)+'" onchange="finFilters.from=this.value;finRenderEntryList()"></div>'+
+  '<div><label>Vencimento até</label><input id="fin_f_to" type="date" value="'+finEsc(finFilters.to)+'" onchange="finFilters.to=this.value;finRenderEntryList()"></div></div>'+
+  '<button class="b s" onclick="finFilters={q:'',type:'all',status:'all',category:'all',from:'',to:''};rf()">Limpar filtros</button></div>'+
+  '<div class="c"><div id="fin_entries_list">'+finEntryRows('')+'</div></div>';
  }else if(finView==='accounts'){
   const b=finBalances();
   body='<div class="g2"><button class="b" onclick="finAccountForm()">Nova conta</button><button class="b s" onclick="finTransferForm()">Transferir entre contas</button></div>'+
