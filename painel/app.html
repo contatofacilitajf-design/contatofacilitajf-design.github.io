@@ -1072,17 +1072,12 @@ TELAS.prestadores = async (c) => {
  const ids = ls.map((l) => l.id);
  const perfis = ids.length ? await q(sb.from("prestador_perfil").select("lead_id,servicos").in("lead_id", ids)).catch(() => []) : [];
  const servicosPorLead = new Map((perfis || []).map((p) => [p.lead_id, p.servicos]));
- // Exibe somente as funções principais; alguns perfis precisam de seleção editorial específica.
- const principaisPorNome = {
-  "david silas cassiano pereira": "Montagem de móveis",
-  "vitoriano soares alves": "Eletricista, Marido de aluguel, Buffet e salgados"
- };
+ // Padrão único para todos: a grade mostra no máximo as duas primeiras funções.
+ // A lista original permanece intacta no cadastro; esta função altera apenas a exibição.
  const servicoExibicao = (l) => {
-  const nome = String(l.nome || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().trim();
-  if (principaisPorNome[nome]) return principaisPorNome[nome];
   const bruto = servicosPorLead.get(l.id) || l.sub || l.categoria || "";
   const itens = window.FJ_LISTA ? window.FJ_LISTA(bruto) : String(bruto).split(/[,;\\n]+/).map((x) => x.trim()).filter(Boolean);
-  const unicos = [...new Set(itens)];
+  const unicos = [...new Set(itens.map((x) => String(x).trim()).filter(Boolean))];
   return unicos.slice(0, 2).join(", ") || "Serviço não informado";
  };
  const grupos = { todos: ["Todos", () => true], ativos: ["Ativos", (l) => ATIVOS.includes(l.status)], gratis: ["Gratuitos e cortesias", (l) => ["gratuito", "cortesia"].includes(l.vinculo)], recebem: ["Recebem pedidos", (l) => elegivel(l)[0]], aprovado: ["Aguardando pagamento", (l) => l.status === "aprovado"], analise: ["Aguardando aprovação", (l) => ["cadastro", "ficha"].includes(l.status)], nosite: ["Publicados", (l) => l.status === "nosite"] };
