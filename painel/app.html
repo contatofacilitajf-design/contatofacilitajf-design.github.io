@@ -473,19 +473,38 @@ function elegivel(L) {
 let EU = null, PERFIL = null, RES = null, DIAS = 30;
 const MOD = [
  { id: "visao", t: "Visão geral", i: "home" },
- { g: "Cadastros", i: "clip", itens: [{ id: "cadastros", t: "Cadastros recebidos" }] },
- { id: "prestadores", t: "Prestadores", i: "ucheck" },
- { id: "clientes", t: "Clientes", i: "user" },
- { id: "pedidos", t: "Pedidos e solicitações", curto: "Pedidos", i: "cart" },
- { id: "whatsapp", t: "WhatsApp e conversas", curto: "WhatsApp", i: "wa", badge: "mensagens_aguardando" },
- { g: "Financeiro", i: "wallet", itens: [{ id: "financeiro", t: "Financeiro" }, { id: "cobrancas", t: "Cobranças e assinaturas" }] },
- { g: "Marketing", i: "mega", itens: [{ id: "marketing", t: "Central de Marketing" }, { id: "criador", t: "Criador de imagens com IA" }, { id: "instagram", t: "Instagram" }, { id: "site", t: "Publicação no site" }] },
- { id: "prospeccao", t: "Prospecção e CRM", curto: "Prospecção", i: "target" },
- { id: "analise", t: "Análise de prospecção", curto: "Análise", i: "chart" },
+ { g: "Cadastros", i: "clip", itens: [
+  { id: "cadastros", t: "Cadastros recebidos" },
+  { id: "prestadores", t: "Prestadores" },
+  { id: "clientes", t: "Clientes" }
+ ] },
+ { g: "Prestadores e clientes", i: "users", itens: [
+  { id: "pedidos", t: "Pedidos e atendimentos" }
+ ] },
+ { g: "CRM e funil de campanhas", i: "target", itens: [
+  { id: "prospeccao", t: "Funil de contatos" },
+  { id: "analise", t: "Análise e conversões" }
+ ] },
+ { g: "Marketing e campanhas", i: "mega", itens: [
+  { id: "marketing", t: "Central de Marketing" },
+  { id: "criador", t: "Criador de imagens com IA" },
+  { id: "instagram", t: "Instagram" },
+  { id: "site", t: "Publicação no site" }
+ ] },
+ { g: "Financeiro", i: "wallet", itens: [
+  { id: "financeiro", t: "Financeiro" },
+  { id: "cobrancas", t: "Cobranças e assinaturas" }
+ ] },
+ { g: "Comunicação", i: "msg", itens: [
+  { id: "whatsapp", t: "WhatsApp e conversas", badge: "mensagens_aguardando" }
+ ] },
  { id: "relatorios", t: "Relatórios", i: "chart" },
  { id: "equipe", t: "Equipe e permissões", curto: "Equipe", i: "users" },
  { id: "lixeira", t: "Lixeira", i: "trash" },
- { g: "Configurações", i: "gear", itens: [{ id: "config", t: "Configurações" }, { id: "historico", t: "Histórico e auditoria" }] }
+ { g: "Configurações", i: "gear", itens: [
+  { id: "config", t: "Configurações" },
+  { id: "historico", t: "Histórico e auditoria" }
+ ] }
 ];
 const EQUIPE_PODE = ["prospeccao", "whatsapp"];
 const admin = () => PERFIL && PERFIL.papel === "admin";
