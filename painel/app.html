@@ -483,7 +483,7 @@ const MOD = [
   { id: "indicacoes", t: "Vínculos e indicações" }
  ] },
  { g: "CRM e funil de campanhas", i: "target", itens: [
-  { id: "prospeccao", t: "Funil de contatos" },
+  { id: "prospeccao", t: "Funil de prestadores" },
   { id: "funil_clientes", t: "Funil de clientes" },
   { id: "analise", t: "Análise e conversões" }
  ] },
@@ -1579,7 +1579,7 @@ TELAS.prospeccao = async (c) => {
  const ordem = ["novo", "enviada", "follow-up", "respondeu", "interessado", "negociando", "quase-fechado", "cadastro", "ficha", "aprovado", "assinou", "nosite", "sem-interesse", "numero-errado", "sem-whatsapp", "nao-contatar", "fora-do-perfil", "lixeira"];
  const max = Math.max(1, ...ordem.filter((k) => k !== "novo").map((k) => cont[k] || 0));
  let filtro = FILTRO.prospeccao || ""; delete FILTRO.prospeccao; let txt = "", pg = 0; const POR = 50;
- cab(c, "Prospecção e CRM", admin() ? "Funil dos contatos de prestadores e a lista para trabalhar." : "Os contatos que estão com você.");
+ cab(c, "Funil de prestadores", admin() ? "Acompanhe os prestadores desde a primeira abordagem até a ativação. Cada mensagem enviada com sucesso movimenta o contato automaticamente." : "Os contatos que estão com você.");
  if (admin()) c.append(await cardSegmento());
  c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("target"), "Funil"), h("span", { class: "msg", text: N(cont.novo || 0) + " contatos ainda sem abordagem" })),
   h("div", { class: "funil" }, ordem.filter((k) => k !== "novo" && cont[k]).map((k) => h("button", { class: "fb", type: "button", style: "border:0;background:transparent;text-align:left;padding:0", onclick: () => { filtro = k; pg = 0; carregar(); } },
