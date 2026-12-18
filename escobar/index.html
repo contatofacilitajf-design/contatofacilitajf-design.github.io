@@ -442,7 +442,7 @@ function openLoanModal(){
 function closeLoanModal(){const m=$('#loanModal');if(m){m.hidden=true;m.style.display='none'}}
 function searchLoanClient(){
  const q=String($('#lcsearch')?.value||'').trim(),box=$('#lcresults');if(!box)return;
- const norm=x=>String(x||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
+ const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const digits=q.replace(/\\D/g,'');
  const found=clients.filter(c=>!c.inativo&&(norm(c.name).includes(norm(q))||(digits.length>=3&&String(c.phone||'').replace(/\\D/g,'').includes(digits)))).slice(0,12);
  if(!q){box.innerHTML='';box.style.display='none';return}
@@ -1335,11 +1335,11 @@ async function finSaveBudget(){
 }
 var finFilters={q:'',type:'all',status:'all',category:'all',from:'',to:''};
 function finEntryRows(type){
- const q=String(finFilters.q||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
+ const q=String(finFilters.q||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const arr=finEntries.filter(e=>{
   if(e.status==='cancelled'||(type&&e.type!==type))return false;
   const account=finAccountName(e.account_id);
-  const hay=[e.description,e.category,e.subcategory,e.notes,account].join(' ').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
+  const hay=[e.description,e.category,e.subcategory,e.notes,account].join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const paid=(e.settlements||[]).reduce((a,m)=>a+(+m.amount||0),0),left=Math.max(0,(+e.amount||0)-paid),late=left>0&&e.due_date<today();
   const status=left<=0?'done':late?'late':paid>0?'partial':'pending';
   return (!q||hay.includes(q))&&(finFilters.type==='all'||e.type===finFilters.type)&&(finFilters.category==='all'||(e.category||'Outros')===finFilters.category)&&
