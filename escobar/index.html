@@ -1241,14 +1241,14 @@ function finRecurringForm(id=''){
  '<label>Conta</label><select id="fr_account">'+finAccountsOpt(r.account_id||'')+'</select>'+
  '<label>Frequência</label><select id="fr_freq"><option value="monthly" '+(r.frequency==='monthly'?'selected':'')+'>Mensal</option><option value="weekly" '+(r.frequency==='weekly'?'selected':'')+'>Semanal</option><option value="biweekly" '+(r.frequency==='biweekly'?'selected':'')+'>Quinzenal</option><option value="annual" '+(r.frequency==='annual'?'selected':'')+'>Anual</option></select>'+
  '<div class="g2"><div><label>Primeiro vencimento</label><input id="fr_start" type="date" value="'+finEsc(r.start_date||today())+'" '+(id?'disabled':'')+'></div><div><label>Repetir até (opcional)</label><input id="fr_end" type="date" value="'+finEsc(r.end_date||'')+'"></div></div>'+
- '<button class="b" onclick="finSaveRecurring()">Salvar recorrência</button><button class="b s" onclick="finNav(\\'recurring\\')">Cancelar</button></div>';
+ '<button class="b" onclick="finSaveRecurring()">Salvar recorrência</button><button class="b s" onclick="finNav(\'recurring\')">Cancelar</button></div>';
 }
 async function finSaveRecurring(){
  const description=$('#fr_desc').value.trim(),amount=Number($('#fr_amount').value),start=$('#fr_start').value;
  if(!description||!(amount>0)||!start)return say('Preencha descrição, valor e primeiro vencimento.');
  const id=finEditId||('fr_'+Date.now().toString(36)),old=finRecurring.find(x=>x.id===id)||{},freq=$('#fr_freq').value;
  await db.collection('finance_recurring').doc(id).set({...old,type:$('#fr_type').value,description,amount,category:$('#fr_cat').value,account_id:$('#fr_account').value,frequency:freq,start_date:start,next_date:old.next_date||start,end_date:$('#fr_end').value||'',anchor_day:old.anchor_day||+start.slice(8),active:old.active!==false,created_at:old.created_at||new Date().toISOString()});
- finEditId=null;finView='recurring';say('Recorrência salva. Os próximos lançamentos serão gerados automaticamente.');
+ finEditId=null;finView='recurring';await finSyncRec();say('Recorrência salva. Os próximos lançamentos foram programados.');
 }
 async function finToggleRecurring(id){
  const r=finRecurring.find(x=>x.id===id);if(!r)return;
