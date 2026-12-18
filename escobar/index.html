@@ -1048,6 +1048,45 @@ async function contratoPdf(id){const l=loans.find(x=>x.id==id);if(!l)return;cons
   <div class="ass"><div>Testemunha 1 (nome e CPF)</div><div>Testemunha 2 (nome e CPF)</div></div>
 
 
+
+<style id="financeiro-layout-v2">
+/* Financeiro: organização da página sem alterar a identidade do Escobar */
+#f{max-width:1180px;margin:0 auto}
+#f>h1{font-size:25px;margin:8px 0 3px;letter-spacing:-.04em}
+#f>p.mu{font-size:13px;margin:0 0 18px}
+#f .g2[style*="margin:10px 0"]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0 0 16px!important;padding:12px;background:var(--card);border:1px solid var(--bd);border-radius:16px}
+#f .g2[style*="margin:10px 0"] .b.s{min-height:40px;justify-content:center;border:1px solid var(--bd);background:var(--bg);font-size:12px;white-space:normal}
+#f .g2:not([style*="margin:10px 0"]){gap:10px;margin:12px 0}
+#f .g2:not([style*="margin:10px 0"])>.b{min-height:44px;margin:0}
+#f .c{padding:18px;margin:0 0 14px;border-radius:16px}
+#f .c h2{font-size:15px;margin:0 0 12px}
+#f .k{padding:15px 16px;min-height:76px;border-radius:14px;background:var(--bg)!important}
+#f .k small{font-size:11px;margin-bottom:7px}
+#f .k b{font-size:18px;letter-spacing:-.03em}
+#f .k.r{background:var(--rd2)!important}
+#f .row{gap:12px;padding:13px 0}
+#f .row>span:first-child{min-width:0}
+#f .row .mu{display:inline-block}
+#f input,#f select{min-height:42px}
+#f .b.s{min-height:34px;padding:7px 12px}
+#f .c>.g2{margin:10px 0}
+#f #fin_form .c{border:1px solid var(--bd);background:var(--bg)}
+#f #fin_form h2{font-size:16px}
+#f .c .c{box-shadow:none;border:1px solid var(--bd)}
+@media(min-width:900px){
+ #f .g2[style*="margin:10px 0"]{grid-template-columns:repeat(4,minmax(150px,1fr))}
+ #f .g2:not([style*="margin:10px 0"]){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #f .g2:has(.k){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #f .c:has(>.row){padding:18px 20px}
+}
+@media(max-width:700px){
+ #f>h1{font-size:21px}
+ #f .g2[style*="margin:10px 0"]{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:9px}
+ #f .g2:not([style*="margin:10px 0"]){grid-template-columns:1fr 1fr}
+ #f .k b{font-size:15px}
+ #f .c{padding:14px}
+}
+</style>
 </body></html>`);w.document.close()}
 async function credSalva(){const o={...cfg,credNome:$('#crn').value.trim(),credDoc:$('#crd').value.trim(),credEnd:$('#cre').value.trim(),credForo:$('#crf').value.trim()};try{await db.doc('config/msg').set(o);cfg=o;say('Dados do credor salvos ✓')}catch(e){say('Não foi possível salvar')}}
 var _rm0=rm;rm=function(){_rm0();const el=$('#m');if(!el)return;el.insertAdjacentHTML('afterbegin',`<div class="c"><h2> Dados do credor (para o contrato)</h2>${field('crn','Nome do credor','text',cfg.credNome||'')}${field('crd','CPF ou CNPJ do credor','text',cfg.credDoc||'')}${field('cre','Endereço do credor','text',cfg.credEnd||'')}${field('crf','Foro (cidade/UF)','text',cfg.credForo||'Juiz de Fora/MG')}<button class="b" onclick="credSalva()">Salvar dados do credor</button></div>`)};
