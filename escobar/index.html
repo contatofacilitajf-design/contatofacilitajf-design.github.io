@@ -1122,10 +1122,11 @@ const finAccountsOpt=(sel='')=>'<option value="">Selecione a conta</option>'+fin
 const finCatOpt=(sel='')=>finCats.map(c=>'<option '+(c===sel?'selected':'')+'>'+c+'</option>').join('');
 function finAddDate(iso,freq,anchor){
  const p=iso.split('-').map(Number),d=new Date(p[0],p[1]-1,p[2],12);
- if(freq==='weekly')d.setDate(d.getDate()+7);
+ if(freq==='daily')d.setDate(d.getDate()+1);
+ else if(freq==='weekly')d.setDate(d.getDate()+7);
  else if(freq==='biweekly')d.setDate(d.getDate()+14);
  else if(freq==='annual')d.setFullYear(d.getFullYear()+1);
- else {const day=anchor||d.getDate(),m=d.getMonth()+1,y=d.getFullYear();const nd=new Date(y,m,1,12);nd.setDate(Math.min(day,new Date(y,m+1,0).getDate()));return nd.getFullYear()+'-'+String(nd.getMonth()+1).padStart(2,'0')+'-'+String(nd.getDate()).padStart(2,'0')}
+ else {const day=anchor||d.getDate(),step=freq==='quarterly'?3:1,m=d.getMonth()+step,y=d.getFullYear();const nd=new Date(y,m,1,12);nd.setDate(Math.min(day,new Date(y,m+1,0).getDate()));return nd.getFullYear()+'-'+String(nd.getMonth()+1).padStart(2,'0')+'-'+String(nd.getDate()).padStart(2,'0')}
  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 }
 function finBalances(){
@@ -1205,7 +1206,7 @@ async function finSaveEntry(){
   await db.collection('finance_entries').doc(finEditId).set({...old,...base,amount,due_date:due});
  }else{
   for(let i=0;i<parts;i++){
-   const d=i?finAddDate(due,interval,+(due.slice(8))):due,id='fe_'+Date.now().toString(36)+'_'+i+'_'+Math.random().toString(36).slice(2,5);
+   let d=due;for(let k=0;k<i;k++)d=finAddDate(d,interval,+(due.slice(8)));const id='fe_'+Date.now().toString(36)+'_'+i+'_'+Math.random().toString(36).slice(2,5);
    const partAmount=i===parts-1?Math.round((amount-(Math.round(amount/parts*100)/100)*(parts-1))*100)/100:Math.round(amount/parts*100)/100;await db.collection('finance_entries').doc(id).set({...base,amount:partAmount,due_date:d,installment_number:i+1,installments:parts,status:'pending',settlements:[],created_at:new Date().toISOString()});
   }
  }
@@ -1296,7 +1297,7 @@ function rf(){
  const root=$('#f');if(!root)return;
  const t=finTotals(),month=today().slice(0,7),spent={};
  finEntries.filter(e=>e.type==='payable').forEach(e=>(e.settlements||[]).forEach(m=>{if((m.date||'').slice(0,7)===month)spent[e.category||'Outros']=(spent[e.category||'Outros']||0)+(+m.amount||0)}));
- const nav='<div class="g2" style="margin:10px 0"><button class="b s" onclick="finNav(\'home\')">Visão geral</button><button class="b s" onclick="finNav(\'entries\')">Lançamentos</button><button class="b s" onclick="finNav(\'accounts\')">Contas e bancos</button><button class="b s" onclick="finNav(\'recurring\')">Recorrências</button><button class="b s" onclick="finNav(\'budgets\')">Orçamentos</button><button class="b s" onclick="finTransferForm()">Transferir</button></div>';
+ const nav='<div class="g2" style="margin:10px 0"><button class="b s" onclick="finNav(\'home\')">Visão geral</button><button class="b s" onclick="finNav(\'entries\')">Lançamentos</button><button class="b s" onclick="finNav(\'accounts\')">Contas e bancos</button><button class="b s" onclick="finNav(\'recurring\')">Recorrências</button><button class="b s" onclick="finNav(\'budgets\')">Orçamentos</button><button class="b s" onclick="finNav(\'reports\')">Relatórios</button><button class="b s" onclick="finTransferForm()">Transferir</button></div>';
  let body='';
  if(finView==='home'){
   const upcoming=finEntries.filter(e=>e.status!=='cancelled'&&Math.max(0,(+e.amount||0)-(e.settlements||[]).reduce((a,m)=>a+(+m.amount||0),0))>0).sort((a,b)=>(a.due_date||'').localeCompare(b.due_date||'')).slice(0,8);
@@ -1314,8 +1315,12 @@ function rf(){
   '<div class="c"><h2>Transferências recentes</h2>'+finTransfers.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,10).map(x=>'<div class="row"><span>'+finEsc(x.description||'Transferência')+'<small class="mu" style="display:block">'+fd(x.date)+' · '+finEsc(finAccountName(x.from_account_id))+' para '+finEsc(finAccountName(x.to_account_id))+'</small></span><b>'+finMoney(x.amount)+'</b></div>').join('')+'</div>';
  }else if(finView==='recurring'){
   body='<div class="g2"><button class="b" onclick="finRecurringForm()">Nova recorrência</button><button class="b s" onclick="finSyncRec().then(rf)">Gerar próximos lançamentos</button></div><div class="c"><h2>Lançamentos recorrentes</h2>'+
-  (finRecurring.map(r=>'<div class="row"><span><b>'+finEsc(r.description)+'</b><small class="mu" style="display:block">'+finMoney(r.amount)+' · '+({monthly:'Mensal',weekly:'Semanal',biweekly:'Quinzenal',annual:'Anual'}[r.frequency]||r.frequency)+' · próximo '+fd(r.next_date||r.start_date)+' · '+(r.type==='payable'?'A pagar':'A receber')+'</small></span><span><button class="b s" onclick="finRecurringForm(&quot;'+finEsc(r.id)+'&quot;)">Editar</button><button class="b s" onclick="finToggleRecurring(&quot;'+finEsc(r.id)+'&quot;)">'+(r.active===false?'Ativar':'Pausar')+'</button><button class="b s d" onclick="finDeleteRecurring(&quot;'+finEsc(r.id)+'&quot;)">Excluir</button></span></div>').join('')||'<p class="mu">Nenhuma recorrência cadastrada.</p>')+'</div>';
- }else if(finView==='budgets'){
+  (finRecurring.map(r=>'<div class="row"><span><b>'+finEsc(r.description)+'</b><small class="mu" style="display:block">'+finMoney(r.amount)+' · '+({daily:'Diária',monthly:'Mensal',weekly:'Semanal',biweekly:'Quinzenal',quarterly:'Trimestral',annual:'Anual'}[r.frequency]||r.frequency)+' · próximo '+fd(r.next_date||r.start_date)+' · '+(r.type==='payable'?'A pagar':'A receber')+'</small></span><span><button class="b s" onclick="finRecurringForm(&quot;'+finEsc(r.id)+'&quot;)">Editar</button><button class="b s" onclick="finToggleRecurring(&quot;'+finEsc(r.id)+'&quot;)">'+(r.active===false?'Ativar':'Pausar')+'</button><button class="b s d" onclick="finDeleteRecurring(&quot;'+finEsc(r.id)+'&quot;)">Excluir</button></span></div>').join('')||'<p class="mu">Nenhuma recorrência cadastrada.</p>')+'</div>';
+ }else if(finView==='reports'){
+  const rm=window.finReportMonth||month,items=finEntries.filter(e=>e.status!=='cancelled').flatMap(e=>(e.settlements||[]).filter(m=>(m.date||'').slice(0,7)===rm).map(m=>({type:e.type,description:e.description,category:e.category,amount:+m.amount||0,date:m.date})));
+  const inc=items.filter(x=>x.type==='receivable').reduce((a,x)=>a+x.amount,0),out=items.filter(x=>x.type==='payable').reduce((a,x)=>a+x.amount,0);
+  body='<div class="c"><h2>Fluxo de caixa realizado</h2><label>Período</label><input type="month" value="'+rm+'" onchange="window.finReportMonth=this.value;rf()"><div class="g2" style="margin-top:10px"><div class="k"><small>Entradas</small><b>'+finMoney(inc)+'</b></div><div class="k"><small>Saídas</small><b>'+finMoney(out)+'</b></div><div class="k"><small>Resultado</small><b>'+finMoney(inc-out)+'</b></div></div></div><div class="c"><h2>Movimentações do período</h2>'+(items.sort((a,b)=>a.date.localeCompare(b.date)).map(x=>'<div class="row"><span>'+finEsc(x.description)+'<small class="mu" style="display:block">'+fd(x.date)+' · '+finEsc(x.category||'Outros')+' · '+(x.type==='receivable'?'Entrada':'Saída')+'</small></span><b>'+finMoney(x.amount)+'</b></div>').join('')||'<p class="mu">Nenhuma movimentação neste período.</p>')+'</div>';
+ }}else if(finView==='budgets'){
   body='<div class="g2"><button class="b" onclick="finBudgetForm()">Novo orçamento</button><button class="b s" onclick="finNav(\'home\')">Voltar ao resumo</button></div><div class="c"><h2>Orçamentos de '+month+'</h2>'+
   (finBudgets.filter(b=>b.month===month).map(b=>{const used=spent[b.category]||0,pct=Math.min(100,used/(+b.limit||1)*100);return '<div style="padding:10px 0;border-top:1px solid var(--bd)"><div style="display:flex;justify-content:space-between"><b>'+finEsc(b.category)+'</b><b>'+finMoney(used)+' / '+finMoney(b.limit)+'</b></div><div style="height:8px;border-radius:20px;background:var(--bd);overflow:hidden;margin-top:7px"><div style="height:100%;width:'+pct+'%;background:'+(pct>100?'var(--rd)':'var(--ac)')+'"></div></div></div>'}).join('')||'<p class="mu">Nenhum orçamento definido para este mês.</p>')+'</div>';
  }
