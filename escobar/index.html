@@ -348,7 +348,7 @@ function ra(){const t=today(),G={};loans.forEach(l=>l.sch.forEach((i,ix)=>{if(!i
 let finData={account:[],category:[],entry:[],recurring:[]},finFilter='all',finLoading=false;
 const finMoney=v=>R(+v||0),finToday=()=>today();
 function finUid(){return 'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
-function finDateAdd(date,n,unit){const d=new Date(date+'T12:00:00');if(unit==='week')d.setDate(d.getDate()+7*n);else if(unit==='year')d.setFullYear(d.getFullYear()+n);else d.setMonth(d.getMonth()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function finDateAdd(date,n,unit){const p=date.split('-').map(Number),d=new Date(p[0],p[1]-1,p[2],12);if(unit==='week')d.setDate(d.getDate()+7*n);else{const day=d.getDate();d.setDate(1);if(unit==='year')d.setFullYear(d.getFullYear()+n);else d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 async function finLoad(){
  if(!window.SBUID||!SB)return;
  finLoading=true;
@@ -421,7 +421,7 @@ async function finCreate(){
  const group=finUid(),rows=[];
  const count=repeat==='none'?parts:12,unit=repeat==='none'?'month':repeat;
  for(let i=0;i<count;i++){
-  const v=Math.round((amount/(repeat==='none'?parts:1))*100)/100;
+  const v=i===count-1?Math.round((amount-(Math.round((amount/(repeat==='none'?parts:1))*100)/100)*(count-1))*100)/100:Math.round((amount/(repeat==='none'?parts:1))*100)/100;
   rows.push(finPut('entry',group+'_'+(i+1),{group,title:(parts>1?title+' ('+(i+1)+'/'+parts+')':title),type,amount:v,due:finDateAdd(due,i,unit),status:'open',account_id,category_id,notes,installment_no:parts>1?i+1:null,installment_total:parts>1?parts:null,repeat_label:repeat==='none'?'':({week:'semanal',month:'mensal',year:'anual'}[repeat]),created_at:finToday()}));
  }
  const ok=await Promise.all(rows);if(ok.every(Boolean)){document.getElementById('finModal').remove();say('Lançamento salvo.');rf()}
