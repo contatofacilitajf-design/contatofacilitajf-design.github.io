@@ -399,7 +399,7 @@ async function finTransfer(){
  const b=await finPut('entry',group+'_in',{...base,type:'transfer_in',account_id:A[toN].id,notes:'Transferência de '+A[fromN].name});
  if(a&&b)say('Transferência registrada.');
 }
-async async function finAccountNew(){
+async function finAccountNew(){
  const name=prompt('Nome da conta (ex.: Nubank, Itaú, Dinheiro):');if(!name||!name.trim())return;
  const opening=Number(String(prompt('Saldo inicial (use 0 se preferir):','0')||'0').replace(',','.'))||0;
  await finPut('account',finUid(),{name:name.trim(),opening,bank:'Conta pessoal',created_at:finToday()});
@@ -526,6 +526,9 @@ function calc(v,mod,n,r,start,contaDomingo=false){const total=v*(1+r/100),p=tota
  return{total,p,sch,profit:total-v}}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x==b));TABS.forEach(t=>$('#'+t).hidden=t!=tab);render()});
 
+
+let _renderPendente=false;
+function renderAgendado(){if(_renderPendente)return;_renderPendente=true;const ag=window.requestAnimationFrame||((fn)=>setTimeout(fn,0));ag(()=>{_renderPendente=false;render()})}
 function render(){
  if(tab=='a')ra();if(tab=='z')rz();if(tab=='e')rex();if(tab=='m')rm();if(tab=='p')rp();if(tab=='r')rr();if(tab=='h')rh();if(tab=='b')rb();if(tab=='x')rx();if(tab=='l')rl();if(tab=='c')rc();if(tab=='s')rs();if(tab=='f')rf();}
 function field(id,lbl,t='text',v=''){return`<label>${lbl}</label><input id="${id}" type="${t}" value="${esc(v)}">`}
@@ -1036,17 +1039,17 @@ async function aplicaMulta(tt){if(_mu||!db||!window._cfgOk)return;_mu=1;try{cons
 setInterval(()=>aplicaMulta(),600000);
 async function save(col,id,o){if(!db)return say('Sem conexão com o banco de dados. Abra o link logado na sua conta.');
  try{await db.collection(col).doc(id).set(o);say('Salvo ✓')}catch(e){say('Não foi possível salvar.')}}
-(async()=>{render();
+(async()=>{renderAgendado();
  try{await SB_LOGIN();db=SBDB;assets=SBASSETS;await SBDB._load();sbAcesso();setTimeout(()=>{if(!loans.length&&!clients.length)sbImportTela()},1500)}catch(e){console.warn(e)}
  if(!db){$('#msg').textContent=' Não consegui conectar ao banco. Confira a internet e entre de novo.';return}
- db.collection('clients').onSnapshot(s=>{clients=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.name.localeCompare(b.name));if(tab!='s'&&tab!='m'&&tab!='p'&&!document.activeElement?.closest('#c,#l')||tab=='l'&&!document.activeElement?.id)render();else if(tab=='c'&&!document.activeElement?.id)render()},()=>{});
- db.doc('config/msg').onSnapshot(s=>{cfg={...DEF,...(s.exists?s.data():{})};window._cfgOk=1;if(!document.activeElement?.matches('input,select,textarea'))render();aplicaMulta()},()=>{});
- db.collection('requests').onSnapshot(s=>{reqs=s.docs.map(d=>({id:d.id,...d.data()}));if(tab=='h'||(tab=='p'&&!document.activeElement?.matches('input,textarea')))render()},()=>{});
- db.collection('extrato').onSnapshot(s=>{extr=s.docs.map(d=>({id:d.id,...d.data()}));if(tab=='e'||tab=='z')render();if(DP)dpR()},()=>{});
-  db.collection('transf').onSnapshot(s=>{trfs=s.docs.map(d=>({id:d.id,...d.data()}));if(['x','h','z'].includes(tab)&&!document.activeElement?.matches('input,select,textarea'))render()},()=>{});
+ db.collection('clients').onSnapshot(s=>{clients=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.name.localeCompare(b.name));if(tab!='s'&&tab!='m'&&tab!='p'&&!document.activeElement?.closest('#c,#l')||tab=='l'&&!document.activeElement?.id)renderAgendado();else if(tab=='c'&&!document.activeElement?.id)renderAgendado()},()=>{});
+ db.doc('config/msg').onSnapshot(s=>{cfg={...DEF,...(s.exists?s.data():{})};window._cfgOk=1;if(!document.activeElement?.matches('input,select,textarea'))renderAgendado();aplicaMulta()},()=>{});
+ db.collection('requests').onSnapshot(s=>{reqs=s.docs.map(d=>({id:d.id,...d.data()}));if(tab=='h'||(tab=='p'&&!document.activeElement?.matches('input,textarea')))renderAgendado()},()=>{});
+ db.collection('extrato').onSnapshot(s=>{extr=s.docs.map(d=>({id:d.id,...d.data()}));if(tab=='e'||tab=='z')renderAgendado();if(DP)dpR()},()=>{});
+  db.collection('transf').onSnapshot(s=>{trfs=s.docs.map(d=>({id:d.id,...d.data()}));if(['x','h','z'].includes(tab)&&!document.activeElement?.matches('input,select,textarea'))renderAgendado()},()=>{});
   db.collection('pixcli').onSnapshot(s=>{pixcli=s.docs.map(d=>({id:d.id,...d.data()}));if(DP)dpR()},()=>{});
 
- db.collection('loans').onSnapshot(s=>{loans=s.docs.map(d=>({id:d.id,...d.data()}));if(DP)setTimeout(dpR,0);if(!document.activeElement?.matches('input,select,textarea')&&!(tab=='l'&&document.querySelector('#l details[open]')))render();aplicaMulta()},()=>{});
+ db.collection('loans').onSnapshot(s=>{loans=s.docs.map(d=>({id:d.id,...d.data()}));if(DP)setTimeout(dpR,0);if(!document.activeElement?.matches('input,select,textarea')&&!(tab=='l'&&document.querySelector('#l details[open]')))renderAgendado();aplicaMulta()},()=>{});
  finLoad();
 })();
 
