@@ -349,15 +349,48 @@ let finData={account:[],category:[],entry:[],recurring:[]},finFilter='all',finLo
 const finMoney=v=>R(+v||0),finToday=()=>today();
 function finUid(){return 'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 function finDateAdd(date,n,unit){const p=date.split('-').map(Number),d=new Date(p[0],p[1]-1,p[2],12);if(unit==='week')d.setDate(d.getDate()+7*n);else{const day=d.getDate();d.setDate(1);if(unit==='year')d.setFullYear(d.getFullYear()+n);else d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-async function finLoad(){
- if(!window.SBUID||!SB)return;
- finLoading=true;
- try{const {data,error}=await SB.from('finance_records').select('kind,id,data').eq('user_id',window.SBUID);if(error)throw error;
- finData={account:[],category:[],entry:[],recurring:[]};(data||[]).forEach(x=>{if(finData[x.kind])finData[x.kind].push({id:x.id,...(x.data||{})})});
- finLoading=false;if(tab==='f')rf();
- }catch(e){finLoading=false;say('Não foi possível carregar o financeiro: '+(e.message||e));}
-}
-async function finPut(kind,id,obj){
+const FIN_DEFAULT_CATEGORIES=[
+  {name:'Moradia',type:'payable',subs:['Aluguel e condomínio','Água e luz','Gás','Internet','Manutenção']},
+  {name:'Alimentação',type:'payable',subs:['Supermercado','Açougue e padaria','Restaurantes','Lanches e delivery']},
+  {name:'Transporte',type:'payable',subs:['Combustível','Uber e 99','Estacionamento','Manutenção do veículo','Seguro e impostos']},
+  {name:'Saúde',type:'payable',subs:['Plano de saúde','Consultas e exames','Dentista','Farmácia e medicamentos']},
+  {name:'Cuidados pessoais',type:'payable',subs:['Academia','Cabeleireiro e barbeiro','Manicure e pedicure','Estética','Higiene pessoal']},
+  {name:'Vestuário',type:'payable',subs:['Roupas','Calçados','Acessórios']},
+  {name:'Lazer',type:'payable',subs:['Viagens e passeios','Bares e restaurantes','Festas e eventos','Cinema e jogos','Streaming']},
+  {name:'Família',type:'payable',subs:['Escola e material escolar','Mesada','Pensão alimentícia','Ajuda familiar']},
+  {name:'Tecnologia',type:'payable',subs:['Celular e telefone','Aplicativos e softwares','Equipamentos eletrônicos','Assistência técnica']},
+  {name:'Financeiro',type:'payable',subs:['Empréstimos','Parcelas de empréstimos','Cartão de crédito','Tarifas bancárias','Pagamento de dívidas']},
+  {name:'Impostos e documentos',type:'payable',subs:['Imposto de Renda','IPTU e IPVA','Taxas e multas','Cartório e documentação']},
+  {name:'Presentes e doações',type:'payable',subs:['Presentes','Aniversários','Doações','Ajuda a amigos e familiares']},
+  {name:'Seguros',type:'payable',subs:['Seguro de veículo']},
+  {name:'Investimentos',type:'payable',subs:['Reserva de emergência','Bitcoin']},
+  {name:'Receitas e entradas',type:'receivable',subs:['Salário','Férias','Décimo terceiro','Comissões','Renda extra','Serviços prestados','Aluguéis recebidos','Rendimentos','Reembolsos e devoluções','Venda de bens','Empréstimos recebidos','Outras receitas']}
+ ];
+ const finCatKey=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+ async function finSeedCategories(){
+  const rows=[],cats=finData.category||[];
+  FIN_DEFAULT_CATEGORIES.forEach(group=>{
+   let parent=cats.find(x=>!x.parent_id&&x.type===group.type&&x.name.toLowerCase()===group.name.toLowerCase());
+   if(!parent){parent={id:'default_'+finCatKey(group.name),name:group.name,type:group.type,parent_id:null,parent_name:''};rows.push({user_id:window.SBUID,kind:'category',id:parent.id,data:parent,updated_at:new Date().toISOString()});cats.push(parent)}
+   group.subs.forEach(name=>{
+    const exists=cats.some(x=>x.type===group.type&&x.name.toLowerCase()===name.toLowerCase()&&(x.parent_id===parent.id||(!x.parent_id&&x.parent_name===parent.name)));
+    if(!exists){const item={id:'default_'+finCatKey(group.name)+'_'+finCatKey(name),name,type:group.type,parent_id:parent.id,parent_name:parent.name};rows.push({user_id:window.SBUID,kind:'category',id:item.id,data:item,updated_at:new Date().toISOString()});cats.push(item)}
+   });
+  });
+  if(!rows.length)return;
+  const {error}=await SB.from('finance_records').upsert(rows,{onConflict:'user_id,kind,id',ignoreDuplicates:true});
+  if(error)throw error;
+ }
+ async function finLoad(){
+  if(!window.SBUID||!SB)return;
+  finLoading=true;
+  try{const {data,error}=await SB.from('finance_records').select('kind,id,data').eq('user_id',window.SBUID);if(error)throw error;
+  finData={account:[],category:[],entry:[],recurring:[]};(data||[]).forEach(x=>{if(finData[x.kind])finData[x.kind].push({id:x.id,...(x.data||{})})});
+  await finSeedCategories();
+  finLoading=false;if(tab==='f')rf();
+  }catch(e){finLoading=false;say('Não foi possível carregar o financeiro: '+(e.message||e));}
+ }
+ async function finPut(kind,id,obj){
  if(!window.SBUID)return say('Faça login novamente para salvar.');
  const {error}=await SB.from('finance_records').upsert({user_id:window.SBUID,kind,id,data:obj,updated_at:new Date().toISOString()},{onConflict:'user_id,kind,id'});
  if(error){say('Erro ao salvar: '+error.message);return false}
