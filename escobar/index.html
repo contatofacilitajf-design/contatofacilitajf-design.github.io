@@ -53,7 +53,7 @@ input:focus,select:focus{outline:2px solid var(--ac2);border-color:var(--ac)}
 details>summary{list-style:none;cursor:pointer}details>summary::-webkit-details-marker{display:none}
 </style><div class="w"><header class="brand"><img src="logo.png" alt=""><div><b>ESCOBAR</b><small>EMPRÉSTIMOS</small></div><span style="flex:1"></span><button class="hb" onclick="temaTroca()" aria-label="Modo escuro" style="padding:6px 9px;line-height:0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg></button><button class="hb" onclick="sbSair()">Sair</button></header>
 <div class="tabs"><button data-t="h" class="on"><i></i>Início</button><button data-t="b"><i></i>Cobrança</button><button data-t="a"><i></i>Atrasadas</button><button data-t="l"><i></i>Parcelas</button><button data-t="c"><i></i>Clientes</button><button data-t="z"><i>☰</i>Mais</button></div>
-<div id="h"></div><div id="a" hidden></div><div id="z" hidden></div><div id="e" hidden></div><div id="b" hidden></div><div id="x" hidden></div><div id="l" hidden></div><div id="c" hidden></div><div id="s" hidden></div><div id="m" hidden></div><div id="p" hidden></div><div id="r" hidden></div>
+<div id="h"></div><div id="a" hidden></div><div id="z" hidden></div><div id="e" hidden></div><div id="b" hidden></div><div id="x" hidden></div><div id="l" hidden></div><div id="c" hidden></div><div id="s" hidden></div><div id="m" hidden></div><div id="p" hidden></div><div id="r" hidden></div><div id="f" hidden></div>
 <div id="msg" class="mu" style="text-align:center;margin-top:10px"></div>
 </div>
 
@@ -176,8 +176,8 @@ function sbTela(msg,modo){let el=document.getElementById('sblog');if(!el){el=doc
   if(!rec){document.getElementById('sbesq').onclick=async()=>{if(!em())return m('Coloque seu e-mail.');await SB.auth.resetPasswordForEmail(em(),{redirectTo:'https://facilitajf.com.br/escobar/?recovery=1'});m('Se o e-mail tiver acesso, chegou um link para criar nova senha.')}}}
 function SB_LOGIN(){return new Promise(async ok=>{await libJs('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js',()=>window.supabase);
   SB=supabase.createClient(SB_URL,SB_KEY);let feito=false;const recoveryUrl=()=>new URLSearchParams(location.search).has('recovery')||/type=recovery/.test(location.hash);
-  const mostrarRec=s=>{if(s&&s.user)window.SBUSER=(s.user.email)||'';sbTela('','rec')};
-  const pronto=s=>{if(feito||!s)return;if(recoveryUrl()){mostrarRec(s);return}window.SBUSER=(s.user&&s.user.email)||'';if(s.user&&s.user.user_metadata&&s.user.user_metadata.trocar_senha){sbTela('Primeiro acesso: crie sua senha pessoal (mínimo 6 caracteres).','rec');return}feito=true;const el=document.getElementById('sblog');if(el)el.remove();SBDB=sbMkDb();SBASSETS=SBA;ok(s)};
+  const mostrarRec=s=>{if(s&&s.user)window.SBUSER=(s.user.email)||'';window.SBUID=s.user.id||'';sbTela('','rec')};
+  const pronto=s=>{if(feito||!s)return;if(recoveryUrl()){mostrarRec(s);return}window.SBUSER=(s.user&&s.user.email)||'';window.SBUID=(s.user&&s.user.id)||'';if(s.user&&s.user.user_metadata&&s.user.user_metadata.trocar_senha){sbTela('Primeiro acesso: crie sua senha pessoal (mínimo 6 caracteres).','rec');return}feito=true;const el=document.getElementById('sblog');if(el)el.remove();SBDB=sbMkDb();SBASSETS=SBA;ok(s)};
   SB.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY'||(recoveryUrl()&&s)){mostrarRec(s);return}if(ev==='SIGNED_IN')pronto(s)});
   const {data}=await SB.auth.getSession();if(recoveryUrl()){if(data.session)mostrarRec(data.session);else sbTela('O link de recuperação expirou ou é inválido. Solicite outro e-mail.')}else if(data.session)pronto(data.session);else sbTela('')})}
 async function sbSair(){await SB.auth.signOut();location.reload()}
@@ -203,7 +203,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 
 
 // ===================== APP ESCOBAR (separado do MUDANÇA DE VIDA) =====================
-const TABS=['h','b','a','l','c','z','x','e','s','m','p','r'],MENU_T=['x','e','s','m','p','r'];
+const TABS=['h','b','a','l','c','z','x','e','s','m','p','r','f'],MENU_T=['x','e','s','m','p','r','f'];
 const JUR=()=>+cfg.juros>0?+cfg.juros:RATE;
 let extr=[],trfs=[];
 const nrm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
@@ -343,8 +343,97 @@ function ra(){const t=today(),G={};loans.forEach(l=>l.sch.forEach((i,ix)=>{if(!i
     ${A.map(x=>`<div class="row late-bg"><div>${x.i.n}/${x.l.n}${atrTag(x.l,x.i)} · venceu ${fd(x.i.due)}<div class="late">${R(x.i.val)}${x.i.multa?' · inclui multa '+R(x.i.multa):''}</div></div><div style="display:flex;gap:6px"><button class="b s" onclick="pay('${x.l.id}',${x.ix})">✓ Baixa</button><button class="b s pu" onclick="negocia('${x.l.id}')"></button></div></div>`).join('')}</div>`}).join('')||'<div class="c"><p class="mu">Nenhuma parcela atrasada. </p></div>'}`}
 
 /* ---------- Menu "Mais" ---------- */
+
+/* ================= FINANCEIRO PESSOAL (isolado dos empréstimos) ================= */
+let finData={account:[],category:[],entry:[],recurring:[]},finFilter='all',finLoading=false;
+const finMoney=v=>R(+v||0),finToday=()=>today();
+function finUid(){return 'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function finDateAdd(date,n,unit){const d=new Date(date+'T12:00:00');if(unit==='week')d.setDate(d.getDate()+7*n);else if(unit==='year')d.setFullYear(d.getFullYear()+n);else d.setMonth(d.getMonth()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+async function finLoad(){
+ if(!window.SBUID||!SB)return;
+ finLoading=true;
+ try{const {data,error}=await SB.from('finance_records').select('kind,id,data').eq('user_id',window.SBUID);if(error)throw error;
+ finData={account:[],category:[],entry:[],recurring:[]};(data||[]).forEach(x=>{if(finData[x.kind])finData[x.kind].push({id:x.id,...(x.data||{})})});
+ finLoading=false;if(tab==='f')rf();
+ }catch(e){finLoading=false;say('Não foi possível carregar o financeiro: '+(e.message||e));}
+}
+async function finPut(kind,id,obj){
+ if(!window.SBUID)return say('Faça login novamente para salvar.');
+ const {error}=await SB.from('finance_records').upsert({user_id:window.SBUID,kind,id,data:obj,updated_at:new Date().toISOString()},{onConflict:'user_id,kind,id'});
+ if(error){say('Erro ao salvar: '+error.message);return false}
+ const a=finData[kind]||[],ix=a.findIndex(x=>x.id===id),item={id,...obj};if(ix>=0)a[ix]=item;else a.push(item);
+ if(tab==='f')rf();return true;
+}
+async function finDel(kind,id){
+ if(!await askC('Excluir este registro do financeiro pessoal?'))return;
+ const {error}=await SB.from('finance_records').delete().eq('user_id',window.SBUID).eq('kind',kind).eq('id',id);
+ if(error)return say('Erro ao excluir: '+error.message);
+ finData[kind]=finData[kind].filter(x=>x.id!==id);rf();say('Registro excluído.');
+}
+function finBal(a){return (+a.opening||0)+finData.entry.filter(e=>e.account_id===a.id&&e.status==='paid').reduce((s,e)=>s+(e.type==='receivable'?1:e.type==='payable'?-1:e.type==='transfer_in'?1:e.type==='transfer_out'?-1:0)*(+e.amount||0),0)}
+function rf(){
+ const E=finData.entry||[],A=finData.account||[],C=finData.category||[],t=finToday(),unpaid=E.filter(e=>e.status!=='paid'),over=unpaid.filter(e=>e.due<t),due=unpaid.filter(e=>e.due>=t&&e.due<=finDateAdd(t,7,'day'));
+ const sum=(xs,type)=>xs.filter(e=>e.type===type).reduce((s,e)=>s+(+e.amount||0),0),saldo=A.reduce((s,a)=>s+finBal(a),0);
+ const filtered=E.filter(e=>finFilter==='all'||(finFilter==='overdue'?e.status!=='paid'&&e.due<t:finFilter==='pending'?e.status!=='paid':e.status==='paid')).sort((a,b)=>(a.due||'').localeCompare(b.due||''));
+ const accOpts=A.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('');
+ const catOpts=C.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('');
+ $('#f').innerHTML=`
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><h2 style="margin:6px 0 2px">Financeiro pessoal</h2><div class="mu">Suas contas, separado dos empréstimos.</div></div><button class="b" onclick="finNew()">Novo lançamento</button></div>
+ <div class="g2" style="margin-top:10px"><div class="k"><small>Saldo das contas</small><b>${finMoney(saldo)}</b></div><div class="k"><small>A pagar</small><b>${finMoney(sum(unpaid,'payable'))}</b></div><div class="k"><small>A receber</small><b>${finMoney(sum(unpaid,'receivable'))}</b></div><div class="k r"><small>Vencidas</small><b>${finMoney(sum(over,'payable')+sum(over,'receivable'))}</b></div></div>
+ <div class="c"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Minhas contas</h3><button class="b s" onclick="finAccountNew()">Adicionar conta</button></div>
+ ${A.map(a=>'<div class="row"><div><b>'+esc(a.name)+'</b><div class="mu">'+esc(a.bank||'Conta pessoal')+'</div></div><b>'+finMoney(finBal(a))+'</b><button class="b s" onclick="finDel(\'account\',\''+a.id+'\')">Excluir</button></div>').join('')||'<p class="mu">Cadastre sua conta bancária ou carteira para acompanhar os saldos.</p>'}</div>
+ <div class="c"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Lançamentos</h3><button class="b s" onclick="finCategoryNew()">Nova categoria</button></div>
+ <div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">${[['all','Todos'],['pending','Em aberto'],['overdue','Vencidos'],['paid','Pagos/recebidos']].map(x=>'<button class="b s" style="'+(finFilter===x[0]?'background:var(--ac);color:#fff':'')+'" onclick="finFilter=\''+x[0]+'\';rf()">'+x[1]+'</button>').join('')}</div>
+ ${filtered.map(e=>{const cat=C.find(x=>x.id===e.category_id),acc=A.find(x=>x.id===e.account_id),late=e.status!=='paid'&&e.due<t;return '<div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>'+esc(e.title)+'</b><div class="mu">'+(e.type==='payable'?'A pagar':'A receber')+' · '+esc(cat?cat.name:'Sem categoria')+' · '+fd(e.due)+(e.installment_total?' · '+e.installment_no+'/'+e.installment_total:'')+'</div><div class="mu">'+esc(acc?acc.name:'Sem conta')+(e.repeat_label?' · Recorrente: '+esc(e.repeat_label):'')+'</div></div><div style="text-align:right;white-space:nowrap"><b style="color:'+(e.type==='payable'?'var(--rd)':'var(--gr)')+'">'+finMoney(e.amount)+'</b><div class="mu">'+(e.status==='paid'?'Concluído':late?'Vencido':'Em aberto')+'</div><div style="display:flex;gap:4px;justify-content:flex-end;margin-top:5px">'+(e.status==='paid'?'':'<button class="b s" onclick="finSettle(\''+e.id+'\')">Baixar</button>')+'<button class="b s" onclick="finDel(\'entry\',\''+e.id+'\')">Excluir</button></div></div></div>'}).join('')||'<p class="mu">Nenhum lançamento neste filtro.</p>'}
+ </div>`;
+}
+async function finAccountNew(){
+ const name=prompt('Nome da conta (ex.: Nubank, Itaú, Dinheiro):');if(!name||!name.trim())return;
+ const opening=Number(String(prompt('Saldo inicial (use 0 se preferir):','0')||'0').replace(',','.'))||0;
+ await finPut('account',finUid(),{name:name.trim(),opening,bank:'Conta pessoal',created_at:finToday()});
+}
+async function finCategoryNew(){
+ const name=prompt('Nome da categoria:');if(!name||!name.trim())return;
+ const type=prompt('Tipo da categoria: pagar ou receber','pagar')==='receber'?'receivable':'payable';
+ await finPut('category',finUid(),{name:name.trim(),type});
+}
+function finNew(){
+ const old=document.getElementById('finModal');if(old)old.remove();
+ const A=finData.account,C=finData.category;
+ const m=document.createElement('div');m.id='finModal';m.style.cssText='position:fixed;inset:0;z-index:1000;background:#0009;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto';
+ m.innerHTML=`<div class="c" style="max-width:520px;width:100%;max-height:94vh;overflow:auto;margin:auto"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Novo lançamento</h2><button class="b s" onclick="document.getElementById('finModal').remove()">Fechar</button></div>
+ <label>Tipo</label><select id="finType"><option value="payable">Conta a pagar</option><option value="receivable">Conta a receber</option></select>
+ <label>Descrição</label><input id="finTitle" placeholder="Ex.: Aluguel, mercado, salário">
+ <label>Valor total (R$)</label><input id="finAmount" type="number" min="0.01" step="0.01" placeholder="0,00">
+ <label>Vencimento / recebimento</label><input id="finDue" type="date" value="${finToday()}">
+ <label>Conta</label><select id="finAccount"><option value="">Sem conta definida</option>${A.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('')}</select>
+ <label>Categoria</label><select id="finCategory"><option value="">Sem categoria</option>${C.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('')}</select>
+ <label>Parcelas</label><input id="finParts" type="number" min="1" max="120" value="1">
+ <label>Recorrência</label><select id="finRepeat"><option value="none">Não repetir</option><option value="week">Semanal</option><option value="month">Mensal</option><option value="year">Anual</option></select>
+ <label>Observações</label><textarea id="finNotes" rows="2"></textarea>
+ <button class="b" style="width:100%;margin-top:12px" onclick="finCreate()">Salvar lançamento</button></div>`;
+ document.body.appendChild(m);
+}
+async function finCreate(){
+ const type=$('#finType').value,title=$('#finTitle').value.trim(),amount=Number($('#finAmount').value),due=$('#finDue').value,parts=Math.max(1,Math.min(120,+$('#finParts').value||1)),repeat=$('#finRepeat').value,account_id=$('#finAccount').value||null,category_id=$('#finCategory').value||null,notes=$('#finNotes').value.trim();
+ if(!title||!(amount>0)||!due)return say('Preencha descrição, valor e data.');
+ if(repeat!=='none'&&parts>1)return say('Escolha parcelas ou recorrência; não use os dois juntos.');
+ const group=finUid(),rows=[];
+ const count=repeat==='none'?parts:12,unit=repeat==='none'?'month':repeat;
+ for(let i=0;i<count;i++){
+  const v=Math.round((amount/(repeat==='none'?parts:1))*100)/100;
+  rows.push(finPut('entry',group+'_'+(i+1),{group,title:(parts>1?title+' ('+(i+1)+'/'+parts+')':title),type,amount:v,due:finDateAdd(due,i,unit),status:'open',account_id,category_id,notes,installment_no:parts>1?i+1:null,installment_total:parts>1?parts:null,repeat_label:repeat==='none'?'':({week:'semanal',month:'mensal',year:'anual'}[repeat]),created_at:finToday()}));
+ }
+ const ok=await Promise.all(rows);if(ok.every(Boolean)){document.getElementById('finModal').remove();say('Lançamento salvo.');rf()}
+}
+async function finSettle(id){
+ const e=finData.entry.find(x=>x.id===id);if(!e)return;
+ if(!await askC('Confirmar baixa/recebimento de '+finMoney(e.amount)+'?'))return;
+ await finPut('entry',id,{...e,status:'paid',paid_at:finToday()});say('Lançamento baixado.');
+}
+
 function rz(){const np=reqs.filter(r=>r.status=='pendente').length,X=cxCalc(),T=(e,n,s,to,c,bd)=>`<button class="tl" style="background:${c}" onclick="go('${to}')">${bd?`<span class="bd">${bd}</span>`:''}<span class="e">${e}</span><b>${n}</b><small>${s}</small></button>`;
-  $('#z').innerHTML=`<h2 style="margin:6px 0">☰ Mais</h2><div class="g2">${T('','Caixa','Saldo '+R(X.saldo),'x','linear-gradient(135deg,#e2475a,var(--ac))')}${T('','Extrato','Importar e ligar Pix','e','linear-gradient(135deg,#2c323c,#1E2229)',extLanc().length||'')}${T('','Link de cadastro','Pedidos dos clientes','p','linear-gradient(135deg,#D61A2A,#9e1220)',np||'')}${T('','Simular','Juros e parcelas','s','linear-gradient(135deg,#8a1626,#500812)')}${T('','Relatório','Resultado por mês','r','linear-gradient(135deg,#3a404b,#1E2229)')}${T('','Configurações','Juros, multa, mensagens','m','linear-gradient(135deg,#6b7280,#3f4450)')}</div>`}
+  $('#z').innerHTML=`<h2 style="margin:6px 0">☰ Mais</h2><div class="g2">${T('','Caixa','Saldo '+R(X.saldo),'x','linear-gradient(135deg,#e2475a,var(--ac))')}${T('','Extrato','Importar e ligar Pix','e','linear-gradient(135deg,#2c323c,#1E2229)',extLanc().length||'')}${T('','Link de cadastro','Pedidos dos clientes','p','linear-gradient(135deg,#D61A2A,#9e1220)',np||'')}${T('','Simular','Juros e parcelas','s','linear-gradient(135deg,#8a1626,#500812)')}${T('','Relatório','Resultado por mês','r','linear-gradient(135deg,#3a404b,#1E2229)')}${T('','Configurações','Juros, multa, mensagens','m','linear-gradient(135deg,#6b7280,#3f4450)')}${T('','Financeiro pessoal','Contas, despesas e receitas','f','linear-gradient(135deg,#146c5a,#0b453a)')}</div>`}
 
 // ===== DE-PARA: Pix recebidos × parcelas (por cliente) =====
 let pixcli=[],DP=null;
@@ -424,7 +513,7 @@ function calc(v,mod,n,r,start,contaDomingo=false){const total=v*(1+r/100),p=tota
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x==b));TABS.forEach(t=>$('#'+t).hidden=t!=tab);render()});
 
 function render(){
- if(tab=='a')ra();if(tab=='z')rz();if(tab=='e')rex();if(tab=='m')rm();if(tab=='p')rp();if(tab=='r')rr();if(tab=='h')rh();if(tab=='b')rb();if(tab=='x')rx();if(tab=='l')rl();if(tab=='c')rc();if(tab=='s')rs();}
+ if(tab=='a')ra();if(tab=='z')rz();if(tab=='e')rex();if(tab=='m')rm();if(tab=='p')rp();if(tab=='r')rr();if(tab=='h')rh();if(tab=='b')rb();if(tab=='x')rx();if(tab=='l')rl();if(tab=='c')rc();if(tab=='s')rs();if(tab=='f')rf();}
 function field(id,lbl,t='text',v=''){return`<label>${lbl}</label><input id="${id}" type="${t}" value="${esc(v)}">`}
 
 /* ---------- EMPRÉSTIMOS ---------- */
@@ -944,6 +1033,7 @@ async function save(col,id,o){if(!db)return say('Sem conexão com o banco de dad
   db.collection('pixcli').onSnapshot(s=>{pixcli=s.docs.map(d=>({id:d.id,...d.data()}));if(DP)dpR()},()=>{});
 
  db.collection('loans').onSnapshot(s=>{loans=s.docs.map(d=>({id:d.id,...d.data()}));if(DP)setTimeout(dpR,0);if(!document.activeElement?.matches('input,select,textarea')&&!(tab=='l'&&document.querySelector('#l details[open]')))render();aplicaMulta()},()=>{});
+ finLoad();
 })();
 
 
