@@ -1245,6 +1245,7 @@ async function tentarReenvio131042() {
  } catch (e) { erro(e); }
  finally { if (b) { b.disabled = false; b.textContent = "Reenviar até 10 contatos"; } }
 }
+let BUSCA_WA = "";
 TELAS.whatsapp = async (c) => {
  const f = FILTRO.whatsapp || "todas"; delete FILTRO.whatsapp;
  const ms = await q(sb.from("mensagens").select("id,lead_id,telefone,direcao,tipo,texto,situacao,erro,criado").order("criado", { ascending: false }).limit(800));
@@ -1258,14 +1259,20 @@ TELAS.whatsapp = async (c) => {
  const G = { todas: ["Todas", () => true], aguardando: ["Aguardando resposta", (x) => x.ultima.direcao === "recebida"], responderam: ["Responderam alguma vez", (x) => x.rec > 0], falhas: ["Última com falha", falhou] };
  cab(c, "WhatsApp e conversas", "Conversas do número oficial da Facilita JF (robô e respostas suas).");
  if (admin()) c.append(h("div", { class: "chips", style: "margin:0 0 12px" }, h("button", { class: "btn sm green", type: "button", onclick: novaConversa }, ic("send"), "Nova conversa"), h("button", { id: "btnReenvio131042", class: "btn sm sec", type: "button", onclick: tentarReenvio131042 }, ic("refresh"), "Reenviar até 10 contatos")));
+ const buscaWA = h("input", { class: "inp", type: "search", placeholder: "Buscar por nome ou telefone…", style: "margin:12px 0 0" }); buscaWA.value = BUSCA_WA; const caixaWA = h("div", { style: "margin-top:12px" });
  c.append(h("div", { class: "card" }, h("div", { class: "chips" }, Object.entries(G).map(([k, [t, fn]]) => h("button", { class: "chip" + (k === f ? " on" : ""), type: "button", onclick: () => { FILTRO.whatsapp = k; abrir("whatsapp"); } }, t + " (" + lista.filter(fn).length + ")"))),
   f === "falhas" ? (() => { const cont = {}; lista.filter(falhou).forEach((x) => { const t = motivoFalha(x.ultima.erro)[0]; cont[t] = (cont[t] || 0) + 1; });
    return h("div", { class: "card", style: "margin:12px 0 0;padding:12px 14px" }, h("h3", { text: "Por que falharam", style: "margin:0 0 6px" }),
     kv(Object.entries(cont).sort((a, b) => b[1] - a[1]).map(([t, n]) => [t, String(n)])),
     h("p", { class: "msg", style: "margin:8px 0 0", text: "Toque numa conversa para ver a explicação. Quem não tem WhatsApp ou não pode receber vai para a lixeira sozinho e sai desta lista." })); })() : null,
-  h("div", { style: "height:12px" }), lista.filter(G[f][1]).length ? h("div", { class: "rows" }, lista.filter(G[f][1]).map((x) => h("button", { class: "row", type: "button", onclick: () => conversa(x, nomes[x.lead_id]) },
+  buscaWA, caixaWA));
+ const semAc = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+ const pinta = () => { const t = semAc(buscaWA.value.trim()), d = soDig(buscaWA.value); BUSCA_WA = buscaWA.value;
+  const l = lista.filter(G[f][1]).filter((x) => !t || semAc(nomes[x.lead_id]).includes(t) || (d.length >= 3 && soDig(x.tel).includes(d)));
+  caixaWA.replaceChildren(l.length ? h("div", { class: "rows" }, l.map((x) => h("button", { class: "row", type: "button", onclick: () => conversa(x, nomes[x.lead_id]) },
    h("span", { class: "ri", style: "background:#E3F7EC;color:#12B76A" }, ic("wa")), h("span", { class: "rt" }, h("b", { text: fmtNome(nomes[x.lead_id]) || fmtTel(x.tel) }), h("small", { text: falhou(x) ? "Falhou: " + motivoFalha(x.ultima.erro)[0] + (stl[x.lead_id] === "lixeira" ? " (na lixeira)" : "") : (x.ultima.direcao === "recebida" ? "Recebida: " : "Enviada: ") + String(x.ultima.texto || "").slice(0, 90) })),
-   x.ultima.direcao === "recebida" ? pill("Aguardando", "amarelo") : falhou(x) ? pill(motivoFalha(x.ultima.erro)[0], "vermelho") : null, h("span", { class: "rm", text: ha(x.ultima.criado) })))) : vazio("Nenhuma conversa neste filtro.")));
+   x.ultima.direcao === "recebida" ? pill("Aguardando", "amarelo") : falhou(x) ? pill(motivoFalha(x.ultima.erro)[0], "vermelho") : null, h("span", { class: "rm", text: ha(x.ultima.criado) })))) : vazio(t ? "Nenhuma conversa encontrada com essa busca." : "Nenhuma conversa neste filtro.")); };
+ buscaWA.oninput = pinta; pinta();
 };
 const MODELOS_WA = {
  fj_indicacao: { t: "Indicação", campos: ["Nome da pessoa", "Quem indicou", "Serviço com demanda"], texto: "Oi, {1}! O {2} te indicou para a Facilita JF. Somos uma plataforma que indica profissionais para clientes de Juiz de Fora. Quer fazer parte da nossa equipe? Temos pedidos de {3} e passamos a demanda para você." },
