@@ -691,66 +691,52 @@ function grafRosca(partes, centro, rotulo) {
 
 /* ---------- Vínculos e indicações ---------- */
 TELAS.indicacoes = async (c) => {
- const [clientes, prestadores] = await Promise.all([
-  q(sb.from("crm_contatos").select("id,nome,telefone").eq("tipo","cliente").order("nome").limit(1000)),
-  q(sb.from("leads").select("id,nome,categoria,sub,tel").eq("situacao_cadastral","aprovado").eq("situacao_operacional","ativo").order("nome").limit(2000))
+ const [prestadores, rows] = await Promise.all([
+  q(sb.from("leads").select("id,nome,categoria,sub,tel").eq("situacao_cadastral","aprovado").eq("situacao_operacional","ativo").order("nome").limit(2000)),
+  q(sb.from("indicacoes").select("*").order("criado_em",{ascending:false}).limit(1000))
  ]);
- const [rows] = await Promise.all([
-  q(sb.from("indicacoes").select("id,cliente_id,prestador_id,servico,status,observacoes,criado_em,atualizado_em").order("criado_em",{ascending:false}).limit(1000))
- ]);
- const clienteMap = new Map(clientes.map(x=>[x.id,x]));
- const prestadorMap = new Map(prestadores.map(x=>[x.id,x]));
- const nomesStatus = {indicado:"Indicado",aceitou:"Aceitou",recusou:"Recusou",em_atendimento:"Em atendimento",concluido:"Concluído"};
- const inp=(label,el)=>h("label",{class:"field"},h("span",{text:label}),el);
- const sel=(opts,placeholder)=>{const e=h("select",{class:"input"});e.append(h("option",{value:"",text:placeholder}));opts.forEach(o=>e.append(h("option",{value:o.value,text:o.label})));return e;};
- const clienteSel=sel(clientes.map(x=>({value:x.id,label:x.nome+" · "+(x.telefone||"sem telefone")})),"Selecione o cliente");
- const prestadorSel=sel(prestadores.map(x=>({value:x.id,label:x.nome+" · "+[x.categoria,x.sub].filter(Boolean).join(" / ")})),"Selecione o prestador");
- const servico=h("input",{class:"input",type:"text",placeholder:"Ex.: instalação elétrica, faxina, pintura",required:""});
- const obs=h("textarea",{class:"input",rows:"2",placeholder:"Observações (opcional)"});
- const salvar=h("button",{class:"btn primary",type:"submit"},"Registrar indicação");
- const form=h("form",{class:"card form-grid"});
- form.append(h("div",{class:"card-head"},h("h2",{text:"Nova indicação"}),h("p",{text:"Registre qual prestador foi indicado para qual cliente."})),
-  inp("Cliente",clienteSel),inp("Prestador indicado",prestadorSel),inp("Serviço solicitado",servico),inp("Observações",obs),h("div",{class:"form-actions"},salvar));
+ const pm=new Map(prestadores.map(x=>[x.id,x]));
+ const labels={indicado:"Indicado",aceitou:"Aceitou",recusou:"Recusou",em_atendimento:"Em atendimento",concluido:"Concluído"};
+ const cliente=h("input",{class:"inp",placeholder:"Nome do cliente",required:""});
+ const telefone=h("input",{class:"inp",placeholder:"WhatsApp do cliente",inputmode:"tel"});
+ const prestador=h("select",{class:"sel"},h("option",{value:"",text:"Selecione o prestador"}),prestadores.map(x=>h("option",{value:x.id,text:x.nome+" · "+[x.categoria,x.sub].filter(Boolean).join(" / ")})));
+ const servico=h("input",{class:"inp",placeholder:"Serviço solicitado",required:""});
+ const obs=h("textarea",{class:"inp",rows:"2",placeholder:"Observações (opcional)"});
+ const campo=(t,e)=>h("div",{class:"fld"},h("label",{text:t}),e);
+ const msg=h("div",{class:"msg"});
+ const salvar=h("button",{class:"btn green",type:"submit"},"Registrar indicação");
+ const form=h("form",{class:"card"});
+ form.append(h("h2",{text:"Nova indicação"}),h("p",{class:"msg",text:"Informe o cliente e escolha o prestador que será indicado."}),
+  campo("Nome do cliente",cliente),campo("Telefone / WhatsApp",telefone),campo("Prestador indicado",prestador),campo("Serviço solicitado",servico),campo("Observações",obs),msg,salvar);
  form.addEventListener("submit",async ev=>{
-  ev.preventDefault(); if(!clienteSel.value||!prestadorSel.value||!servico.value.trim()){toast("Selecione cliente, prestador e serviço.");return;}
-  salvar.disabled=true;
-  try{
-   const {error}=await sb.from("indicacoes").insert({cliente_id:clienteSel.value,prestador_id:prestadorSel.value,servico:servico.value.trim(),observacoes:obs.value.trim()});
-   if(error)throw error; toast("Indicação registrada."); await TELAS.indicacoes(c);
-  }catch(e){erro(e);salvar.disabled=false;}
+  ev.preventDefault();
+  if(!cliente.value.trim()||!prestador.value||!servico.value.trim()){msg.textContent="Preencha cliente, prestador e serviço.";return;}
+  salvar.disabled=true;msg.textContent="Salvando…";
+  try{const {error}=await sb.from("indicacoes").insert({cliente_nome:cliente.value.trim(),cliente_telefone:telefone.value.trim(),prestador_id:prestador.value,servico:servico.value.trim(),observacoes:obs.value.trim()});if(error)throw error;toast("Indicação registrada.");await TELAS.indicacoes(c);}
+  catch(e){erro(e);salvar.disabled=false;msg.textContent="Não foi possível salvar. Confira os dados e tente novamente.";}
  });
- const filtro=h("input",{class:"input",type:"search",placeholder:"Buscar cliente, prestador ou serviço…"});
- const statusFiltro=sel(Object.entries(nomesStatus).map(([value,label])=>({value,label})),"Todas as situações");
- const lista=h("div",{class:"stack"});
+ const busca=h("input",{class:"inp",type:"search",placeholder:"Buscar cliente, prestador ou serviço"});
+ const filtro=h("select",{class:"sel"},h("option",{value:"",text:"Todas as situações"}),Object.entries(labels).map(([k,v])=>h("option",{value:k,text:v})));
+ const lista=h("div");
  const render=()=>{
-  const termo=filtro.value.trim().toLocaleLowerCase("pt-BR");
-  const filtradas=rows.filter(x=>{
-   const cl=clienteMap.get(x.cliente_id)||{}, pr=prestadorMap.get(x.prestador_id)||{};
-   const texto=[cl.nome,cl.telefone,pr.nome,pr.categoria,pr.sub,x.servico].join(" ").toLocaleLowerCase("pt-BR");
-   return (!termo||texto.includes(termo))&&(!statusFiltro.value||x.status===statusFiltro.value);
-  });
+  const term=busca.value.trim().toLocaleLowerCase("pt-BR");
+  const arr=rows.filter(x=>[x.cliente_nome,x.cliente_telefone,x.servico,pm.get(x.prestador_id)?.nome].join(" ").toLocaleLowerCase("pt-BR").includes(term)&&(!filtro.value||x.status===filtro.value));
   lista.replaceChildren();
-  if(!filtradas.length){lista.append(vazio("Nenhuma indicação encontrada.","Registre uma indicação acima para começar o acompanhamento."));return;}
-  filtradas.forEach(x=>{
-   const cl=clienteMap.get(x.cliente_id)||{}, pr=prestadorMap.get(x.prestador_id)||{};
-   const status=sel(Object.entries(nomesStatus).map(([value,label])=>({value,label})),"");
-   status.value=x.status;
-   const card=h("article",{class:"card"});
-   card.append(h("div",{class:"row-between"},h("div",null,h("h3",{text:x.servico}),h("p",{text:"Cliente: "+(cl.nome||"Cadastro indisponível")}),h("p",{text:"Prestador: "+(pr.nome||"Cadastro indisponível")})),h("span",{class:"pill p-"+(x.status==="concluido"?"verde":x.status==="recusou"?"vermelho":"azul"),text:nomesStatus[x.status]||x.status})));
-   card.append(h("div",{class:"muted small",text:"Indicação em "+new Date(x.criado_em).toLocaleString("pt-BR")}));
-   if(x.observacoes)card.append(h("p",{text:x.observacoes}));
-   const update=h("button",{class:"btn",type:"button"},"Atualizar situação");
-   update.addEventListener("click",async()=>{
-    update.disabled=true;
-    try{const {error}=await sb.from("indicacoes").update({status:status.value,atualizado_em:new Date().toISOString()}).eq("id",x.id);if(error)throw error;toast("Situação atualizada.");await TELAS.indicacoes(c);}catch(e){erro(e);update.disabled=false;}
-   });
-   card.append(h("div",{class:"row-actions"},inp("Situação",status),update));
-   lista.append(card);
+  if(!arr.length){lista.append(vazio("Nenhuma indicação encontrada.","Registre uma indicação para iniciar o histórico."));return;}
+  arr.forEach(x=>{
+   const p=pm.get(x.prestador_id)||{};
+   const s=h("select",{class:"sel"},Object.entries(labels).map(([k,v])=>h("option",{value:k,text:v,selected:k===x.status})));
+   const atualizar=h("button",{class:"btn sm green",type:"button"},"Salvar situação");
+   atualizar.onclick=async()=>{atualizar.disabled=true;try{const {error}=await sb.from("indicacoes").update({status:s.value,atualizado_em:new Date().toISOString()}).eq("id",x.id);if(error)throw error;toast("Situação atualizada.");await TELAS.indicacoes(c);}catch(e){erro(e);atualizar.disabled=false;}};
+   lista.append(h("article",{class:"card"},
+    h("div",{class:"row"},h("div",null,h("h3",{text:x.servico}),h("p",{text:"Cliente: "+x.cliente_nome+" · "+(x.cliente_telefone||"sem telefone")}),h("p",{text:"Prestador: "+(p.nome||"Prestador não localizado")+" · "+[p.categoria,p.sub].filter(Boolean).join(" / ")})),h("span",{class:"pill",text:labels[x.status]||x.status})),
+    h("p",{class:"msg",text:"Registrada em "+new Date(x.criado_em).toLocaleString("pt-BR")}),
+    x.observacoes?h("p",{text:x.observacoes}):null,campo("Situação",s),atualizar));
   });
  };
- filtro.addEventListener("input",render);statusFiltro.addEventListener("change",render);
- cab(c,"Vínculos e indicações","Histórico de prestadores apresentados a cada cliente e acompanhamento do atendimento.");
- c.append(form,h("section",{class:"card"},h("div",{class:"row-between"},h("h2",{text:"Histórico de indicações"}),h("span",{class:"pill",text:String(rows.length)+" registros"})),h("div",{class:"filters"},inp("Pesquisar",filtro),inp("Filtrar por situação",statusFiltro)),lista));
+ busca.addEventListener("input",render);filtro.addEventListener("change",render);
+ cab(c,"Vínculos e indicações","Consulte o histórico de prestadores indicados para cada cliente.");
+ c.append(form,h("section",{class:"card"},h("div",{class:"row"},h("h2",{text:"Histórico"}),h("span",{class:"pill",text:rows.length+" indicações"})),campo("Pesquisar",busca),campo("Situação",filtro),lista));
  render();
 };
 
