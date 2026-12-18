@@ -52,7 +52,7 @@ input:focus,select:focus{outline:2px solid var(--ac2);border-color:var(--ac)}
 .tl{border-radius:16px;padding:13px 12px;min-height:92px;box-shadow:0 2px 8px #0002}.tl .e{font-size:24px}.tl b{font-size:14px;margin-top:4px}.tl small{font-size:11px}
 details>summary{list-style:none;cursor:pointer}details>summary::-webkit-details-marker{display:none}
 </style><div class="w"><header class="brand"><img src="logo.png" alt=""><div><b>ESCOBAR</b><small>EMPRÉSTIMOS</small></div><span style="flex:1"></span><button class="hb" onclick="temaTroca()" aria-label="Modo escuro" style="padding:6px 9px;line-height:0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg></button><button class="hb" onclick="sbSair()">Sair</button></header>
-<div class="tabs"><button data-t="h" class="on"><i></i>Início</button><button data-t="b"><i></i>Cobrança</button><button data-t="a"><i></i>Atrasadas</button><button data-t="l"><i></i>Parcelas</button><button data-t="c"><i></i>Clientes</button><button data-t="z"><i>☰</i>Mais</button></div>
+<div class="tabs"><button data-t="h" class="on"><i></i>Início</button><button data-t="b"><i></i>Cobrança</button><button data-t="a"><i></i>Atrasadas</button><button data-t="l"><i></i>Parcelas</button><button data-t="c"><i></i>Clientes</button><button data-t="f"><i>R$</i>Financeiro</button><button data-t="z"><i>☰</i>Mais</button></div>
 <div id="h"></div><div id="f" hidden></div><div id="a" hidden></div><div id="z" hidden></div><div id="e" hidden></div><div id="b" hidden></div><div id="x" hidden></div><div id="l" hidden></div><div id="c" hidden></div><div id="s" hidden></div><div id="m" hidden></div><div id="p" hidden></div><div id="r" hidden></div>
 <div id="msg" class="mu" style="text-align:center;margin-top:10px"></div>
 </div>
@@ -204,7 +204,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 
 // ===================== APP ESCOBAR (separado do MUDANÇA DE VIDA) =====================
 const TABS=['h','b','a','l','c','z','x','e','s','m','p','r'],MENU_T=['x','e','s','m','p','r'];
-TABS.push('f');MENU_T.push('f');
+TABS.push('f');
 const JUR=()=>+cfg.juros>0?+cfg.juros:RATE;
 let extr=[],trfs=[];
 const nrm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
@@ -1381,7 +1381,6 @@ function rf(){
  }
  root.innerHTML='<h1>Financeiro</h1><p class="mu">Controle independente dos empréstimos do Escobar.</p>'+nav+body+'<div id="fin_form"></div>';
 }
-var _rzFin=rz;rz=function(){_rzFin();const z=$('#z');if(z&&!z.innerHTML.includes("go('f')"))z.insertAdjacentHTML('beforeend','<button class="tl" style="background:linear-gradient(135deg,#6B0F1A,#1E2229);width:100%;margin-top:8px" onclick="go(\'f\')"><span class="e">R$</span><b>Financeiro</b><small>Contas a pagar, receber, bancos e recorrências</small></button>')};
 var _renderFin=render;render=function(){_renderFin();if(tab==='f'){rf();finSyncRec()}};
 </script>
 </body></html>
