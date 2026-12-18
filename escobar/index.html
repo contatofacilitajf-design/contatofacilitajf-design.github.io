@@ -384,7 +384,7 @@ function rf(){
  ${A.map(a=>'<div class="row"><div><b>'+esc(a.name)+'</b><div class="mu">'+esc(a.bank||'Conta pessoal')+'</div></div><b>'+finMoney(finBal(a))+'</b><button class="b s" onclick="finDel(\'account\',\''+a.id+'\')">Excluir</button></div>').join('')||'<p class="mu">Cadastre sua conta bancária ou carteira para acompanhar os saldos.</p>'}</div>
  <div class="c"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Lançamentos</h3><button class="b s" onclick="finCategoryNew()">Nova categoria</button></div>
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">${[['all','Todos'],['pending','Em aberto'],['overdue','Vencidos'],['paid','Pagos/recebidos']].map(x=>'<button class="b s" style="'+(finFilter===x[0]?'background:var(--ac);color:#fff':'')+'" onclick="finFilter=\''+x[0]+'\';rf()">'+x[1]+'</button>').join('')}</div>
- ${filtered.map(e=>{const cat=C.find(x=>x.id===e.category_id),acc=A.find(x=>x.id===e.account_id),late=e.status!=='paid'&&e.due<t;return '<div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>'+esc(e.title)+'</b><div class="mu">'+(e.type==='payable'?'A pagar':e.type==='receivable'?'A receber':'Transferência')+' · '+esc(cat?(cat.parent_name?cat.parent_name+' / '+cat.name:cat.name):'Sem categoria')+' · '+fd(e.due)+(e.installment_total?' · '+e.installment_no+'/'+e.installment_total:'')+'</div><div class="mu">'+esc(acc?acc.name:'Sem conta')+(e.repeat_label?' · Recorrente: '+esc(e.repeat_label):'')+'</div></div><div style="text-align:right;white-space:nowrap"><b style="color:'+(e.type==='payable'?'var(--rd)':'var(--gr)')+'">'+finMoney(e.amount)+'</b><div class="mu">'+(e.status==='paid'?'Concluído':late?'Vencido':'Em aberto')+'</div><div style="display:flex;gap:4px;justify-content:flex-end;margin-top:5px">'+(e.status==='paid'?'':'<button class="b s" onclick="finSettle(\''+e.id+'\')">Baixar</button>')+'<button class="b s" onclick="finDel(\'entry\',\''+e.id+'\')">Excluir</button></div></div></div>'}).join('')||'<p class="mu">Nenhum lançamento neste filtro.</p>'}
+ ${filtered.map(e=>{const cat=C.find(x=>x.id===e.category_id),acc=A.find(x=>x.id===e.account_id),late=e.status!=='paid'&&e.due<t;return '<div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>'+esc(e.title)+'</b><div class="mu">'+(e.type==='payable'?'A pagar':e.type==='receivable'?'A receber':'Transferência')+' · '+esc(cat?(cat.parent_name?cat.parent_name+' / '+cat.name:cat.name):'Sem categoria')+' · '+fd(e.due)+(e.installment_total?' · '+e.installment_no+'/'+e.installment_total:'')+'</div><div class="mu">'+esc(acc?acc.name:'Sem conta')+(e.repeat_label?' · Recorrente: '+esc(e.repeat_label):'')+'</div></div><div style="text-align:right;white-space:nowrap"><b style="color:'+(e.type==='payable'?'var(--rd)':'var(--gr)')+'">'+finMoney(e.amount)+'</b><div class="mu">'+(e.status==='paid'?'Concluído':late?'Vencido':'Em aberto')+'</div><div style="display:flex;gap:4px;justify-content:flex-end;margin-top:5px">'+(e.status==='paid'?'':'<button class="b s" onclick="finSettle(\''+e.id+'\')">Baixar</button>')+(e.type==='transfer_in'||e.type==='transfer_out'?'':'<button class="b s" onclick="finNew(\''+e.id+'\')">Editar</button>')+'<button class="b s" onclick="finDel(\'entry\',\''+e.id+'\')">Excluir</button></div></div></div>'}).join('')||'<p class="mu">Nenhum lançamento neste filtro.</p>'}
  </div>`;
 }
 async function finTransfer(){
@@ -411,29 +411,37 @@ async function finCategoryNew(){
  const parentRow=finData.category.find(x=>x.name.toLowerCase()===parent.trim().toLowerCase()&&!x.parent_id);
  await finPut('category',finUid(),{name:name.trim(),type,parent_id:parentRow?parentRow.id:null,parent_name:parentRow?parentRow.name:''});
 }
-function finNew(){
+function finNew(editId){
  const old=document.getElementById('finModal');if(old)old.remove();
- const A=finData.account,C=finData.category;
+ const A=finData.account,C=finData.category,editing=!!editId,e=editing?finData.entry.find(x=>x.id===editId):null;
+ if(editing&&!e)return say('Lançamento não encontrado.');
+ if(editing&&(e.type==='transfer_in'||e.type==='transfer_out'))return say('Edite transferências pela opção Transferir.');
+ const val=v=>esc(v==null?'':String(v));
  const m=document.createElement('div');m.id='finModal';m.style.cssText='position:fixed;inset:0;z-index:1000;background:#0009;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto';
- m.innerHTML=`<div class="c" style="max-width:520px;width:100%;max-height:94vh;overflow:auto;margin:auto"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Novo lançamento</h2><button class="b s" onclick="document.getElementById('finModal').remove()">Fechar</button></div>
- <label>Tipo</label><select id="finType"><option value="payable">Conta a pagar</option><option value="receivable">Conta a receber</option></select>
- <label>Descrição</label><input id="finTitle" placeholder="Ex.: Aluguel, mercado, salário">
- <label>Valor total (R$)</label><input id="finAmount" type="number" min="0.01" step="0.01" placeholder="0,00">
- <label>Vencimento / recebimento</label><input id="finDue" type="date" value="${finToday()}">
- <label>Conta</label><select id="finAccount"><option value="">Sem conta definida</option>${A.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('')}</select>
- <label>Categoria</label><select id="finCategory"><option value="">Sem categoria</option>${C.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('')}</select>
- <label>Parcelas</label><input id="finParts" type="number" min="1" max="120" value="1">
- <label>Recorrência</label><select id="finRepeat"><option value="none">Não repetir</option><option value="week">Semanal</option><option value="month">Mensal</option><option value="year">Anual</option></select>
- <label>Observações</label><textarea id="finNotes" rows="2"></textarea>
- <button class="b" style="width:100%;margin-top:12px" onclick="finCreate()">Salvar lançamento</button></div>`;
+ m.innerHTML=`<div class="c" style="max-width:520px;width:100%;max-height:94vh;overflow:auto;margin:auto"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">${editing?'Editar lançamento':'Novo lançamento'}</h2><button class="b s" onclick="document.getElementById('finModal').remove()">Fechar</button></div>
+ <label>Tipo</label><select id="finType"><option value="payable" ${e?.type==='payable'?'selected':''}>Conta a pagar</option><option value="receivable" ${e?.type==='receivable'?'selected':''}>Conta a receber</option></select>
+ <label>Descrição</label><input id="finTitle" value="${val(e?.title)}" placeholder="Ex.: Aluguel, mercado, salário">
+ <label>Valor (R$)</label><input id="finAmount" type="number" min="0.01" step="0.01" value="${e?val(e.amount):''}" placeholder="0,00">
+ <label>Vencimento / recebimento</label><input id="finDue" type="date" value="${val(e?.due||finToday())}">
+ <label>Conta</label><select id="finAccount"><option value="">Sem conta definida</option>${A.map(a=>'<option value="'+esc(a.id)+'" '+(e?.account_id===a.id?'selected':'')+'>'+esc(a.name)+'</option>').join('')}</select>
+ <label>Categoria</label><select id="finCategory"><option value="">Sem categoria</option>${C.map(a=>'<option value="'+esc(a.id)+'" '+(e?.category_id===a.id?'selected':'')+'>'+esc(a.parent_name?a.parent_name+' / '+a.name:a.name)+'</option>').join('')}</select>
+ ${editing?'<div class="mu" style="margin-top:8px">A edição altera somente este lançamento. As demais parcelas e recorrências permanecem iguais.</div>':'<label>Parcelas</label><input id="finParts" type="number" min="1" max="120" value="1"><label>Recorrência</label><select id="finRepeat"><option value="none">Não repetir</option><option value="week">Semanal</option><option value="month">Mensal</option><option value="year">Anual</option></select>'}
+ <label>Observações</label><textarea id="finNotes" rows="2">${val(e?.notes)}</textarea>
+ <button class="b" style="width:100%;margin-top:12px" onclick="finCreate(${editing?'\''+editId+'\'':'null'})">${editing?'Salvar alterações':'Salvar lançamento'}</button></div>`;
  document.body.appendChild(m);
 }
-async function finCreate(){
- const type=$('#finType').value,title=$('#finTitle').value.trim(),amount=Number($('#finAmount').value),due=$('#finDue').value,parts=Math.max(1,Math.min(120,+$('#finParts').value||1)),repeat=$('#finRepeat').value,account_id=$('#finAccount').value||null,category_id=$('#finCategory').value||null,notes=$('#finNotes').value.trim();
+async function finCreate(editId){
+ const type=$('#finType').value,title=$('#finTitle').value.trim(),amount=Number($('#finAmount').value),due=$('#finDue').value,account_id=$('#finAccount').value||null,category_id=$('#finCategory').value||null,notes=$('#finNotes').value.trim();
  if(!title||!(amount>0)||!due)return say('Preencha descrição, valor e data.');
+ if(editId){
+  const old=finData.entry.find(x=>x.id===editId);if(!old)return say('Lançamento não encontrado.');
+  const ok=await finPut('entry',editId,{...old,title,amount,due,type,account_id,category_id,notes});
+  if(ok){document.getElementById('finModal')?.remove();say('Lançamento atualizado.');rf()}
+  return;
+ }
+ const parts=Math.max(1,Math.min(120,+$('#finParts').value||1)),repeat=$('#finRepeat').value;
  if(repeat!=='none'&&parts>1)return say('Escolha parcelas ou recorrência; não use os dois juntos.');
- const group=finUid(),rows=[];
- const count=repeat==='none'?parts:12,unit=repeat==='none'?'month':repeat;
+ const group=finUid(),rows=[],count=repeat==='none'?parts:12,unit=repeat==='none'?'month':repeat;
  for(let i=0;i<count;i++){
   const v=i===count-1?Math.round((amount-(Math.round((amount/(repeat==='none'?parts:1))*100)/100)*(count-1))*100)/100:Math.round((amount/(repeat==='none'?parts:1))*100)/100;
   rows.push(finPut('entry',group+'_'+(i+1),{group,title:(parts>1?title+' ('+(i+1)+'/'+parts+')':title),type,amount:v,due:finDateAdd(due,i,unit),status:'open',account_id,category_id,notes,installment_no:parts>1?i+1:null,installment_total:parts>1?parts:null,repeat_label:repeat==='none'?'':({week:'semanal',month:'mensal',year:'anual'}[repeat]),created_at:finToday()}));
