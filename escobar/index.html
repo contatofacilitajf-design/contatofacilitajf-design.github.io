@@ -1189,7 +1189,7 @@ function finEntryForm(id=''){
  host.innerHTML='<div class="c"><h2>'+(id?'Editar lançamento':'Novo lançamento')+'</h2>'+
  '<label>Tipo</label><select id="fe_type"><option value="payable" '+(typ==='payable'?'selected':'')+'>Conta a pagar</option><option value="receivable" '+(typ==='receivable'?'selected':'')+'>Conta a receber</option></select>'+
  '<label>Descrição</label><input id="fe_desc" value="'+finEsc(e.description||'')+'" placeholder="Ex.: Aluguel, internet, serviço">'+
- '<div class="g2"><div><label>Valor total (R$)</label><input id="fe_amount" type="number" min="0.01" step="0.01" value="'+(+e.amount||'')+'"></div><div><label>Vencimento</label><input id="fe_due" type="date" value="'+finEsc(e.due_date||today())+'"></div></div>'+
+ '<div class="g2"><div><label>Valor de cada parcela (R$)</label><input id="fe_amount" type="number" min="0.01" step="0.01" value="'+(+e.amount||'')+'"></div><div><label>Vencimento da 1ª parcela</label><input id="fe_due" type="date" value="'+finEsc(e.due_date||today())+'"></div></div>'+
  '<label>Categoria</label><select id="fe_cat">'+finCatOpt(e.category||'Outros')+'</select>'+
  '<label>Conta prevista</label><select id="fe_account">'+finAccountsOpt(e.account_id||'')+'</select>'+
  '<div class="g2"><div><label>Quantidade de parcelas</label><input id="fe_parts" type="number" min="1" max="60" value="1" '+(id?'disabled':'')+'></div><div><label>Intervalo</label><select id="fe_interval" '+(id?'disabled':'')+'><option value="monthly">Mensal</option><option value="weekly">Semanal</option><option value="biweekly">Quinzenal</option></select></div></div>'+
@@ -1206,7 +1206,7 @@ async function finSaveEntry(){
  }else{
   for(let i=0;i<parts;i++){
    let d=due;for(let k=0;k<i;k++)d=finAddDate(d,interval,+(due.slice(8)));const id='fe_'+Date.now().toString(36)+'_'+i+'_'+Math.random().toString(36).slice(2,5);
-   const partAmount=i===parts-1?Math.round((amount-(Math.round(amount/parts*100)/100)*(parts-1))*100)/100:Math.round(amount/parts*100)/100;await db.collection('finance_entries').doc(id).set({...base,amount:partAmount,due_date:d,installment_number:i+1,installments:parts,status:'pending',settlements:[],created_at:new Date().toISOString()});
+   const partAmount=Math.round(amount*100)/100;await db.collection('finance_entries').doc(id).set({...base,amount:partAmount,total_amount:Math.round(amount*parts*100)/100,due_date:d,installment_number:i+1,installments:parts,status:'pending',settlements:[],created_at:new Date().toISOString()});
   }
  }
  finEditId=null;finView='entries';say('Lançamento salvo.');
