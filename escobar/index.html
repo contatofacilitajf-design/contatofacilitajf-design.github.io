@@ -438,7 +438,7 @@ async function finCreate(editId){
   const series=old.group?finData.entry.filter(x=>x.group===old.group&&(x.type==='payable'||x.type==='receivable')):[old];
   const others=series.filter(x=>x.id!==editId);
   const applyOthers=others.length>0&&await askC('Deseja aplicar estas alterações automaticamente às outras '+(old.installment_total?'parcelas':'ocorrências')+' deste lançamento? Escolha cancelar para alterar somente esta.');
-  const baseTitle=title.replace(/\\s*\\(\\d+\\/\\d+\\)$/,'');
+  const baseTitle=title.replace(/\s*\(\d+\/\d+\)$/,'');
   const shift=old.due&&due?Math.round((new Date(due+'T12:00:00').getTime()-new Date(old.due+'T12:00:00').getTime())/86400000):0;
   const targets=applyOthers?series:[old];
   const results=await Promise.all(targets.map(x=>{
