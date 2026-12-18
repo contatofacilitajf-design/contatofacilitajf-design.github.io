@@ -484,6 +484,7 @@ const MOD = [
  ] },
  { g: "CRM e funil de campanhas", i: "target", itens: [
   { id: "prospeccao", t: "Funil de contatos" },
+  { id: "funil_clientes", t: "Funil de clientes" },
   { id: "analise", t: "Análise e conversões" }
  ] },
  { g: "Marketing e campanhas", i: "mega", itens: [
@@ -1601,6 +1602,54 @@ TELAS.prospeccao = async (c) => {
    h("button", { class: "btn sm sec", type: "button", disabled: pg === 0, onclick: () => { pg--; carregar(); } }, "Anterior"), h("button", { class: "btn sm sec", type: "button", disabled: (pg + 1) * POR >= tot, onclick: () => { pg++; carregar(); } }, "Próxima"));
  }
  carregar();
+};
+
+
+/* ---------- Funil automático de clientes ---------- */
+TELAS.funil_clientes = async (c) => {
+ const etapas = [
+  ["novo","Novos contatos","cinza"],
+  ["primeira_mensagem","1ª mensagem enviada","azul"],
+  ["coleta_pedido","Coletando o pedido","amarelo"],
+  ["pedido_estruturado","Pedido estruturado","roxo"],
+  ["em_atendimento","Em atendimento","verde"],
+  ["concluido","Concluídos","verde"],
+  ["cancelado","Cancelados","vermelho"]
+ ];
+ cab(c, "Funil de clientes", "Acompanhe cada pessoa que procura um serviço. O contato avança automaticamente quando uma mensagem é enviada com sucesso.");
+ const dados = await q(sb.from("conversa_cliente").select("tel,etapa,dados,nao_contatar,criado,atualizado,funil_etapa,mensagens_enviadas,ultima_mensagem_enviada_em").order("atualizado",{ascending:false}).limit(1000));
+ const cont = {}; etapas.forEach(([k])=>cont[k]=0);
+ dados.forEach(x=>{const k=etapas.some(e=>e[0]===x.funil_etapa)?x.funil_etapa:(x.etapa==="cancelado"?"cancelado":x.etapa==="feito"?"concluido":"novo");cont[k]++;});
+ c.append(h("div",{class:"mini"},[
+  ["Total de contatos",dados.length],
+  ["Mensagens enviadas",dados.reduce((a,x)=>a+Number(x.mensagens_enviadas||0),0)],
+  ["Em atendimento",cont.em_atendimento||0],
+  ["Concluídos",cont.concluido||0]
+ ].map(([l,v])=>h("div",{class:"mk"},h("div",{class:"v",text:N(v)}),h("div",{class:"l",text:l})))));
+ const board=h("div",{style:"display:grid;grid-template-columns:repeat(7,minmax(230px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px;align-items:start"});
+ for(const [key,label,color] of etapas){
+  const itens=dados.filter(x=>(etapas.some(e=>e[0]===x.funil_etapa)?x.funil_etapa:(x.etapa==="cancelado"?"cancelado":x.etapa==="feito"?"concluido":"novo"))===key);
+  const coluna=h("div",{class:"card",style:"padding:14px;min-width:230px"});
+  coluna.append(h("div",{class:"card-h",style:"justify-content:space-between"},h("h3",{text:label}),pill(N(itens.length),color)));
+  if(!itens.length) coluna.append(vazio("Nenhum contato nesta etapa."));
+  for(const x of itens){
+   const d=x.dados||{}, nome=d.nome||"Cliente sem nome", serv=d.servico||d.tipo||"Serviço não informado";
+   const bt=h("button",{class:"row",type:"button",style:"width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left",onclick:async()=>{
+    const hist=await q(sb.from("mensagens").select("direcao,texto,situacao,criado,enviado").eq("telefone",x.tel).order("criado",{ascending:false}).limit(12)).catch(()=>[]);
+    gaveta(nome,
+     kv([["Telefone",x.tel],["Serviço",serv],["Descrição",d.descricao||"—"],["Bairro",d.bairro||"—"],["Etapa do atendimento",x.etapa],["Mensagens enviadas",N(x.mensagens_enviadas||0)],["Última mensagem",x.ultima_mensagem_enviada_em?DT(x.ultima_mensagem_enviada_em):"—"],["Criado em",DT(x.criado)]]),
+     h("div",{class:"chips",style:"margin:12px 0"},h("a",{class:"btn sm green",href:"https://wa.me/55"+x.tel,target:"_blank",rel:"noopener"},"Abrir WhatsApp")),
+     h("h3",{text:"Histórico recente"}),
+     hist.length?h("div",{class:"thread"},hist.reverse().map(m=>h("div",{class:"bub "+(m.direcao==="enviada"?"out":"in")},m.texto||"Mensagem sem texto",h("small",{text:(m.direcao==="enviada"?"Enviada":"Recebida")+" · "+DT(m.enviado||m.criado)})))):vazio("Nenhuma mensagem registrada.")
+    );
+   }});
+   bt.append(h("div",{class:"rt"},h("b",{text:nome}),h("small",{text:serv+" · "+x.tel}),h("small",{text:N(x.mensagens_enviadas||0)+" mensagens enviadas"})));
+   bt.append(pill(x.nao_contatar?"Não contatar":(x.etapa||"Em andamento"),x.nao_contatar?"vermelho":"cinza"));
+   coluna.append(bt);
+  }
+  board.append(coluna);
+ }
+ c.append(board);
 };
 
 /* ---------- 10. Relatórios ---------- */
