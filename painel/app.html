@@ -697,8 +697,8 @@ TELAS.visao = async (c) => {
    h("div", { class: "track" }, h("span", { style: "width:" + progresso + "%" })),
    h("div", { class: "goal-foot" }, h("span", { text: "0 pagantes" }), h("span", { text: "Meta: 500" })),
    h("div", { style: "margin-top:16px;padding-top:13px;border-top:1px solid rgba(255,255,255,.14);display:flex;justify-content:space-between;gap:10px;align-items:center" },
-    h("span", { style: "font-size:12px;color:#D7E3FF", text: "Receita confirmada nos últimos 30 dias" }),
-    h("b", { style: "font-size:17px;color:#fff", text: BRL((S || []).slice(-30).reduce((a,d)=>a+Number(d.receita||0),0)) }))));
+    h("span", { style: "font-size:12px;color:#D7E3FF", text: "Receita confirmada no período selecionado" }),
+    h("b", { style: "font-size:17px;color:#fff", text: BRL(soma("receita")) }))));
  c.append(metaCard);
 
  const etapas = [
