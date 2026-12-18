@@ -1213,10 +1213,10 @@ async function finSaveEntry(){
 }
 async function finAddSettlement(id){
  const e=finEntries.find(x=>x.id===id);if(!e)return;
- const amt=Number($('#fsm_'+id).value),account=$('#fsa_'+id).value;
+ const amt=Number($('#fsm_'+id).value),account=$('#fsa_'+id).value,date=$('#fsd_'+id).value||today();
  const paid=(e.settlements||[]).reduce((a,m)=>a+(+m.amount||0),0),left=Math.max(0,(+e.amount||0)-paid);
- if(!(amt>0)||amt>left+0.005||!account)return say('Informe um valor válido e a conta utilizada.');
- const settlements=[...(e.settlements||[]),{id:'st_'+Date.now().toString(36),amount:amt,account_id:account,date:today()}];
+ if(!(amt>0)||amt>left+0.005||!account||!date)return say('Informe valor, data e conta utilizados.');
+ const settlements=[...(e.settlements||[]),{id:'st_'+Date.now().toString(36),amount:amt,account_id:account,date}];
  const total=settlements.reduce((a,m)=>a+(+m.amount||0),0);
  await db.collection('finance_entries').doc(id).set({...e,settlements,status:total>=+e.amount-0.005?(e.type==='payable'?'paid':'received'):'partial'});
  say(e.type==='payable'?'Pagamento registrado.':'Recebimento registrado.');
@@ -1287,7 +1287,7 @@ function finEntryRows(type){
   const settled=(e.settlements||[]).reduce((a,m)=>a+(+m.amount||0),0),left=Math.max(0,(+e.amount||0)-settled),late=left>0&&e.due_date<today(),label=e.type==='payable'?'A pagar':'A receber';
   return '<div class="c" style="margin:8px 0"><div style="display:flex;justify-content:space-between;gap:8px"><div style="min-width:0"><b>'+finEsc(e.description)+'</b><div class="mu">'+finEsc(e.category||'Outros')+' · '+label+' · vence '+fd(e.due_date)+(e.installments>1?' · '+e.installment_number+'/'+e.installments:'')+'</div></div><b style="white-space:nowrap" class="'+(late?'late':'')+'">'+finMoney(left)+'</b></div>'+
   '<div class="mu" style="margin:5px 0">Total '+finMoney(e.amount)+' · '+(settled?'Baixado '+finMoney(settled)+' · ':'')+(late?'Atrasado':left<=0?'Concluído':e.status==='partial'?'Parcial':'Pendente')+' · '+finEsc(finAccountName(e.account_id))+'</div>'+
-  (left>0?'<div class="g2"><div><label>Valor da baixa</label><input id="fsm_'+finEsc(e.id)+'" type="number" min="0.01" max="'+left.toFixed(2)+'" step="0.01" value="'+left.toFixed(2)+'"></div><div><label>Conta utilizada</label><select id="fsa_'+finEsc(e.id)+'">'+finAccountsOpt(e.account_id||'')+'</select></div></div><button class="b s" onclick="finAddSettlement(\''+finEsc(e.id)+'\')">'+(e.type==='payable'?'Registrar pagamento':'Registrar recebimento')+'</button>':'')+
+  (left>0?'<div class="g2"><div><label>Valor da baixa</label><input id="fsm_'+finEsc(e.id)+'" type="number" min="0.01" max="'+left.toFixed(2)+'" step="0.01" value="'+left.toFixed(2)+'"></div><div><label>Conta utilizada</label><select id="fsa_'+finEsc(e.id)+'">'+finAccountsOpt(e.account_id||'')+'</select></div></div><label>Data do pagamento ou recebimento</label><input id="fsd_'+finEsc(e.id)+'" type="date" value="'+today()+'"><button class="b s" onclick="finAddSettlement(&quot;'+finEsc(e.id)+'&quot;)">'+(e.type==='payable'?'Registrar pagamento':'Registrar recebimento')+'</button>':'')+
   '<button class="b s" onclick="finEntryForm(\''+finEsc(e.id)+'\')">Editar</button> <button class="b s d" onclick="finDeleteEntry(\''+finEsc(e.id)+'\')">Excluir</button>'+
   (e.settlements||[]).map(m=>'<div class="row"><span class="mu">'+fd(m.date)+' · '+finEsc(finAccountName(m.account_id))+' · '+finMoney(m.amount)+'</span><button class="b s d" onclick="finUndoSettlement(\''+finEsc(e.id)+'\',\''+finEsc(m.id)+'\')">Estornar</button></div>').join('')+'</div>';
  }).join('');
