@@ -1370,9 +1370,7 @@ function rf(){
   '<div class="g2"><button class="b" onclick="finEntryForm()">Novo lançamento</button><button class="b s" onclick="finRecurringForm()">Nova recorrência</button><button class="b s" onclick="finAccountForm()">Nova conta</button><button class="b s" onclick="finBudgetForm()">Novo orçamento</button></div>';
  }else if(finView==='entries'){
   const cats=[...new Set(finEntries.filter(e=>e.status!=='cancelled').map(e=>e.category||'Outros'))].sort();
-  body='<div class="c" style="margin-top:0"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h2 style="margin:0">Lançamentos</h2><small class="mu">Pesquise e filtre suas contas</small></div><button class="b" style="width:auto;margin:0;padding:12px 18px" onclick="finEntryForm()">+ Novo lançamento</button></div>'+
-  '<button class="b s" style="margin-top:10px" onclick="finRecurringForm()">Criar recorrência</button></div>'+
-  '<div class="c"><h2>Filtros</h2><label>Pesquisar por descrição, categoria ou conta</label><input id="fin_f_q" value="'+finEsc(finFilters.q)+'" placeholder="Ex.: aluguel, internet, Nubank" oninput="finFilters.q=this.value;finRenderEntryList()">'+
+  body='<div class="c"><h2>Filtros</h2><label>Pesquisar por descrição, categoria ou conta</label><input id="fin_f_q" value="'+finEsc(finFilters.q)+'" placeholder="Ex.: aluguel, internet, Nubank" oninput="finFilters.q=this.value;finRenderEntryList()">'+
   '<div class="g2"><div><label>Tipo</label><select id="fin_f_type" onchange="finFilters.type=this.value;finRenderEntryList()"><option value="all">Todos</option><option value="payable" '+(finFilters.type==='payable'?'selected':'')+'>A pagar</option><option value="receivable" '+(finFilters.type==='receivable'?'selected':'')+'>A receber</option></select></div>'+
   '<div><label>Situação</label><select id="fin_f_status" onchange="finFilters.status=this.value;finRenderEntryList()"><option value="all">Todas</option><option value="pending" '+(finFilters.status==='pending'?'selected':'')+'>Pendente</option><option value="partial" '+(finFilters.status==='partial'?'selected':'')+'>Parcial</option><option value="late" '+(finFilters.status==='late'?'selected':'')+'>Atrasada</option><option value="done" '+(finFilters.status==='done'?'selected':'')+'>Concluída</option></select></div>'+
   '<div><label>Categoria</label><select id="fin_f_cat" onchange="finFilters.category=this.value;finRenderEntryList()"><option value="all">Todas</option>'+cats.map(c=>'<option value="'+finEsc(c)+'" '+(finFilters.category===c?'selected':'')+'>'+finEsc(c)+'</option>').join('')+'</select></div>'+
@@ -1399,7 +1397,8 @@ function rf(){
   body='<div class="g2"><button class="b" onclick="finBudgetForm()">Novo orçamento</button><button class="b s" onclick="finNav(\'home\')">Voltar ao resumo</button></div><div class="c"><h2>Orçamentos de '+month+'</h2>'+
   (finBudgets.filter(b=>b.month===month).map(b=>{const used=spent[b.category]||0,pct=Math.min(100,used/(+b.limit||1)*100);return '<div style="padding:10px 0;border-top:1px solid var(--bd)"><div style="display:flex;justify-content:space-between"><b>'+finEsc(b.category)+'</b><b>'+finMoney(used)+' / '+finMoney(b.limit)+'</b></div><div style="height:8px;border-radius:20px;background:var(--bd);overflow:hidden;margin-top:7px"><div style="height:100%;width:'+pct+'%;background:'+(pct>100?'var(--rd)':'var(--ac)')+'"></div></div></div>'}).join('')||'<p class="mu">Nenhum orçamento definido para este mês.</p>')+'</div>';
  }
- root.innerHTML='<h1>Financeiro</h1><p class="mu">Controle independente dos empréstimos do Escobar.</p>'+nav+body+'<div id="fin_form"></div>';
+ const quick=finView==='entries'?'<div class="g2" style="margin:12px 0"><button class="b" style="margin:0" onclick="finEntryForm()">+ Novo lançamento</button><button class="b s" style="margin:0" onclick="finRecurringForm()">Criar recorrência</button></div>':'';
+ root.innerHTML='<h1>Financeiro</h1><p class="mu">Controle independente dos empréstimos do Escobar.</p>'+quick+nav+body+'<div id="fin_form"></div>';
 }
 var _renderFin=render;render=function(){_renderFin();if(tab==='f'){rf();finSyncRec()}};
 </script>
