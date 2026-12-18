@@ -442,7 +442,7 @@ async function finCreate(editId){
   const shift=old.due&&due?Math.round((new Date(due+'T12:00:00').getTime()-new Date(old.due+'T12:00:00').getTime())/86400000):0;
   const targets=applyOthers?series:[old];
   const results=await Promise.all(targets.map(x=>{
-   const nextDue=applyOthers&&x.id!==editId&&x.due?finDateAdd(x.due,shift,'day'):due;
+   let nextDue=due;if(applyOthers&&x.id!==editId&&x.due){const dt=new Date(x.due+'T12:00:00');dt.setDate(dt.getDate()+shift);nextDue=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')}
    const nextTitle=applyOthers&&x.installment_total?baseTitle+' ('+x.installment_no+'/'+x.installment_total+')':baseTitle;
    return finPut('entry',x.id,{...x,title:nextTitle,amount,due:nextDue,type,account_id,category_id,notes});
   }));
