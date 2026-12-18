@@ -6,14 +6,17 @@
    - Formulários não funcionam sem internet: o envio depende de o servidor confirmar.
    Atualização: cada versão tem um nome de cache novo; a página mostra "Nova versão disponível" e
    só troca quando a pessoa toca em "Atualizar" (ou quando todas as abas fecham). */
-const VERSAO = "facilita-2026-12-16-4";
+const VERSAO = "facilita-2026-12-18-5";
 const ESTATICO = "estatico-" + VERSAO;
 const PAGINAS = "paginas-" + VERSAO;
-const PRECACHE = [
+const PRECACHE_PAGINAS = [
  "/", "/pedir/", "/seja-prestador/", "/prestadores/", "/termos/", "/privacidade/", "/offline.html",
+ "/index.txt", "/pedir/index.txt", "/privacidade/index.txt", "/seja-prestador/index.txt", "/termos/index.txt"
+];
+const PRECACHE_ESTATICOS = [
  "/logo.svg", "/logo-escuro.svg", "/icon.svg", "/manifest.webmanifest", "/pwa.js",
  "/icons/icone-192.png", "/icons/icone-512.png", "/icons/apple-touch-icon.png",
- // código das páginas públicas (gerado a partir do build atual do site; refazer esta lista quando o site for publicado de novo)
+ // Arquivos versionados do build público atual.
  "/_next/static/chunks/255-0e5ac6cd71b0e266.js",
  "/_next/static/chunks/4bd1b696-c023c6e3521b1417.js",
  "/_next/static/chunks/619-ba102abea3e3d0e4.js",
@@ -29,17 +32,22 @@ const PRECACHE = [
  "/_next/static/media/61d96c4884191721-s.p.woff2",
  "/_next/static/media/6ad0344ed98ac2e9-s.p.woff2",
  "/_next/static/media/b0bb26939bb40fdb-s.p.woff2",
- "/_next/static/media/cb8236635aff3c3e-s.p.woff2",
- "/index.txt",
- "/pedir/index.txt",
- "/privacidade/index.txt",
- "/seja-prestador/index.txt",
- "/termos/index.txt"
+ "/_next/static/media/cb8236635aff3c3e-s.p.woff2"
 ];
 const PRIVADO = /^\/(painel|portal|pagar|pagamento-ok|fotos|sair)(\/|$)/;
 
 self.addEventListener("install", (e) => {
- e.waitUntil(caches.open(PAGINAS).then((c) => c.addAll(PRECACHE.map((u) => new Request(u, { cache: "reload" })))).catch(() => {}));
+ const guardar = async (nome, urls) => {
+  const cache = await caches.open(nome);
+  await Promise.all(urls.map(async (url) => {
+   try { await cache.add(new Request(url, { cache: "reload" })); }
+   catch (_) { /* Um arquivo ausente não deve cancelar todo o pré-cache. */ }
+  }));
+ };
+ e.waitUntil(Promise.all([
+  guardar(PAGINAS, PRECACHE_PAGINAS),
+  guardar(ESTATICO, PRECACHE_ESTATICOS)
+ ]));
 });
 
 self.addEventListener("activate", (e) => {
