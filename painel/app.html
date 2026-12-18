@@ -98,6 +98,22 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .wrap-rel{position:relative}
 
 .content{padding:24px;display:grid;gap:20px;max-width:1500px;width:100%}
+.analytics-head{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;padding:2px 0 4px}
+.analytics-head h1{font-size:28px;line-height:1.2;margin:0;color:var(--navy)}
+.analytics-head p{font-size:14px;color:var(--mut);margin:6px 0 0}
+.analytics-stamp{font-size:12px;color:var(--mut);white-space:nowrap}
+.executive{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px}
+.executive .card{min-width:0}
+.exec-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.exec-metric{border:1px solid var(--line);border-radius:12px;padding:13px;background:#fff;min-width:0}
+.exec-metric b{font-size:23px;line-height:1.2;display:block;font-variant-numeric:tabular-nums}
+.exec-metric span{font-size:12px;color:var(--mut);display:block;margin-top:4px}
+.exec-reading{display:grid;gap:10px}
+.exec-reading .reading{border-left:3px solid var(--blue);padding:2px 0 2px 11px;font-size:13px;line-height:1.5}
+.exec-reading .reading.warn{border-color:var(--red)}
+.exec-reading .reading.good{border-color:var(--green)}
+@media(max-width:900px){.executive{grid-template-columns:1fr}.exec-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.analytics-head{display:block}.analytics-head h1{font-size:24px}.analytics-stamp{margin-top:9px}.exec-metric{padding:10px}.exec-metric b{font-size:20px}}
 .hello{display:grid;grid-template-columns:1fr minmax(0,560px);gap:20px;align-items:center}
 .meta500{background:linear-gradient(125deg,#0B1B3F 0%,#17356F 62%,#2453A8 100%);color:#fff;border:0;padding:22px 24px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:24px;align-items:center;overflow:hidden}
 .meta500 h2{margin:0;font-size:22px;color:#fff}.meta500 .sub{color:#C7D5F4;font-size:13px;margin-top:5px}
@@ -661,10 +677,9 @@ TELAS.visao = async (c) => {
  const soma = (k) => S.reduce((a, d) => a + Number(d[k] || 0), 0);
  const nome = PERFIL.nome ? PERFIL.nome.split(/\s+/)[0] : "";
  c.replaceChildren();
- c.append(h("div", { class: "hello" },
-  h("div", null, h("h1", { text: "Bem-vinda" + (nome ? ", " + nome : "") + "!" }), h("p", { text: "Aqui está o resumo da sua operação hoje." })),
-  h("div", { class: "banner" }, h("span", { class: "bi" }, ic("mega")), h("div", null, h("b", { text: "Potencialize seu negócio!" }), h("span", { text: "Escolha o prestador do dia e divulgue agora." })),
-   h("button", { class: "btn sm", type: "button", onclick: () => abrir("marketing") }, "Ver Marketing", ic("arrow")))));
+ c.append(h("div", { class: "analytics-head" },
+  h("div", null, h("h1", { text: "Visão analítica" }), h("p", { text: "Indicadores de crescimento, aquisição, conversão e resultado da Facilita JF." })),
+  h("div", { class: "analytics-stamp" }, "Atualizado em ", new Date(RES.gerado_em || Date.now()).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }))));
 
  const kpi = (cor, icone, v, l, d, alvo) => h("button", { class: "kpi " + cor, type: "button", onclick: () => alvo() }, h("span", { class: "kb" }, ic(icone)),
   h("span", { class: "kt" }, h("span", { class: "kv", text: v }), h("span", { class: "kl", text: l }), d ? h("span", { class: "kd" }, d) : null));
@@ -725,6 +740,29 @@ TELAS.visao = async (c) => {
    h("div",{class:"signal"},h("b",{text:(T30.falha??0).toLocaleString("pt-BR")+"%"}),h("span",{text:"Taxa de falha WhatsApp"}),h("small",{text:N(M30.falhas)+" mensagens com falha em "+N(M30.tentativas)+" tentativas"}))),
   h("p",{class:"msg",style:"margin:12px 0 0",text:"Uma mesma pessoa pode receber mais de uma mensagem; a taxa de resposta usa contatos únicos para evitar inflar o resultado."}));
  c.append(h("div",{class:"growth-grid"},funilCard,canaisCard));
+
+ const pct = (a,b) => b>0 ? a/b*100 : 0;
+ const conversaoCadastro = pct(pagantes, Number(I.prestadores_cadastrados || 0));
+ const taxaEntrega = Number(T30.entrega || 0);
+ const taxaFalha = Number(T30.falha || 0);
+ const taxaResposta = Number(T30.resposta || 0);
+ const execMetrics = h("div",{class:"exec-metrics"},
+  h("div",{class:"exec-metric"},h("b",{text:conversaoCadastro.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%"}),h("span",{text:"Cadastro para pagante"})),
+  h("div",{class:"exec-metric"},h("b",{text:taxaResposta.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%"}),h("span",{text:"Taxa de resposta no WhatsApp"})),
+  h("div",{class:"exec-metric"},h("b",{text:taxaEntrega.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%"}),h("span",{text:"Taxa de entrega no WhatsApp"})),
+  h("div",{class:"exec-metric"},h("b",{text:taxaFalha.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%"}),h("span",{text:"Taxa de falha no WhatsApp"})));
+ const leituras = [];
+ leituras.push(h("div",{class:"reading "+(faltam>0?"warn":"good")},h("b",{text:"Meta comercial: "}),"faltam "+N(faltam)+" prestadores pagantes para chegar aos 500. O avanço atual é de "+progresso.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%."));
+ leituras.push(h("div",{class:"reading "+(taxaFalha>=15?"warn":"good")},h("b",{text:"Qualidade da abordagem: "}),taxaFalha.toLocaleString("pt-BR",{maximumFractionDigits:1})+"% das tentativas de WhatsApp falharam no período analisado. "+(taxaFalha>=15?"É um gargalo que precisa de correção antes de aumentar o volume de disparos.":"A entrega está dentro de um patamar controlado.")));
+ leituras.push(h("div",{class:"reading "+(taxaResposta<10?"warn":"good")},h("b",{text:"Interesse dos contatos: "}),taxaResposta.toLocaleString("pt-BR",{maximumFractionDigits:1})+"% dos contatos alcançados responderam. "+(taxaResposta<10?"Vale revisar segmentação e primeira mensagem.":"Acompanhe se as respostas estão avançando para cadastro e pagamento.")));
+ leituras.push(h("div",{class:"reading"},h("b",{text:"Conversão da base: "}),conversaoCadastro.toLocaleString("pt-BR",{maximumFractionDigits:1})+"% dos prestadores cadastrados aparecem como pagantes. Indicador calculado sobre a base atual, não como coorte de aquisição."));
+ const execCard = h("div",{class:"card"},
+  h("div",{class:"card-h"},h("h3",{text:"Indicadores de conversão"}),h("span",{class:"msg",text:"Últimos 30 dias, exceto conversão da base"})),
+  execMetrics);
+ const leituraCard = h("div",{class:"card"},
+  h("div",{class:"card-h"},h("h3",{text:"Leitura gerencial"}),h("span",{class:"msg",text:"Pontos que merecem atenção"})),
+  h("div",{class:"exec-reading"},leituras));
+ c.append(h("div",{class:"executive"},execCard,leituraCard));
 
  // evolução
  const sel = h("select", { class: "sel", "aria-label": "Período" }, [[7, "Últimos 7 dias"], [30, "Últimos 30 dias"], [90, "Últimos 90 dias"]].map(([v, t]) => h("option", { value: v, text: t, selected: v === DIAS })));
