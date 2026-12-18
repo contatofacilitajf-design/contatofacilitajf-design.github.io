@@ -6,7 +6,7 @@
    - Formulários não funcionam sem internet: o envio depende de o servidor confirmar.
    Atualização: cada versão tem um nome de cache novo; a página mostra "Nova versão disponível" e
    só troca quando a pessoa toca em "Atualizar" (ou quando todas as abas fecham). */
-const VERSAO = "facilita-2026-12-18-5";
+const VERSAO = "facilita-2026-12-18-6";
 const ESTATICO = "estatico-" + VERSAO;
 const PAGINAS = "paginas-" + VERSAO;
 const PRECACHE_PAGINAS = [
@@ -70,7 +70,7 @@ self.addEventListener("fetch", (e) => {
  if (url.pathname === "/sw.js") return;
 
  // arquivos com nome versionado (Next.js), fontes e imagens: cache primeiro
- if (url.pathname.startsWith("/_next/static/") || /\.(woff2?|png|jpg|jpeg|svg|webp|ico)$/.test(url.pathname)) {
+ if (url.pathname.startsWith("/_next/static/") || /\.(js|css|webmanifest|woff2?|png|jpg|jpeg|svg|webp|ico)$/.test(url.pathname)) {
   e.respondWith(caches.open(ESTATICO).then(async (c) => {
    const hit = await c.match(req); if (hit) return hit;
    const r = await fetch(req); if (r.ok && r.type === "basic") c.put(req, r.clone()); return r;
