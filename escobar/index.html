@@ -399,7 +399,7 @@ async function finTransfer(){
  const b=await finPut('entry',group+'_in',{...base,type:'transfer_in',account_id:A[toN].id,notes:'Transferência de '+A[fromN].name});
  if(a&&b)say('Transferência registrada.');
 }
-async function finAccountNew(){
+async async function finAccountNew(){
  const name=prompt('Nome da conta (ex.: Nubank, Itaú, Dinheiro):');if(!name||!name.trim())return;
  const opening=Number(String(prompt('Saldo inicial (use 0 se preferir):','0')||'0').replace(',','.'))||0;
  await finPut('account',finUid(),{name:name.trim(),opening,bank:'Conta pessoal',created_at:finToday()});
