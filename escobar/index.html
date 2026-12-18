@@ -1120,7 +1120,7 @@ const finDate=(v)=>v?String(v).slice(0,10):today();
 const finEsc=(v)=>esc(String(v??''));
 const finAccountName=id=>(finAccounts.find(a=>a.id===id)||{}).name||'Sem conta';
 const finAccountsOpt=(sel='')=>'<option value="">Selecione a conta</option>'+finAccounts.filter(a=>a.active!==false).map(a=>'<option value="'+finEsc(a.id)+'" '+(a.id===sel?'selected':'')+'>'+finEsc(a.name)+' · '+(a.kind==='cash'?'Dinheiro':'Banco')+'</option>').join('');
-const finCatList=()=>finCategories.length?finCategories.filter(c=>c.active!==false):finCats.map(name=>({id:'default_'+hsh(name),name,subcategories:[]}));
+const finCatList=()=>[...finCats.filter(name=>!finCategories.some(c=>c.name===name&&c.active!==false)).map(name=>({id:'default_'+hsh(name),name,subcategories:[]})),...finCategories.filter(c=>c.active!==false)];
 const finCatOpt=(sel='')=>finCatList().map(c=>'<option value="'+finEsc(c.name)+'" '+(c.name===sel?'selected':'')+'>'+finEsc(c.name)+'</option>').join('');
 const finSubcatOpt=(cat,sel='')=>{const x=finCatList().find(c=>c.name===cat);return '<option value="">Sem subcategoria</option>'+((x&&x.subcategories)||[]).map(s=>'<option value="'+finEsc(s)+'" '+(s===sel?'selected':'')+'>'+finEsc(s)+'</option>').join('')};
 function finAddDate(iso,freq,anchor){
@@ -1170,10 +1170,10 @@ async function finAddCategory(){
  const id='fc_'+Date.now().toString(36);await db.collection('finance_categories').doc(id).set({name:clean,subcategories:[],active:true});finView='categories';rf();say('Categoria criada.');
 }
 async function finAddSubcategory(id){
- const x=finCategories.find(c=>c.id===id);if(!x)return;
+ const x=finCatList().find(c=>c.id===id);if(!x)return;
  const name=prompt('Nome da subcategoria de '+x.name+':');if(!name||!name.trim())return;
  const subs=[...(x.subcategories||[])],clean=name.trim();if(subs.some(s=>s.toLowerCase()===clean.toLowerCase()))return say('Essa subcategoria já existe.');
- subs.push(clean);await db.collection('finance_categories').doc(id).set({...x,subcategories:subs});finView='categories';rf();say('Subcategoria criada.');
+ subs.push(clean);const saveId=id.startsWith('default_')?'fc_'+Date.now().toString(36):id;await db.collection('finance_categories').doc(saveId).set({...x,id:saveId,subcategories:subs,active:true});finView='categories';rf();say('Subcategoria criada.');
 }
 function finNav(v){finView=v;finEditId=null;rf()}
 async function finSaveAccount(){
@@ -1310,7 +1310,7 @@ function rf(){
  const root=$('#f');if(!root)return;
  const t=finTotals(),month=today().slice(0,7),spent={};
  finEntries.filter(e=>e.type==='payable').forEach(e=>(e.settlements||[]).forEach(m=>{if((m.date||'').slice(0,7)===month)spent[e.category||'Outros']=(spent[e.category||'Outros']||0)+(+m.amount||0)}));
- const nav='<div class="g2" style="margin:10px 0"><button class="b s" onclick="finNav(\'home\')">Visão geral</button><button class="b s" onclick="finNav(\'entries\')">Lançamentos</button><button class="b s" onclick="finNav(\'accounts\')">Contas e bancos</button><button class="b s" onclick="finNav(\'recurring\')">Recorrências</button><button class="b s" onclick="finNav(\'budgets\')">Orçamentos</button><button class="b s" onclick="finNav(\'reports\')">Relatórios</button><button class="b s" onclick="finTransferForm()">Transferir</button><button class="b s" onclick="finNav(\\'categories\\')">Categorias</button></div>';
+ const nav='<div class="g2" style="margin:10px 0"><button class="b s" onclick="finNav(\'home\')">Visão geral</button><button class="b s" onclick="finNav(\'entries\')">Lançamentos</button><button class="b s" onclick="finNav(\'accounts\')">Contas e bancos</button><button class="b s" onclick="finNav(\'recurring\')">Recorrências</button><button class="b s" onclick="finNav(\'budgets\')">Orçamentos</button><button class="b s" onclick="finNav(\'reports\')">Relatórios</button><button class="b s" onclick="finTransferForm()">Transferir</button><button class="b s" onclick="finNav(\'categories\')">Categorias</button></div>';
  let body='';
  if(finView==='home'){
   const upcoming=finEntries.filter(e=>e.status!=='cancelled'&&Math.max(0,(+e.amount||0)-(e.settlements||[]).reduce((a,m)=>a+(+m.amount||0),0))>0).sort((a,b)=>(a.due_date||'').localeCompare(b.due_date||'')).slice(0,8);
@@ -1330,8 +1330,8 @@ function rf(){
   body='<div class="g2"><button class="b" onclick="finRecurringForm()">Nova recorrência</button><button class="b s" onclick="finSyncRec().then(rf)">Gerar próximos lançamentos</button></div><div class="c"><h2>Lançamentos recorrentes</h2>'+
   (finRecurring.map(r=>'<div class="row"><span><b>'+finEsc(r.description)+'</b><small class="mu" style="display:block">'+finMoney(r.amount)+' · '+({daily:'Diária',monthly:'Mensal',weekly:'Semanal',biweekly:'Quinzenal',quarterly:'Trimestral',annual:'Anual'}[r.frequency]||r.frequency)+' · próximo '+fd(r.next_date||r.start_date)+' · '+(r.type==='payable'?'A pagar':'A receber')+'</small></span><span><button class="b s" onclick="finRecurringForm(&quot;'+finEsc(r.id)+'&quot;)">Editar</button><button class="b s" onclick="finToggleRecurring(&quot;'+finEsc(r.id)+'&quot;)">'+(r.active===false?'Ativar':'Pausar')+'</button><button class="b s d" onclick="finDeleteRecurring(&quot;'+finEsc(r.id)+'&quot;)">Excluir</button></span></div>').join('')||'<p class="mu">Nenhuma recorrência cadastrada.</p>')+'</div>';
  }else if(finView==='categories'){
-  body='<div class="g2"><button class="b" onclick="finAddCategory()">Nova categoria</button><button class="b s" onclick="finNav(\\'entries\\')">Voltar aos lançamentos</button></div><div class="c"><h2>Categorias e subcategorias</h2>'+
-  finCatList().map(x=>'<div class="row" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+finEsc(x.name)+'</b><button class="b s" onclick="finAddSubcategory(\\''+finEsc(x.id)+'\\')">Adicionar subcategoria</button></div><div class="mu">'+finEsc((x.subcategories||[]).join(' · ')||'Sem subcategorias')+'</div></div>').join('')+'</div>';
+  body='<div class="g2"><button class="b" onclick="finAddCategory()">Nova categoria</button><button class="b s" onclick="finNav(\'entries\')">Voltar aos lançamentos</button></div><div class="c"><h2>Categorias e subcategorias</h2>'+
+  finCatList().map(x=>'<div class="row" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+finEsc(x.name)+'</b><button class="b s" onclick="finAddSubcategory(\''+finEsc(x.id)+'\')">Adicionar subcategoria</button></div><div class="mu">'+finEsc((x.subcategories||[]).join(' · ')||'Sem subcategorias')+'</div></div>').join('')+'</div>';
  }else if(finView==='reports'){
   const rm=window.finReportMonth||month,items=finEntries.filter(e=>e.status!=='cancelled').flatMap(e=>(e.settlements||[]).filter(m=>(m.date||'').slice(0,7)===rm).map(m=>({type:e.type,description:e.description,category:e.category,amount:+m.amount||0,date:m.date})));
   const inc=items.filter(x=>x.type==='receivable').reduce((a,x)=>a+x.amount,0),out=items.filter(x=>x.type==='payable').reduce((a,x)=>a+x.amount,0);
