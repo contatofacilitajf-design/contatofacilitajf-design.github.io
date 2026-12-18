@@ -1116,7 +1116,11 @@ async function detEnvio(id) {
  if (E.tipo === "pedido" && admin()) corpo.push(await blocoEncaminhar(E));
  if (E.tipo !== "pedido" && admin()) {
   const muda = (sit) => async () => { try { await q(sb.from("envios").update({ situacao: sit }).eq("id", id)); toast("Cadastro marcado como " + sit + "."); o.remove(); abrir(atual()); } catch (e) { erro(e); } };
-  corpo.push(h("div", { class: "chips" }, h("button", { class: "btn sm green", type: "button", onclick: muda("aprovada") }, ic("check"), "Aprovado"), h("button", { class: "btn sm sec", type: "button", onclick: muda("vista") }, "Marcar como visto"), h("button", { class: "btn sm red", type: "button", onclick: muda("recusada") }, ic("x"), "Recusar")));
+  const lixeira = async () => {
+   if (!confirm("Mover esta ficha para a Lixeira? Ela deixará de aparecer em Cadastros recebidos, mas poderá ser recuperada.")) return;
+   try { await q(sb.from("envios").update({ apagado_em: new Date().toISOString(), apagado_motivo: "Removido pela administradora" }).eq("id", id)); toast("Ficha movida para a Lixeira."); o.remove(); abrir(atual()); } catch (e) { erro(e); }
+  };
+  corpo.push(h("div", { class: "chips" }, h("button", { class: "btn sm green", type: "button", onclick: muda("aprovada") }, ic("check"), "Aprovado"), h("button", { class: "btn sm sec", type: "button", onclick: muda("vista") }, "Marcar como visto"), h("button", { class: "btn sm red", type: "button", onclick: muda("recusada") }, ic("x"), "Recusar"), h("button", { class: "btn sm red", type: "button", onclick: lixeira }, ic("trash"), "Mover para a Lixeira")));
  }
  if (tel) corpo.push(h("a", { class: "btn sm green", href: "https://wa.me/55" + tel.replace(/^55/, ""), target: "_blank", rel: "noopener" }, ic("wa"), "Abrir WhatsApp"));
  if (E.lead_id) corpo.push(h("button", { class: "btn sm sec", type: "button", onclick: () => { o.remove(); detLead(E.lead_id); } }, "Ver o contato ligado"));
@@ -1127,7 +1131,7 @@ const atual = () => location.hash.slice(2);
 /* ---------- 2. Cadastros recebidos ---------- */
 TELAS.cadastros = async (c) => {
  const f = FILTRO.cadastros || "nova"; delete FILTRO.cadastros;
- const ls = await q(sb.from("envios").select("id,criado,tipo,dados,situacao,lead_id").in("tipo", ["profissional", "fotos"]).order("criado", { ascending: false }).limit(300));
+ const ls = await q(sb.from("envios").select("id,criado,tipo,dados,situacao,lead_id").in("tipo", ["profissional", "fotos"]).is("apagado_em", null).order("criado", { ascending: false }).limit(300));
  cab(c, "Cadastros recebidos", "Fichas de profissional e envios de fotos pelo site.");
  const fil = ls.filter((e) => f === "todas" || e.situacao === f);
  const ch = h("div", { class: "chips" }, [["nova", "Aguardando análise"], ["aprovada", "Aprovados"], ["vista", "Vistos"], ["recusada", "Recusados"], ["todas", "Todos"]].map(([k, t]) =>
