@@ -53,7 +53,7 @@ input:focus,select:focus{outline:2px solid var(--ac2);border-color:var(--ac)}
 details>summary{list-style:none;cursor:pointer}details>summary::-webkit-details-marker{display:none}
 </style><div class="w"><header class="brand"><img src="logo.png" alt=""><div><b>ESCOBAR</b><small>EMPRÉSTIMOS</small></div><span style="flex:1"></span><button class="hb" onclick="temaTroca()" aria-label="Modo escuro" style="padding:6px 9px;line-height:0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg></button><button class="hb" onclick="sbSair()">Sair</button></header>
 <div class="tabs"><button data-t="h" class="on"><i></i>Início</button><button data-t="b"><i></i>Cobrança</button><button data-t="a"><i></i>Atrasadas</button><button data-t="l"><i></i>Parcelas</button><button data-t="c"><i></i>Clientes</button><button data-t="z"><i>☰</i>Mais</button></div>
-<div id="h"></div><div id="a" hidden></div><div id="z" hidden></div><div id="e" hidden></div><div id="b" hidden></div><div id="x" hidden></div><div id="l" hidden></div><div id="c" hidden></div><div id="s" hidden></div><div id="m" hidden></div><div id="p" hidden></div><div id="r" hidden></div>
+<div id="h"></div><div id="f" hidden></div><div id="a" hidden></div><div id="z" hidden></div><div id="e" hidden></div><div id="b" hidden></div><div id="x" hidden></div><div id="l" hidden></div><div id="c" hidden></div><div id="s" hidden></div><div id="m" hidden></div><div id="p" hidden></div><div id="r" hidden></div>
 <div id="msg" class="mu" style="text-align:center;margin-top:10px"></div>
 </div>
 
@@ -204,6 +204,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 
 // ===================== APP ESCOBAR (separado do MUDANÇA DE VIDA) =====================
 const TABS=['h','b','a','l','c','z','x','e','s','m','p','r'],MENU_T=['x','e','s','m','p','r'];
+TABS.push('f');MENU_T.push('f');
 const JUR=()=>+cfg.juros>0?+cfg.juros:RATE;
 let extr=[],trfs=[];
 const nrm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
@@ -424,7 +425,7 @@ function calc(v,mod,n,r,start,contaDomingo=false){const total=v*(1+r/100),p=tota
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x==b));TABS.forEach(t=>$('#'+t).hidden=t!=tab);render()});
 
 function render(){
- if(tab=='a')ra();if(tab=='z')rz();if(tab=='e')rex();if(tab=='m')rm();if(tab=='p')rp();if(tab=='r')rr();if(tab=='h')rh();if(tab=='b')rb();if(tab=='x')rx();if(tab=='l')rl();if(tab=='c')rc();if(tab=='s')rs()}
+ if(tab=='a')ra();if(tab=='z')rz();if(tab=='e')rex();if(tab=='m')rm();if(tab=='p')rp();if(tab=='r')rr();if(tab=='h')rh();if(tab=='b')rb();if(tab=='x')rx();if(tab=='l')rl();if(tab=='c')rc();if(tab=='s')rs();if(tab=='f')rf()}
 function field(id,lbl,t='text',v=''){return`<label>${lbl}</label><input id="${id}" type="${t}" value="${esc(v)}">`}
 
 /* ---------- EMPRÉSTIMOS ---------- */
@@ -942,6 +943,11 @@ async function save(col,id,o){if(!db)return say('Sem conexão com o banco de dad
  db.collection('extrato').onSnapshot(s=>{extr=s.docs.map(d=>({id:d.id,...d.data()}));if(tab=='e'||tab=='z')render();if(DP)dpR()},()=>{});
   db.collection('transf').onSnapshot(s=>{trfs=s.docs.map(d=>({id:d.id,...d.data()}));if(['x','h','z'].includes(tab)&&!document.activeElement?.matches('input,select,textarea'))render()},()=>{});
   db.collection('pixcli').onSnapshot(s=>{pixcli=s.docs.map(d=>({id:d.id,...d.data()}));if(DP)dpR()},()=>{});
+ db.collection('finance_accounts').onSnapshot(s=>{finAccounts=s.docs.map(d=>({id:d.id,...d.data()}));if(tab==='f')rf()},()=>{});
+ db.collection('finance_entries').onSnapshot(s=>{finEntries=s.docs.map(d=>({id:d.id,...d.data()}));if(tab==='f')rf()},()=>{});
+ db.collection('finance_recurring').onSnapshot(s=>{finRecurring=s.docs.map(d=>({id:d.id,...d.data()}));if(tab==='f')rf()},()=>{});
+ db.collection('finance_budgets').onSnapshot(s=>{finBudgets=s.docs.map(d=>({id:d.id,...d.data()}));if(tab==='f')rf()},()=>{});
+ db.collection('finance_transfers').onSnapshot(s=>{finTransfers=s.docs.map(d=>({id:d.id,...d.data()}));if(tab==='f')rf()},()=>{});
  db.collection('loans').onSnapshot(s=>{loans=s.docs.map(d=>({id:d.id,...d.data()}));if(DP)setTimeout(dpR,0);if(!document.activeElement?.matches('input,select,textarea')&&!(tab=='l'&&document.querySelector('#l details[open]')))render();aplicaMulta()},()=>{});
 })();
 
@@ -1038,7 +1044,251 @@ async function contratoPdf(id){const l=loans.find(x=>x.id==id);if(!l)return;cons
   <h2>6. Foro</h2><p>Fica eleito o foro da comarca de ${b(k.credForo||'Juiz de Fora/MG')} para dirimir quaisquer dúvidas deste contrato.</p>
   <p style="margin-top:24px">${esc(k.credForo||'Juiz de Fora/MG').split('/')[0]}, ${fd(l.start)}.</p>
   <div class="ass"><div>CREDOR<br>${esc(k.credNome||'')}</div><div>DEVEDOR(A)<br>${esc(c.name||'')}</div></div>
-  <div class="ass"><div>Testemunha 1 (nome e CPF)</div><div>Testemunha 2 (nome e CPF)</div></div></body></html>`);w.document.close()}
+  <div class="ass"><div>Testemunha 1 (nome e CPF)</div><div>Testemunha 2 (nome e CPF)</div></div>
+/* ================= FINANCEIRO INDEPENDENTE ================= */
+var finAccounts=[],finEntries=[],finRecurring=[],finBudgets=[],finTransfers=[];
+var finView='home',finEditId=null,finSyncBusy=false;
+ICO2.f='<path d="M3 7h18v13H3zM7 7V4h10v3M3 12h18M7 16h3"/>';
+const finCats=['Moradia','Alimentação','Transporte','Saúde','Educação','Contas e serviços','Salário','Vendas','Serviços','Lazer','Impostos','Outros'];
+const finMoney=n=>'R$ '+(+n||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const finDate=(v)=>v?String(v).slice(0,10):today();
+const finEsc=(v)=>esc(String(v??''));
+const finAccountName=id=>(finAccounts.find(a=>a.id===id)||{}).name||'Sem conta';
+const finAccountsOpt=(sel='')=>'<option value="">Selecione a conta</option>'+finAccounts.filter(a=>a.active!==false).map(a=>'<option value="'+finEsc(a.id)+'" '+(a.id===sel?'selected':'')+'>'+finEsc(a.name)+' · '+(a.kind==='cash'?'Dinheiro':'Banco')+'</option>').join('');
+const finCatOpt=(sel='')=>finCats.map(c=>'<option '+(c===sel?'selected':'')+'>'+c+'</option>').join('');
+function finAddDate(iso,freq,anchor){
+ const p=iso.split('-').map(Number),d=new Date(p[0],p[1]-1,p[2],12);
+ if(freq==='weekly')d.setDate(d.getDate()+7);
+ else if(freq==='biweekly')d.setDate(d.getDate()+14);
+ else if(freq==='annual')d.setFullYear(d.getFullYear()+1);
+ else {const day=anchor||d.getDate(),m=d.getMonth()+1,y=d.getFullYear();const nd=new Date(y,m,1,12);nd.setDate(Math.min(day,new Date(y,m+1,0).getDate()));return nd.getFullYear()+'-'+String(nd.getMonth()+1).padStart(2,'0')+'-'+String(nd.getDate()).padStart(2,'0')}
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function finBalances(){
+ const B={};finAccounts.forEach(a=>B[a.id]=+a.opening_balance||0);
+ finEntries.forEach(e=>(e.settlements||[]).forEach(m=>{if(B[m.account_id]!=null)B[m.account_id]+=(e.type==='receivable'?1:-1)*(+m.amount||0)}));
+ finTransfers.forEach(t=>{if(B[t.from_account_id]!=null)B[t.from_account_id]-=+t.amount||0;if(B[t.to_account_id]!=null)B[t.to_account_id]+=+t.amount||0});
+ return B;
+}
+function finTotals(){
+ const today0=today(),bal=finBalances(),available=Object.values(bal).reduce((a,v)=>a+v,0);
+ let payable=0,receivable=0,latePay=0,lateRec=0,proj=available;
+ finEntries.forEach(e=>{const settled=(e.settlements||[]).reduce((a,m)=>a+(+m.amount||0),0),left=Math.max(0,(+e.amount||0)-settled);
+  if(left>0&&e.status!=='cancelled'){if(e.type==='payable'){payable+=left;proj-=left;if(e.due_date<today0)latePay+=left}else{receivable+=left;proj+=left;if(e.due_date<today0)lateRec+=left}}});
+ return {available,proj,payable,receivable,latePay,lateRec,balances:bal};
+}
+async function finSyncRec(){
+ if(finSyncBusy||!db)return;finSyncBusy=true;
+ try{
+  const horizon=finAddDate(today(),'annual',0);
+  for(const r of finRecurring.filter(x=>x.active!==false)){
+   let d=r.next_date||r.start_date,anchor=+r.anchor_day||+(r.start_date||'').slice(8)||1,guard=0;
+   while(d&&d<=horizon&&(!r.end_date||d<=r.end_date)&&guard++<14){
+    const id='rec_'+r.id+'_'+d;
+    if(!finEntries.some(e=>e.id===id)){
+     const e={type:r.type,description:r.description,amount:+r.amount,category:r.category||'Outros',due_date:d,account_id:r.account_id||'',status:'pending',settlements:[],recurring_id:r.id,created_at:new Date().toISOString()};
+     await db.collection('finance_entries').doc(id).set(e);
+    }
+    d=finAddDate(d,r.frequency,anchor);
+   }
+   if(d!==r.next_date)await db.collection('finance_recurring').doc(r.id).set({...r,next_date:d});
+  }
+ }catch(e){console.warn('Financeiro recorrente',e);say('Não foi possível gerar todos os lançamentos recorrentes.')}
+ finally{finSyncBusy=false}
+}
+function finNav(v){finView=v;finEditId=null;rf()}
+function finSaveAccount(){
+ const name=($('#fa_name').value||'').trim(),kind=$('#fa_kind').value,opening=Number(($('#fa_opening').value||'0').replace(',','.'))||0;
+ if(!name)return say('Informe o nome da conta.');
+ const id=finEditId||('fa_'+Date.now().toString(36));
+ const old=finAccounts.find(a=>a.id===id)||{};
+ db.collection('finance_accounts').doc(id).set({...old,name,kind,opening_balance:opening,active:true});
+ finEditId=null;finView='accounts';say('Conta salva.');
+}
+function finAccountForm(id=''){
+ const a=finAccounts.find(x=>x.id===id)||{};
+ finEditId=id||null;
+ finView='accounts';
+ rf();
+ const host=$('#fin_form');if(!host)return;
+ host.innerHTML='<div class="c"><h2>'+(id?'Editar conta':'Nova conta')+'</h2>'+
+ '<label>Nome da conta</label><input id="fa_name" value="'+finEsc(a.name||'')+'" placeholder="Ex.: Nubank, Caixa, Dinheiro em mãos">'+
+ '<label>Tipo</label><select id="fa_kind"><option value="bank" '+(a.kind!=='cash'?'selected':'')+'>Conta bancária</option><option value="cash" '+(a.kind==='cash'?'selected':'')+'>Dinheiro em caixa</option></select>'+
+ '<label>Saldo inicial (R$)</label><input id="fa_opening" type="number" step="0.01" value="'+(+a.opening_balance||0)+'">'+
+ '<button class="b" onclick="finSaveAccount()">Salvar conta</button><button class="b s" onclick="finNav(\'accounts\')">Cancelar</button></div>';
+}
+function finEntryForm(id=''){
+ const e=finEntries.find(x=>x.id===id)||{};
+ finEditId=id||null;finView='entries';rf();
+ const host=$('#fin_form');if(!host)return;
+ const typ=e.type||'payable';
+ host.innerHTML='<div class="c"><h2>'+(id?'Editar lançamento':'Novo lançamento')+'</h2>'+
+ '<label>Tipo</label><select id="fe_type"><option value="payable" '+(typ==='payable'?'selected':'')+'>Conta a pagar</option><option value="receivable" '+(typ==='receivable'?'selected':'')+'>Conta a receber</option></select>'+
+ '<label>Descrição</label><input id="fe_desc" value="'+finEsc(e.description||'')+'" placeholder="Ex.: Aluguel, internet, serviço">'+
+ '<div class="g2"><div><label>Valor total (R$)</label><input id="fe_amount" type="number" min="0.01" step="0.01" value="'+(+e.amount||'')+'"></div><div><label>Vencimento</label><input id="fe_due" type="date" value="'+finEsc(e.due_date||today())+'"></div></div>'+
+ '<label>Categoria</label><select id="fe_cat">'+finCatOpt(e.category||'Outros')+'</select>'+
+ '<label>Conta prevista</label><select id="fe_account">'+finAccountsOpt(e.account_id||'')+'</select>'+
+ '<div class="g2"><div><label>Quantidade de parcelas</label><input id="fe_parts" type="number" min="1" max="60" value="1" '+(id?'disabled':'')+'></div><div><label>Intervalo</label><select id="fe_interval" '+(id?'disabled':'')+'><option value="monthly">Mensal</option><option value="weekly">Semanal</option><option value="biweekly">Quinzenal</option></select></div></div>'+
+ '<label>Observações</label><input id="fe_notes" value="'+finEsc(e.notes||'')+'">'+
+ '<button class="b" onclick="finSaveEntry()">Salvar lançamento</button><button class="b s" onclick="finNav(\'entries\')">Cancelar</button></div>';
+}
+async function finSaveEntry(){
+ const type=$('#fe_type').value,description=$('#fe_desc').value.trim(),amount=Number($('#fe_amount').value),due=$('#fe_due').value,parts=finEditId?1:Math.max(1,Math.min(60,+$('#fe_parts').value||1)),interval=$('#fe_interval').value;
+ if(!description||!(amount>0)||!due)return say('Preencha descrição, valor e vencimento.');
+ const base={type,description,category:$('#fe_cat').value,account_id:$('#fe_account').value,notes:$('#fe_notes').value.trim()};
+ if(finEditId){
+  const old=finEntries.find(x=>x.id===finEditId)||{};
+  await db.collection('finance_entries').doc(finEditId).set({...old,...base,amount,due_date:due});
+ }else{
+  for(let i=0;i<parts;i++){
+   const d=i?finAddDate(due,interval,+(due.slice(8))):due,id='fe_'+Date.now().toString(36)+'_'+i+'_'+Math.random().toString(36).slice(2,5);
+   await db.collection('finance_entries').doc(id).set({...base,amount:Math.round(amount/parts*100)/100,due_date:d,installment_number:i+1,installments:parts,status:'pending',settlements:[],created_at:new Date().toISOString()});
+  }
+ }
+ finEditId=null;finView='entries';say('Lançamento salvo.');
+}
+async function finAddSettlement(id){
+ const e=finEntries.find(x=>x.id===id);if(!e)return;
+ const amt=Number($('#fsm_'+id).value),account=$('#fsa_'+id).value;
+ const paid=(e.settlements||[]).reduce((a,m)=>a+(+m.amount||0),0),left=Math.max(0,(+e.amount||0)-paid);
+ if(!(amt>0)||amt>left+0.005||!account)return say('Informe um valor válido e a conta utilizada.');
+ const settlements=[...(e.settlements||[]),{id:'st_'+Date.now().toString(36),amount:amt,account_id:account,date:today()}];
+ const total=settlements.reduce((a,m)=>a+(+m.amount||0),0);
+ await db.collection('finance_entries').doc(id).set({...e,settlements,status:total>=+e.amount-0.005?(e.type==='payable'?'paid':'received'):'partial'});
+ say(e.type==='payable'?'Pagamento registrado.':'Recebimento registrado.');
+}
+async function finUndoSettlement(id,sid){
+ const e=finEntries.find(x=>x.id===id);if(!e)return;
+ if(!confirm('Estornar esta baixa? O saldo da conta será recalculado.'))return;
+ const settlements=(e.settlements||[]).filter(m=>m.id!==sid),total=settlements.reduce((a,m)=>a+(+m.amount||0),0);
+ await db.collection('finance_entries').doc(id).set({...e,settlements,status:total<=0?'pending':total>=+e.amount-0.005?(e.type==='payable'?'paid':'received'):'partial'});
+}
+async function finDeleteEntry(id){
+ if(!confirm('Excluir este lançamento do Financeiro?'))return;
+ await db.collection('finance_entries').doc(id).delete();say('Lançamento excluído.');
+}
+function finRecurringForm(){
+ finView='recurring';rf();const h=$('#fin_form');if(!h)return;
+ h.innerHTML='<div class="c"><h2>Novo lançamento recorrente</h2>'+
+ '<label>Tipo</label><select id="fr_type"><option value="payable">Conta a pagar</option><option value="receivable">Conta a receber</option></select>'+
+ '<label>Descrição</label><input id="fr_desc" placeholder="Ex.: Aluguel, internet, salário">'+
+ '<div class="g2"><div><label>Valor (R$)</label><input id="fr_amount" type="number" min="0.01" step="0.01"></div><div><label>Categoria</label><select id="fr_cat">'+finCatOpt('Outros')+'</select></div></div>'+
+ '<label>Conta</label><select id="fr_account">'+finAccountsOpt()+'</select>'+
+ '<label>Frequência</label><select id="fr_freq"><option value="monthly">Mensal</option><option value="weekly">Semanal</option><option value="biweekly">Quinzenal</option><option value="annual">Anual</option></select>'+
+ '<div class="g2"><div><label>Primeiro vencimento</label><input id="fr_start" type="date" value="'+today()+'"></div><div><label>Repetir até (opcional)</label><input id="fr_end" type="date"></div></div>'+
+ '<button class="b" onclick="finSaveRecurring()">Salvar recorrência</button><button class="b s" onclick="finNav(\'recurring\')">Cancelar</button></div>';
+}
+async function finSaveRecurring(){
+ const description=$('#fr_desc').value.trim(),amount=Number($('#fr_amount').value),start=$('#fr_start').value;
+ if(!description||!(amount>0)||!start)return say('Preencha descrição, valor e primeiro vencimento.');
+ const id='fr_'+Date.now().toString(36),freq=$('#fr_freq').value;
+ await db.collection('finance_recurring').doc(id).set({type:$('#fr_type').value,description,amount,category:$('#fr_cat').value,account_id:$('#fr_account').value,frequency:freq,start_date:start,next_date:start,end_date:$('#fr_end').value||'',anchor_day:+start.slice(8),active:true,created_at:new Date().toISOString()});
+ finView='recurring';say('Recorrência cadastrada. Os próximos lançamentos serão gerados automaticamente.');
+}
+async function finToggleRecurring(id){
+ const r=finRecurring.find(x=>x.id===id);if(!r)return;
+ await db.collection('finance_recurring').doc(id).set({...r,active:r.active===false});
+}
+async function finDeleteRecurring(id){
+ if(!confirm('Excluir esta recorrência? Os lançamentos já gerados serão mantidos.'))return;
+ await db.collection('finance_recurring').doc(id).delete();
+}
+async function finSaveTransfer(){
+ const from=$('#ft_from').value,to=$('#ft_to').value,amount=Number($('#ft_amount').value),date=$('#ft_date').value,description=$('#ft_desc').value.trim();
+ if(!from||!to||from===to||!(amount>0)||!date)return say('Confira as contas, o valor e a data.');
+ const id='ft_'+Date.now().toString(36);
+ await db.collection('finance_transfers').doc(id).set({from_account_id:from,to_account_id:to,amount,date,description});
+ finView='accounts';say('Transferência registrada sem alterar receitas ou despesas.');
+}
+function finTransferForm(){
+ finView='accounts';rf();const h=$('#fin_form');if(!h)return;
+ h.innerHTML='<div class="c"><h2>Transferir entre contas</h2><label>Origem</label><select id="ft_from">'+finAccountsOpt()+'</select><label>Destino</label><select id="ft_to">'+finAccountsOpt()+'</select><div class="g2"><div><label>Valor (R$)</label><input id="ft_amount" type="number" min="0.01" step="0.01"></div><div><label>Data</label><input id="ft_date" type="date" value="'+today()+'"></div></div><label>Descrição</label><input id="ft_desc" placeholder="Ex.: Transferência entre minhas contas"><button class="b" onclick="finSaveTransfer()">Salvar transferência</button></div>';
+}
+function finBudgetForm(){
+ finView='budgets';rf();const h=$('#fin_form');if(!h)return;
+ h.innerHTML='<div class="c"><h2>Definir orçamento mensal</h2><label>Mês</label><input id="fb_month" type="month" value="'+today().slice(0,7)+'"><label>Categoria</label><select id="fb_cat">'+finCatOpt('Moradia')+'</select><label>Limite (R$)</label><input id="fb_limit" type="number" min="0.01" step="0.01"><button class="b" onclick="finSaveBudget()">Salvar orçamento</button></div>';
+}
+async function finSaveBudget(){
+ const month=$('#fb_month').value,category=$('#fb_cat').value,limit=Number($('#fb_limit').value);
+ if(!month||!(limit>0))return say('Informe mês e limite.');
+ const id='fb_'+month+'_'+hsh(category);
+ await db.collection('finance_budgets').doc(id).set({month,category,limit});
+ finView='budgets';say('Orçamento salvo.');
+}
+function finEntryRows(type){
+ const arr=finEntries.filter(e=>(!type||e.type===type)&&e.status!=='cancelled').sort((a,b)=>(a.due_date||'').localeCompare(b.due_date||''));
+ if(!arr.length)return '<p class="mu">Nenhum lançamento cadastrado.</p>';
+ return arr.map(e=>{
+  const settled=(e.settlements||[]).reduce((a,m)=>a+(+m.amount||0),0),left=Math.max(0,(+e.amount||0)-settled),late=left>0&&e.due_date<today(),label=e.type==='payable'?'A pagar':'A receber';
+  return '<div class="c" style="margin:8px 0"><div style="display:flex;justify-content:space-between;gap:8px"><div style="min-width:0"><b>'+finEsc(e.description)+'</b><div class="mu">'+finEsc(e.category||'Outros')+' · '+label+' · vence '+fd(e.due_date)+(e.installments>1?' · '+e.installment_number+'/'+e.installments:'')+'</div></div><b style="white-space:nowrap" class="'+(late?'late':'')+'">'+finMoney(left)+'</b></div>'+
+  '<div class="mu" style="margin:5px 0">Total '+finMoney(e.amount)+' · '+(settled?'Baixado '+finMoney(settled)+' · ':'')+(late?'Atrasado':left<=0?'Concluído':e.status==='partial'?'Parcial':'Pendente')+' · '+finEsc(finAccountName(e.account_id))+'</div>'+
+  (left>0?'<div class="g2"><div><label>Valor da baixa</label><input id="fsm_'+finEsc(e.id)+'" type="number" min="0.01" max="'+left.toFixed(2)+'" step="0.01" value="'+left.toFixed(2)+'"></div><div><label>Conta utilizada</label><select id="fsa_'+finEsc(e.id)+'">'+finAccountsOpt(e.account_id||'')+'</select></div></div><button class="b s" onclick="finAddSettlement(\''+finEsc(e.id)+'\')">'+(e.type==='payable'?'Registrar pagamento':'Registrar recebimento')+'</button>':'')+
+  '<button class="b s" onclick="finEntryForm(\''+finEsc(e.id)+'\')">Editar</button> <button class="b s d" onclick="finDeleteEntry(\''+finEsc(e.id)+'\')">Excluir</button>'+
+  (e.settlements||[]).map(m=>'<div class="row"><span class="mu">'+fd(m.date)+' · '+finEsc(finAccountName(m.account_id))+' · '+finMoney(m.amount)+'</span><button class="b s d" onclick="finUndoSettlement(\''+finEsc(e.id)+'\',\''+finEsc(m.id)+'\')">Estornar</button></div>').join('')+'</div>';
+ }).join('');
+}
+function rf(){
+ const root=$('#f');if(!root)return;
+ const t=finTotals(),month=today().slice(0,7),spent={};
+ finEntries.filter(e=>e.type==='payable').forEach(e=>(e.settlements||[]).forEach(m=>{if((m.date||'').slice(0,7)===month)spent[e.category||'Outros']=(spent[e.category||'Outros']||0)+(+m.amount||0)}));
+ const nav='<div class="g2" style="margin:10px 0"><button class="b s" onclick="finNav(\'home\')">Visão geral</button><button class="b s" onclick="finNav(\'entries\')">Lançamentos</button><button class="b s" onclick="finNav(\'accounts\')">Contas e bancos</button><button class="b s" onclick="finNav(\'recurring\')">Recorrências</button><button class="b s" onclick="finNav(\'budgets\')">Orçamentos</button><button class="b s" onclick="finTransferForm()">Transferir</button></div>';
+ let body='';
+ if(finView==='home'){
+  const upcoming=finEntries.filter(e=>e.status!=='cancelled'&&Math.max(0,(+e.amount||0)-(e.settlements||[]).reduce((a,m)=>a+(+m.amount||0),0))>0).sort((a,b)=>(a.due_date||'').localeCompare(b.due_date||'')).slice(0,8);
+  body='<div class="g2"><div class="k"><small>Saldo realizado</small><b>'+finMoney(t.available)+'</b></div><div class="k"><small>Saldo projetado</small><b>'+finMoney(t.proj)+'</b></div><div class="k"><small>A pagar</small><b>'+finMoney(t.payable)+'</b></div><div class="k"><small>A receber</small><b>'+finMoney(t.receivable)+'</b></div><div class="k r"><small>Pagamentos atrasados</small><b>'+finMoney(t.latePay)+'</b></div><div class="k r"><small>Recebimentos atrasados</small><b>'+finMoney(t.lateRec)+'</b></div></div>'+
+  '<div class="c"><h2>Contas e saldos</h2>'+(finAccounts.map(a=>'<div class="row"><span>'+finEsc(a.name)+'<small class="mu"> · '+(a.kind==='cash'?'Dinheiro em caixa':'Banco')+'</small></span><b>'+finMoney(t.balances[a.id]||0)+'</b></div>').join('')||'<p class="mu">Cadastre sua primeira conta ou carteira de dinheiro.</p>')+'</div>'+
+  '<div class="c"><h2>Próximos vencimentos</h2>'+upcoming.map(e=>'<div class="row"><span>'+finEsc(e.description)+'<small class="mu"> · '+fd(e.due_date)+' · '+(e.type==='payable'?'Pagar':'Receber')+'</small></span><b>'+finMoney(Math.max(0,e.amount-(e.settlements||[]).reduce((a,m)=>a+m.amount,0)))+'</b></div>').join('')+'</div>'+
+  '<div class="g2"><button class="b" onclick="finEntryForm()">Novo lançamento</button><button class="b s" onclick="finRecurringForm()">Nova recorrência</button><button class="b s" onclick="finAccountForm()">Nova conta</button><button class="b s" onclick="finBudgetForm()">Novo orçamento</button></div>';
+ }else if(finView==='entries'){
+  body='<div class="g2"><button class="b" onclick="finEntryForm()">Novo lançamento</button><button class="b s" onclick="finRecurringForm()">Criar recorrência</button></div>'+
+  '<div class="c"><h2>Contas a pagar</h2>'+finEntryRows('payable')+'</div><div class="c"><h2>Contas a receber</h2>'+finEntryRows('receivable')+'</div>';
+ }else if(finView==='accounts'){
+  const b=finBalances();
+  body='<div class="g2"><button class="b" onclick="finAccountForm()">Nova conta</button><button class="b s" onclick="finTransferForm()">Transferir entre contas</button></div>'+
+  '<div class="c"><h2>Contas bancárias e dinheiro em caixa</h2>'+(finAccounts.map(a=>'<div class="row"><span><b>'+finEsc(a.name)+'</b><small class="mu" style="display:block">'+(a.kind==='cash'?'Dinheiro em caixa':'Conta bancária')+'</small></span><span><b>'+finMoney(b[a.id]||0)+'</b> <button class="b s" onclick="finAccountForm(\''+finEsc(a.id)+'\')">Editar</button></span></div>').join('')||'<p class="mu">Nenhuma conta cadastrada.</p>')+'</div>'+
+  '<div class="c"><h2>Transferências recentes</h2>'+finTransfers.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,10).map(x=>'<div class="row"><span>'+finEsc(x.description||'Transferência')+'<small class="mu" style="display:block">'+fd(x.date)+' · '+finEsc(finAccountName(x.from_account_id))+' para '+finEsc(finAccountName(x.to_account_id))+'</small></span><b>'+finMoney(x.amount)+'</b></div>').join('')+'</div>';
+ }else if(finView==='recurring'){
+  body='<div class="g2"><button class="b" onclick="finRecurringForm()">Nova recorrência</button><button class="b s" onclick="finSyncRec().then(rf)">Gerar próximos lançamentos</button></div><div class="c"><h2>Lançamentos recorrentes</h2>'+
+  (finRecurring.map(r=>'<div class="row"><span><b>'+finEsc(r.description)+'</b><small class="mu" style="display:block">'+finMoney(r.amount)+' · '+({monthly:'Mensal',weekly:'Semanal',biweekly:'Quinzenal',annual:'Anual'}[r.frequency]||r.frequency)+' · próximo '+fd(r.next_date||r.start_date)+' · '+(r.type==='payable'?'A pagar':'A receber')+'</small></span><span><button class="b s" onclick="finToggleRecurring(\''+finEsc(r.id)+'\')">'+(r.active===false?'Ativar':'Pausar')+'</button><button class="b s d" onclick="finDeleteRecurring(\''+finEsc(r.id)+'\')">Excluir</button></span></div>').join('')||'<p class="mu">Nenhuma recorrência cadastrada.</p>')+'</div>';
+ }else if(finView==='budgets'){
+  body='<div class="g2"><button class="b" onclick="finBudgetForm()">Novo orçamento</button><button class="b s" onclick="finNav(\'home\')">Voltar ao resumo</button></div><div class="c"><h2>Orçamentos de '+month+'</h2>'+
+  (finBudgets.filter(b=>b.month===month).map(b=>{const used=spent[b.category]||0,pct=Math.min(100,used/(+b.limit||1)*100);return '<div style="padding:10px 0;border-top:1px solid var(--bd)"><div style="display:flex;justify-content:space-between"><b>'+finEsc(b.category)+'</b><b>'+finMoney(used)+' / '+finMoney(b.limit)+'</b></div><div style="height:8px;border-radius:20px;background:var(--bd);overflow:hidden;margin-top:7px"><div style="height:100%;width:'+pct+'%;background:'+(pct>100?'var(--rd)':'var(--ac)')+'"></div></div></div>'}).join('')||'<p class="mu">Nenhum orçamento definido para este mês.</p>')+'</div>';
+ }
+ root.innerHTML='<h1>Financeiro</h1><p class="mu">Controle independente dos empréstimos do Escobar.</p>'+nav+body+'<div id="fin_form"></div>';
+}
+function rf(){
+ const root=$('#f');if(!root)return;
+ const t=finTotals(),month=today().slice(0,7),spent={};
+ finEntries.filter(e=>e.type==='payable').forEach(e=>(e.settlements||[]).forEach(m=>{if((m.date||'').slice(0,7)===month)spent[e.category||'Outros']=(spent[e.category||'Outros']||0)+(+m.amount||0)}));
+ const nav='<div class="g2" style="margin:10px 0"><button class="b s" onclick="finNav(\'home\')">Visão geral</button><button class="b s" onclick="finNav(\'entries\')">Lançamentos</button><button class="b s" onclick="finNav(\'accounts\')">Contas e bancos</button><button class="b s" onclick="finNav(\'recurring\')">Recorrências</button><button class="b s" onclick="finNav(\'budgets\')">Orçamentos</button><button class="b s" onclick="finTransferForm()">Transferir</button></div>';
+ let body='';
+ if(finView==='home'){
+  const upcoming=finEntries.filter(e=>e.status!=='cancelled'&&Math.max(0,(+e.amount||0)-(e.settlements||[]).reduce((a,m)=>a+(+m.amount||0),0))>0).sort((a,b)=>(a.due_date||'').localeCompare(b.due_date||'')).slice(0,8);
+  body='<div class="g2"><div class="k"><small>Saldo realizado</small><b>'+finMoney(t.available)+'</b></div><div class="k"><small>Saldo projetado</small><b>'+finMoney(t.proj)+'</b></div><div class="k"><small>A pagar</small><b>'+finMoney(t.payable)+'</b></div><div class="k"><small>A receber</small><b>'+finMoney(t.receivable)+'</b></div><div class="k r"><small>Pagamentos atrasados</small><b>'+finMoney(t.latePay)+'</b></div><div class="k r"><small>Recebimentos atrasados</small><b>'+finMoney(t.lateRec)+'</b></div></div>'+
+  '<div class="c"><h2>Contas e saldos</h2>'+(finAccounts.map(a=>'<div class="row"><span>'+finEsc(a.name)+'<small class="mu"> · '+(a.kind==='cash'?'Dinheiro em caixa':'Banco')+'</small></span><b>'+finMoney(t.balances[a.id]||0)+'</b></div>').join('')||'<p class="mu">Cadastre sua primeira conta ou carteira de dinheiro.</p>')+'</div>'+
+  '<div class="c"><h2>Próximos vencimentos</h2>'+upcoming.map(e=>'<div class="row"><span>'+finEsc(e.description)+'<small class="mu"> · '+fd(e.due_date)+' · '+(e.type==='payable'?'Pagar':'Receber')+'</small></span><b>'+finMoney(Math.max(0,e.amount-(e.settlements||[]).reduce((a,m)=>a+m.amount,0)))+'</b></div>').join('')+'</div>'+
+  '<div class="g2"><button class="b" onclick="finEntryForm()">Novo lançamento</button><button class="b s" onclick="finRecurringForm()">Nova recorrência</button><button class="b s" onclick="finAccountForm()">Nova conta</button><button class="b s" onclick="finBudgetForm()">Novo orçamento</button></div>';
+ }else if(finView==='entries'){
+  body='<div class="g2"><button class="b" onclick="finEntryForm()">Novo lançamento</button><button class="b s" onclick="finRecurringForm()">Criar recorrência</button></div>'+
+  '<div class="c"><h2>Contas a pagar</h2>'+finEntryRows('payable')+'</div><div class="c"><h2>Contas a receber</h2>'+finEntryRows('receivable')+'</div>';
+ }else if(finView==='accounts'){
+  const b=finBalances();
+  body='<div class="g2"><button class="b" onclick="finAccountForm()">Nova conta</button><button class="b s" onclick="finTransferForm()">Transferir entre contas</button></div>'+
+  '<div class="c"><h2>Contas bancárias e dinheiro em caixa</h2>'+(finAccounts.map(a=>'<div class="row"><span><b>'+finEsc(a.name)+'</b><small class="mu" style="display:block">'+(a.kind==='cash'?'Dinheiro em caixa':'Conta bancária')+'</small></span><span><b>'+finMoney(b[a.id]||0)+'</b> <button class="b s" onclick="finAccountForm(\''+finEsc(a.id)+'\')">Editar</button></span></div>').join('')||'<p class="mu">Nenhuma conta cadastrada.</p>')+'</div>'+
+  '<div class="c"><h2>Transferências recentes</h2>'+finTransfers.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,10).map(x=>'<div class="row"><span>'+finEsc(x.description||'Transferência')+'<small class="mu" style="display:block">'+fd(x.date)+' · '+finEsc(finAccountName(x.from_account_id))+' para '+finEsc(finAccountName(x.to_account_id))+'</small></span><b>'+finMoney(x.amount)+'</b></div>').join('')+'</div>';
+ }else if(finView==='recurring'){
+  body='<div class="g2"><button class="b" onclick="finRecurringForm()">Nova recorrência</button><button class="b s" onclick="finSyncRec().then(rf)">Gerar próximos lançamentos</button></div><div class="c"><h2>Lançamentos recorrentes</h2>'+
+  (finRecurring.map(r=>'<div class="row"><span><b>'+finEsc(r.description)+'</b><small class="mu" style="display:block">'+finMoney(r.amount)+' · '+({monthly:'Mensal',weekly:'Semanal',biweekly:'Quinzenal',annual:'Anual'}[r.frequency]||r.frequency)+' · próximo '+fd(r.next_date||r.start_date)+' · '+(r.type==='payable'?'A pagar':'A receber')+'</small></span><span><button class="b s" onclick="finToggleRecurring(\''+finEsc(r.id)+'\')">'+(r.active===false?'Ativar':'Pausar')+'</button><button class="b s d" onclick="finDeleteRecurring(\''+finEsc(r.id)+'\')">Excluir</button></span></div>').join('')||'<p class="mu">Nenhuma recorrência cadastrada.</p>')+'</div>';
+ }else if(finView==='budgets'){
+  body='<div class="g2"><button class="b" onclick="finBudgetForm()">Novo orçamento</button><button class="b s" onclick="finNav(\'home\')">Voltar ao resumo</button></div><div class="c"><h2>Orçamentos de '+month+'</h2>'+
+  (finBudgets.filter(b=>b.month===month).map(b=>{const used=spent[b.category]||0,pct=Math.min(100,used/(+b.limit||1)*100);return '<div style="padding:10px 0;border-top:1px solid var(--bd)"><div style="display:flex;justify-content:space-between"><b>'+finEsc(b.category)+'</b><b>'+finMoney(used)+' / '+finMoney(b.limit)+'</b></div><div style="height:8px;border-radius:20px;background:var(--bd);overflow:hidden;margin-top:7px"><div style="height:100%;width:'+pct+'%;background:'+(pct>100?'var(--rd)':'var(--ac)')+'"></div></div></div>'}).join('')||'<p class="mu">Nenhum orçamento definido para este mês.</p>')+'</div>';
+ }
+ root.innerHTML='<h1>Financeiro</h1><p class="mu">Controle independente dos empréstimos do Escobar.</p>'+nav+body+'<div id="fin_form"></div>';
+}
+var _rzFin=rz;rz=function(){_rzFin();const z=$('#z');if(z&&!z.innerHTML.includes("go('f')"))z.insertAdjacentHTML('beforeend','<button class="tl" style="background:linear-gradient(135deg,#6B0F1A,#1E2229);width:100%;margin-top:8px" onclick="go(\'f\')"><span class="e">R$</span><b>Financeiro</b><small>Contas a pagar, receber, bancos e recorrências</small></button>')};
+var _renderFin=render;render=function(){_renderFin();if(tab==='f')rf()};
+
+</body></html>`);w.document.close()}
 async function credSalva(){const o={...cfg,credNome:$('#crn').value.trim(),credDoc:$('#crd').value.trim(),credEnd:$('#cre').value.trim(),credForo:$('#crf').value.trim()};try{await db.doc('config/msg').set(o);cfg=o;say('Dados do credor salvos ✓')}catch(e){say('Não foi possível salvar')}}
 var _rm0=rm;rm=function(){_rm0();const el=$('#m');if(!el)return;el.insertAdjacentHTML('afterbegin',`<div class="c"><h2> Dados do credor (para o contrato)</h2>${field('crn','Nome do credor','text',cfg.credNome||'')}${field('crd','CPF ou CNPJ do credor','text',cfg.credDoc||'')}${field('cre','Endereço do credor','text',cfg.credEnd||'')}${field('crf','Foro (cidade/UF)','text',cfg.credForo||'Juiz de Fora/MG')}<button class="b" onclick="credSalva()">Salvar dados do credor</button></div>`)};
 
