@@ -376,7 +376,7 @@ function rf(){
  const sum=(xs,type)=>xs.filter(e=>e.type===type).reduce((s,e)=>s+(+e.amount||0),0),saldo=A.reduce((s,a)=>s+finBal(a),0);
  const filtered=E.filter(e=>finFilter==='all'||(finFilter==='overdue'?e.status!=='paid'&&e.due<t:finFilter==='pending'?e.status!=='paid':e.status==='paid')).sort((a,b)=>(a.due||'').localeCompare(b.due||''));
  const accOpts=A.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('');
- const catOpts=C.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('');
+ const catOpts=C.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.parent_name?a.parent_name+' / '+a.name:a.name)+'</option>').join('');
  $('#f').innerHTML=`
  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><h2 style="margin:6px 0 2px">Financeiro pessoal</h2><div class="mu">Suas contas, separado dos empréstimos.</div></div><button class="b" onclick="finNew()">Novo lançamento</button></div>
  <div class="g2" style="margin-top:10px"><div class="k"><small>Saldo das contas</small><b>${finMoney(saldo)}</b></div><div class="k"><small>A pagar</small><b>${finMoney(sum(unpaid,'payable'))}</b></div><div class="k"><small>A receber</small><b>${finMoney(sum(unpaid,'receivable'))}</b></div><div class="k r"><small>Vencidas</small><b>${finMoney(sum(over,'payable')+sum(over,'receivable'))}</b></div></div>
@@ -384,7 +384,7 @@ function rf(){
  ${A.map(a=>'<div class="row"><div><b>'+esc(a.name)+'</b><div class="mu">'+esc(a.bank||'Conta pessoal')+'</div></div><b>'+finMoney(finBal(a))+'</b><button class="b s" onclick="finDel(\'account\',\''+a.id+'\')">Excluir</button></div>').join('')||'<p class="mu">Cadastre sua conta bancária ou carteira para acompanhar os saldos.</p>'}</div>
  <div class="c"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Lançamentos</h3><button class="b s" onclick="finCategoryNew()">Nova categoria</button></div>
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">${[['all','Todos'],['pending','Em aberto'],['overdue','Vencidos'],['paid','Pagos/recebidos']].map(x=>'<button class="b s" style="'+(finFilter===x[0]?'background:var(--ac);color:#fff':'')+'" onclick="finFilter=\''+x[0]+'\';rf()">'+x[1]+'</button>').join('')}</div>
- ${filtered.map(e=>{const cat=C.find(x=>x.id===e.category_id),acc=A.find(x=>x.id===e.account_id),late=e.status!=='paid'&&e.due<t;return '<div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>'+esc(e.title)+'</b><div class="mu">'+(e.type==='payable'?'A pagar':e.type==='receivable'?'A receber':'Transferência')+' · '+esc(cat?cat.name:'Sem categoria')+' · '+fd(e.due)+(e.installment_total?' · '+e.installment_no+'/'+e.installment_total:'')+'</div><div class="mu">'+esc(acc?acc.name:'Sem conta')+(e.repeat_label?' · Recorrente: '+esc(e.repeat_label):'')+'</div></div><div style="text-align:right;white-space:nowrap"><b style="color:'+(e.type==='payable'?'var(--rd)':'var(--gr)')+'">'+finMoney(e.amount)+'</b><div class="mu">'+(e.status==='paid'?'Concluído':late?'Vencido':'Em aberto')+'</div><div style="display:flex;gap:4px;justify-content:flex-end;margin-top:5px">'+(e.status==='paid'?'':'<button class="b s" onclick="finSettle(\''+e.id+'\')">Baixar</button>')+'<button class="b s" onclick="finDel(\'entry\',\''+e.id+'\')">Excluir</button></div></div></div>'}).join('')||'<p class="mu">Nenhum lançamento neste filtro.</p>'}
+ ${filtered.map(e=>{const cat=C.find(x=>x.id===e.category_id),acc=A.find(x=>x.id===e.account_id),late=e.status!=='paid'&&e.due<t;return '<div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>'+esc(e.title)+'</b><div class="mu">'+(e.type==='payable'?'A pagar':e.type==='receivable'?'A receber':'Transferência')+' · '+esc(cat?(cat.parent_name?cat.parent_name+' / '+cat.name:cat.name):'Sem categoria')+' · '+fd(e.due)+(e.installment_total?' · '+e.installment_no+'/'+e.installment_total:'')+'</div><div class="mu">'+esc(acc?acc.name:'Sem conta')+(e.repeat_label?' · Recorrente: '+esc(e.repeat_label):'')+'</div></div><div style="text-align:right;white-space:nowrap"><b style="color:'+(e.type==='payable'?'var(--rd)':'var(--gr)')+'">'+finMoney(e.amount)+'</b><div class="mu">'+(e.status==='paid'?'Concluído':late?'Vencido':'Em aberto')+'</div><div style="display:flex;gap:4px;justify-content:flex-end;margin-top:5px">'+(e.status==='paid'?'':'<button class="b s" onclick="finSettle(\''+e.id+'\')">Baixar</button>')+'<button class="b s" onclick="finDel(\'entry\',\''+e.id+'\')">Excluir</button></div></div></div>'}).join('')||'<p class="mu">Nenhum lançamento neste filtro.</p>'}
  </div>`;
 }
 async function finTransfer(){
@@ -405,9 +405,11 @@ async function finAccountNew(){
  await finPut('account',finUid(),{name:name.trim(),opening,bank:'Conta pessoal',created_at:finToday()});
 }
 async function finCategoryNew(){
- const name=prompt('Nome da categoria:');if(!name||!name.trim())return;
+ const name=prompt('Nome da categoria ou subcategoria:');if(!name||!name.trim())return;
  const type=prompt('Tipo da categoria: pagar ou receber','pagar')==='receber'?'receivable':'payable';
- await finPut('category',finUid(),{name:name.trim(),type});
+ const parent=prompt('Se for subcategoria, informe o nome da categoria principal (ou deixe em branco):','')||'';
+ const parentRow=finData.category.find(x=>x.name.toLowerCase()===parent.trim().toLowerCase()&&!x.parent_id);
+ await finPut('category',finUid(),{name:name.trim(),type,parent_id:parentRow?parentRow.id:null,parent_name:parentRow?parentRow.name:''});
 }
 function finNew(){
  const old=document.getElementById('finModal');if(old)old.remove();
