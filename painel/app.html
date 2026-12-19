@@ -1182,6 +1182,57 @@ async function blocoEncaminhar(E) {
  redesenha();
  return h("div", { class: "card" }, h("h3", { text: "Encaminhar para prestadores" }), h("p", { class: "msg", style: "margin:0 0 8px", text: "Só aparecem prestadores que pagaram. Já vêm marcados os que fazem \"" + serv + "\"." }), aviso, lista, msgs);
 }
+/* Chamar prestadores da lista: quando nenhum pagante faz o serviço, o robô oferece o pedido para quem ainda não paga.
+   Quem responder "Quero esse pedido" segue para o cadastro e o pagamento. */
+async function blocoLista(E) {
+ const URL_ROBO = "https://xykztgmsdsztlljkruqx.supabase.co/functions/v1/pedido-lista";
+ const chama = async (corpo) => { const { data: { session } } = await sb.auth.getSession();
+  const r = await fetch(URL_ROBO, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ envio_id: E.id, ...corpo }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok || j.erro) throw new Error(j.erro || ("Erro " + r.status)); return j; };
+ const d = E.dados || {};
+ const fServ = h("input", { class: "inp", value: String(d["Serviço"] || "").toLowerCase(), placeholder: "Ex.: eletricista, vidraceiro" });
+ const fDesc = h("input", { class: "inp", value: String(d["Descrição"] || "").replace(/\s+/g, " ").trim().slice(0, 140), maxlength: 140 });
+ const info = h("div", { class: "msg" }), lista = h("div"), rodape = h("div");
+ const feitos = h("div");
+ const ofs = await q(sb.from("pedido_ofertas").select("lead_id,criado").eq("envio_id", E.id).order("criado", { ascending: false })).catch(() => []);
+ if (ofs.length) {
+  const ls = await q(sb.from("leads").select("id,nome,tel,status").in("id", ofs.map((o) => o.lead_id))).catch(() => []);
+  const L = Object.fromEntries(ls.map((l) => [l.id, l]));
+  feitos.append(h("p", { class: "msg", style: "margin:4px 0", text: "Já chamados para este pedido (" + ofs.length + "). Quando alguém pagar, ele aparece acima em \"Encaminhar para prestadores\": aí é só mandar o pedido." }),
+   h("div", { class: "rows" }, ofs.map((o) => { const l = L[o.lead_id] || {}; return h("button", { class: "row", type: "button", onclick: () => detLead(o.lead_id) },
+    h("span", { class: "rt" }, h("b", { text: fmtNome(l.nome || o.lead_id) }), h("small", { text: fmtTel(l.tel || "") + " · chamado " + DT(o.criado) })),
+    ["assinou", "nosite"].includes(l.status) ? pill("Pagou: encaminhe!", "verde") : stPill(l.status)); })));
+ }
+ let cands = [], marc = new Map();
+ const desenha = () => {
+  lista.innerHTML = ""; rodape.innerHTML = "";
+  cands.forEach((x) => { const cb = h("input", { type: "checkbox" }); cb.checked = !!marc.get(x.id); cb.onchange = () => { marc.set(x.id, cb.checked); desenha(); };
+   lista.append(h("label", { class: "row", style: "cursor:pointer" }, cb, h("span", { class: "rt" }, h("b", { text: fmtNome(x.nome) }), h("small", { text: fmtTel(x.tel) + " · " + (x.sub || "") + " · " + (x.bairro || "sem bairro") })),
+    x.mesmoBairro ? pill("Mesmo bairro", "verde") : null, stPill(x.status))); });
+  const sel = cands.filter((x) => marc.get(x.id));
+  if (!cands.length) return;
+  rodape.append(h("p", { class: "msg", style: "margin:8px 0", text: "Mensagem: “Estou precisando de " + fServ.value.trim().toLowerCase() + " no bairro " + (d.Bairro || "") + "… O cliente pediu: " + fDesc.value.trim() + "”. Vai só para quem está marcado (máx. 15 por vez)." }),
+   h("button", { class: "btn green", type: "button", disabled: !sel.length, onclick: async (ev) => { const bt = ev.currentTarget;
+    if (!confirm("Mandar o pedido pelo WhatsApp para " + sel.length + " prestador(es)?")) return;
+    bt.disabled = true;
+    try { const j = await chama({ modo: "enviar", lead_ids: sel.map((x) => x.id), servico: fServ.value.trim(), descricao: fDesc.value.trim() });
+     toast(j.enviados + " prestador(es) chamado(s)." + (j.falhas && j.falhas.length ? " " + j.falhas.length + " falharam." : ""));
+     document.querySelectorAll(".ovl").forEach((o) => o.remove()); detEnvio(E.id); } catch (e) { bt.disabled = false; erro(e); } } }, ic("wa"), "Mandar para " + sel.length));
+ };
+ const buscar = async (ev) => { const bt = ev && ev.currentTarget;
+  if (bt) bt.disabled = true; info.className = "msg"; info.textContent = "Procurando na base…"; lista.innerHTML = ""; rodape.innerHTML = "";
+  try { const j = await chama({ modo: "previa", servico: fServ.value.trim(), descricao: fDesc.value.trim() });
+   cands = j.candidatos || []; marc = new Map(cands.map((x, i) => [x.id, i < 10]));
+   info.textContent = j.aviso || (cands.length ? cands.length + " prestador(es) de " + (j.subs || []).join(", ") + ". Os 10 primeiros já vêm marcados (primeiro quem já conversou com a gente, depois quem é do bairro)." : "Ninguém na base para esse serviço.");
+   if (j.modelo && j.modelo !== "APPROVED") { info.className = "msg err"; info.textContent += " Atenção: a mensagem ainda está em análise na Meta (" + j.modelo + "). Dá para ver a lista, mas o envio só funciona depois da aprovação."; }
+   desenha(); } catch (e) { info.className = "msg err"; info.textContent = e.message; }
+  if (bt) bt.disabled = false;
+ };
+ return h("div", { class: "card" }, h("h3", { text: "Chamar prestadores da lista" }),
+  h("p", { class: "msg", style: "margin:0 0 8px", text: "Para quando nenhum pagante faz o serviço. O robô manda o pedido para quem ainda não paga, e quem quiser pegar precisa se cadastrar e ativar (R$ 9,90)." }),
+  feitos, h("div", { class: "fld" }, h("label", { text: "Serviço (como vai aparecer na mensagem)" }), fServ), h("div", { class: "fld" }, h("label", { text: "O que o cliente pediu (sem nome nem telefone)" }), fDesc),
+  h("button", { class: "btn sm", type: "button", onclick: buscar }, "Ver quem recebe"), info, lista, rodape);
+}
 async function detEnvio(id) {
  const E = await q(sb.from("envios").select("*").eq("id", id).maybeSingle()).catch(erro); if (!E) return toast("Registro não encontrado.");
  const d = E.dados || {}; const tel = soDig(d.WhatsApp);
@@ -1193,6 +1244,7 @@ async function detEnvio(id) {
    try { await q(sb.from("envios").update({ etapa: s.value, etapa_quando: new Date().toISOString() }).eq("id", id)); toast("Etapa atualizada."); o.remove(); abrir(atual()); } catch (e) { erro(e); } } }, "Salvar"))));
  }
  if (E.tipo === "pedido" && admin()) corpo.push(await blocoEncaminhar(E));
+ if (E.tipo === "pedido" && admin() && !["feito", "avaliado", "cancelado"].includes(E.etapa)) corpo.push(await blocoLista(E));
  if (E.tipo !== "pedido" && admin()) {
   const muda = (sit) => async () => { try { await q(sb.from("envios").update({ situacao: sit }).eq("id", id)); toast("Cadastro marcado como " + sit + "."); o.remove(); abrir(atual()); } catch (e) { erro(e); } };
   const lixeira = async () => {
