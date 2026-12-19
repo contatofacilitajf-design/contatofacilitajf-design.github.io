@@ -1194,13 +1194,16 @@ async function blocoLista(E) {
  const fDesc = h("input", { class: "inp", value: String(d["Descrição"] || "").replace(/\s+/g, " ").trim().slice(0, 140), maxlength: 140 });
  const info = h("div", { class: "msg" }), lista = h("div"), rodape = h("div");
  const feitos = h("div");
- const ofs = await q(sb.from("pedido_ofertas").select("lead_id,criado").eq("envio_id", E.id).order("criado", { ascending: false })).catch(() => []);
+ const ofs0 = await q(sb.from("pedido_ofertas").select("lead_id,criado").eq("envio_id", E.id).order("criado", { ascending: false })).catch(() => []);
+ const auto = await q(sb.from("mensagens").select("lead_id,criado,bruto").in("modelo", ["fj_pedido_lista", "fj_pedido_esperando"]).eq("direcao", "enviada").neq("situacao", "falhou").eq("bruto->>envio_id", String(E.id))).catch(() => []);
+ const vistoO = new Set(ofs0.map((o) => o.lead_id));
+ const ofs = ofs0.concat(auto.filter((m) => m.lead_id && !vistoO.has(m.lead_id) && vistoO.add(m.lead_id)).map((m) => ({ lead_id: m.lead_id, criado: m.criado, grupo: (m.bruto || {}).grupo })));
  if (ofs.length) {
   const ls = await q(sb.from("leads").select("id,nome,tel,status").in("id", ofs.map((o) => o.lead_id))).catch(() => []);
   const L = Object.fromEntries(ls.map((l) => [l.id, l]));
   feitos.append(h("p", { class: "msg", style: "margin:4px 0", text: "Já chamados para este pedido (" + ofs.length + "). Quando alguém pagar, ele aparece acima em \"Encaminhar para prestadores\": aí é só mandar o pedido." }),
    h("div", { class: "rows" }, ofs.map((o) => { const l = L[o.lead_id] || {}; return h("button", { class: "row", type: "button", onclick: () => detLead(o.lead_id) },
-    h("span", { class: "rt" }, h("b", { text: fmtNome(l.nome || o.lead_id) }), h("small", { text: fmtTel(l.tel || "") + " · chamado " + DT(o.criado) })),
+    h("span", { class: "rt" }, h("b", { text: fmtNome(l.nome || o.lead_id) }), h("small", { text: fmtTel(l.tel || "") + " · " + (o.grupo === "frio" ? "novo contato, " : o.grupo === "quente" ? "já conversou, " : "") + "chamado " + DT(o.criado) })),
     ["assinou", "nosite"].includes(l.status) ? pill("Pagou: encaminhe!", "verde") : stPill(l.status)); })));
  }
  let cands = [], marc = new Map();
