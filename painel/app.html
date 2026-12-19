@@ -288,6 +288,35 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .wa-nota{background:#FFF8E6;color:#54656F;font-size:13.5px;line-height:1.45;border-radius:10px;padding:10px 12px}
 .wa-nota .btn{margin-top:8px}
 @media(max-width:600px){.ovl.wa-ovl{padding:0;align-items:stretch}.wa{width:100%;height:100dvh;border-radius:0}}
+/* ---------- lista de conversas no estilo WhatsApp ---------- */
+.wal{background:#fff;border-radius:16px;overflow:visible;box-shadow:0 1px 3px rgba(11,27,63,.08);max-width:760px;margin:0 auto;position:relative}
+.wal-top{display:flex;align-items:center;gap:6px;background:#008069;color:#fff;padding:12px 8px 12px 16px;border-radius:16px 16px 0 0;position:relative}
+.wal-t{flex:1;min-width:0;display:grid}.wal-t b{font-size:20px;font-weight:700}.wal-t small{font-size:12.5px;opacity:.85}
+.wal-busca{display:flex;align-items:center;gap:10px;margin:10px 12px 4px;background:#F0F2F5;border-radius:22px;padding:0 14px;color:#54656F}
+.wal-busca svg{width:18px;height:18px;flex:none}
+.wal-q{flex:1;border:0;background:transparent;outline:none;font-size:15.5px;padding:10px 0;font-family:inherit;color:#111B21;min-width:0}
+.wal-et{display:flex;gap:8px;overflow-x:auto;padding:8px 12px 10px;scrollbar-width:none}.wal-et::-webkit-scrollbar{display:none}
+.wal-chip{flex:none;border:0;background:#F0F2F5;color:#54656F;border-radius:999px;padding:7px 13px;font-size:14px;font-weight:500;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.wal-chip.on{background:#D9FDD3;color:#008069;font-weight:600}
+.wal-chip span{background:#25D366;color:#fff;border-radius:999px;font-size:11.5px;font-weight:700;padding:1px 7px;min-width:20px;text-align:center}
+.wal-chip:not(.on) span{background:#8696A0}
+.wal-list{display:flex;flex-direction:column;padding-bottom:6px}
+.wal-row{display:flex;align-items:center;gap:13px;border:0;background:#fff;padding:9px 14px;text-align:left;font-family:inherit;cursor:pointer;width:100%}
+.wal-row:hover{background:#F5F6F6}
+.wal-av{width:50px;height:50px;border-radius:50%;background:#DFE5E7;color:#fff;display:grid;place-items:center;font-weight:700;font-size:17px;flex:none}
+.wal-av svg{width:26px;height:26px;stroke:#fff}
+.wal-mid{flex:1;min-width:0;display:grid;gap:2px;border-bottom:1px solid #E9EDEF;padding:4px 0 11px}
+.wal-row:last-child .wal-mid{border-bottom:0}
+.wal-l1,.wal-l2{display:flex;align-items:center;gap:8px;min-width:0}
+.wal-l1 b{flex:1;min-width:0;font-size:16.5px;font-weight:600;color:#111B21;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wal-l1 small{font-size:12px;color:#667781;flex:none}.wal-l1 small.verde{color:#1DAA61;font-weight:600}
+.wal-pv{flex:1;min-width:0;color:#667781;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:3px}
+.wal-pv.err{color:#D92D20}.wal-pv .wa-tk{flex:none}
+.wal-badge{background:#25D366;color:#fff;border-radius:999px;font-size:12px;font-weight:700;min-width:21px;height:21px;padding:0 6px;display:grid;place-items:center;flex:none}
+.wal-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:3px}
+.wal-tag{font-size:11.5px;font-weight:600;border-radius:6px;padding:2px 7px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.wal-tag.pr{background:#E3F2FD;color:#1565C0}.wal-tag.cl{background:#F3E8FF;color:#7A3EC8}.wal-tag.ps{background:#FFF1DB;color:#B54708}
+@media(max-width:600px){.wal{border-radius:12px}.wal-top{border-radius:12px 12px 0 0}}
 .kv{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:14px}
 .kv dt{color:var(--mut)}.kv dd{margin:0;word-break:break-word}
 .tog{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -1293,33 +1322,60 @@ async function tentarReenvio131042() {
  finally { if (b) { b.disabled = false; b.textContent = "Reenviar até 10 contatos"; } }
 }
 let BUSCA_WA = "";
+const WA_QUANDO = (s) => { const d = WA_DIA(s); return d === WA_DIA(Date.now()) ? WA_HORA(s) : d === WA_DIA(Date.now() - 864e5) ? "Ontem" : d.slice(0, 6) + d.slice(8); };
+const WA_CORES = ["#F79009", "#7A5AF8", "#EE46BC", "#2E90FA", "#12B76A", "#F04438", "#0BA5EC", "#875BF7"];
 TELAS.whatsapp = async (c) => {
  const f = FILTRO.whatsapp || "todas"; delete FILTRO.whatsapp;
  const ms = await q(sb.from("mensagens").select("id,lead_id,telefone,direcao,tipo,texto,situacao,erro,criado").order("criado", { ascending: false }).limit(800));
- const conv = {}; for (const m of ms) { const k = m.telefone || "?"; if (!conv[k]) conv[k] = { tel: k, lead_id: m.lead_id, ultima: m, n: 0, rec: 0 }; conv[k].n++; if (m.direcao === "recebida") conv[k].rec++; if (!conv[k].lead_id && m.lead_id) conv[k].lead_id = m.lead_id; }
+ const conv = {}; for (const m of ms) { const k = m.telefone || "?"; if (!conv[k]) conv[k] = { tel: k, lead_id: m.lead_id, ultima: m, n: 0, rec: 0, novas: 0, fechou: false }; const x = conv[k]; x.n++;
+  if (m.direcao === "recebida") { x.rec++; if (!x.fechou) x.novas++; } else x.fechou = true; if (!x.lead_id && m.lead_id) x.lead_id = m.lead_id; }
  const ids = [...new Set(Object.values(conv).map((x) => x.lead_id).filter(Boolean))];
- const nomes = {}, stl = {}; for (let i = 0; i < ids.length; i += 150) (await q(sb.from("leads").select("id,nome,status").in("id", ids.slice(i, i + 150)))).forEach((l) => { nomes[l.id] = l.nome; stl[l.id] = l.status; });
+ const nomes = {}, stl = {}, srv = {}; for (let i = 0; i < ids.length; i += 150) (await q(sb.from("leads").select("id,nome,status,sub,categoria").in("id", ids.slice(i, i + 150)))).forEach((l) => { nomes[l.id] = l.nome; stl[l.id] = l.status; srv[l.id] = l.sub || l.categoria || ""; });
+ const cli = {}; (await q(sb.from("conversa_cliente").select("tel,etapa,funil_etapa,dados,nao_contatar").limit(2000)).catch(() => [])).forEach((x) => { cli[soDig(x.tel).slice(-11)] = x; });
+ const chave = (x) => soDig(x.tel).slice(-11);
  const falhou = (x) => /fail|falhou/.test(x.ultima.situacao || "");
  const lixo = new Set((await q(sb.from("leads").select("tel").eq("status", "lixeira").limit(2000)).catch(() => [])).map((l) => soDig(l.tel || "").slice(-11)));
  const oc = {}; String((await q(sb.from("config").select("valor").eq("chave", "conversas_ocultas").maybeSingle()).catch(() => null))?.valor || "").split(",").forEach((p) => { const [t, d] = p.split(":"); if (t) oc[t] = Number(d) || 0; });
- let lista = Object.values(conv).filter((x) => stl[x.lead_id] !== "lixeira" && !lixo.has(soDig(x.tel).slice(-11)) && !(!x.lead_id && /fail|falhou/.test(x.ultima.situacao || "") && /"code\\?":(131026|130472)/.test(x.ultima.erro || "")) && !(oc[soDig(x.tel).slice(-11)] && new Date(x.ultima.criado).getTime() <= oc[soDig(x.tel).slice(-11)]));
- const G = { todas: ["Todas", () => true], aguardando: ["Aguardando resposta", (x) => x.ultima.direcao === "recebida"], responderam: ["Responderam alguma vez", (x) => x.rec > 0], falhas: ["Última com falha", falhou] };
- cab(c, "WhatsApp e conversas", "Conversas do número oficial da Facilita JF (robô e respostas suas).");
- if (admin()) c.append(h("div", { class: "chips", style: "margin:0 0 12px" }, h("button", { class: "btn sm green", type: "button", onclick: novaConversa }, ic("send"), "Nova conversa"), h("button", { id: "btnReenvio131042", class: "btn sm sec", type: "button", onclick: tentarReenvio131042 }, ic("refresh"), "Reenviar até 10 contatos")));
- const buscaWA = h("input", { class: "inp", type: "search", placeholder: "Buscar por nome ou telefone…", style: "margin:12px 0 0" }); buscaWA.value = BUSCA_WA; const caixaWA = h("div", { style: "margin-top:12px" });
- c.append(h("div", { class: "card" }, h("div", { class: "chips" }, Object.entries(G).map(([k, [t, fn]]) => h("button", { class: "chip" + (k === f ? " on" : ""), type: "button", onclick: () => { FILTRO.whatsapp = k; abrir("whatsapp"); } }, t + " (" + lista.filter(fn).length + ")"))),
+ let lista = Object.values(conv).filter((x) => stl[x.lead_id] !== "lixeira" && !lixo.has(chave(x)) && !(!x.lead_id && falhou(x) && /"code\\?":(131026|130472)/.test(x.ultima.erro || "")) && !(oc[chave(x)] && new Date(x.ultima.criado).getTime() <= oc[chave(x)]));
+ const ehCliente = (x) => !!cli[chave(x)] && !x.lead_id;
+ const ehPrestador = (x) => !!x.lead_id;
+ const precisa = (x) => { const k = cli[chave(x)]; if (!k || x.lead_id || k.nao_contatar) return false; const e = k.funil_etapa || k.etapa || ""; return !/feito|conclu|cancel/.test(e); };
+ const nomeDe = (x) => fmtNome(nomes[x.lead_id]) || (cli[chave(x)]?.dados?.nome || "") || fmtTel(x.tel);
+ const G = { todas: ["Todas", () => true], aguardando: ["Não respondidas", (x) => x.ultima.direcao === "recebida"], clientes: ["Clientes", ehCliente], precisando: ["Precisando de serviço", precisa], prestadores: ["Prestadores", ehPrestador], falhas: ["Com falha", falhou] };
+ const busca = h("input", { class: "wal-q", type: "search", placeholder: "Pesquisar nome ou telefone" }); busca.value = BUSCA_WA;
+ const caixa = h("div", { class: "wal-list" });
+ const menu = h("div", { class: "wa-menu", hidden: true }, h("button", { type: "button", onclick: () => { menu.hidden = true; novaConversa(); } }, ic("send"), "Nova conversa"),
+  h("button", { id: "btnReenvio131042", type: "button", onclick: () => { menu.hidden = true; tentarReenvio131042(); } }, ic("refresh"), "Reenviar até 10 contatos com falha"),
+  h("button", { type: "button", onclick: () => { menu.hidden = true; abrir("whatsapp"); } }, ic("refresh"), "Atualizar lista"));
+ c.replaceChildren(h("div", { class: "wal", onclick: (e) => { if (!menu.contains(e.target) && !e.target.closest(".wal-mbt")) menu.hidden = true; } },
+  h("div", { class: "wal-top" }, h("div", { class: "wal-t" }, h("b", { text: "WhatsApp" }), h("small", { text: "Facilita JF · número oficial" })),
+   admin() ? h("button", { class: "wa-ib", type: "button", "aria-label": "Nova conversa", title: "Nova conversa", onclick: novaConversa }, ic("plus")) : null,
+   admin() ? h("button", { class: "wa-ib wal-mbt", type: "button", "aria-label": "Mais opções", onclick: () => { menu.hidden = !menu.hidden; } }, ic("more")) : null, menu),
+  h("div", { class: "wal-busca" }, ic("search"), busca),
+  h("div", { class: "wal-et" }, Object.entries(G).map(([k, [t, fn]]) => { const n = lista.filter(fn).length; return h("button", { class: "wal-chip" + (k === f ? " on" : ""), type: "button", onclick: () => { FILTRO.whatsapp = k; abrir("whatsapp"); } }, t, k !== "todas" && n ? h("span", { text: String(n) }) : null); })),
   f === "falhas" ? (() => { const cont = {}; lista.filter(falhou).forEach((x) => { const t = motivoFalha(x.ultima.erro)[0]; cont[t] = (cont[t] || 0) + 1; });
-   return h("div", { class: "card", style: "margin:12px 0 0;padding:12px 14px" }, h("h3", { text: "Por que falharam", style: "margin:0 0 6px" }),
-    kv(Object.entries(cont).sort((a, b) => b[1] - a[1]).map(([t, n]) => [t, String(n)])),
-    h("p", { class: "msg", style: "margin:8px 0 0", text: "Toque numa conversa para ver a explicação. Quem não tem WhatsApp ou não pode receber vai para a lixeira sozinho e sai desta lista." })); })() : null,
-  buscaWA, caixaWA));
+   return h("div", { class: "wa-sis", style: "margin:8px 12px;align-self:auto;text-align:left" }, h("b", { text: "Por que falharam: " }), Object.entries(cont).sort((a, b) => b[1] - a[1]).map(([t, n]) => t + " (" + n + ")").join(" · "), ". Quem não tem WhatsApp vai para a lixeira sozinho."); })() : null,
+  caixa));
  const semAc = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
- const pinta = () => { const t = semAc(buscaWA.value.trim()), d = soDig(buscaWA.value); BUSCA_WA = buscaWA.value;
-  const l = lista.filter(G[f][1]).filter((x) => !t || semAc(nomes[x.lead_id]).includes(t) || (d.length >= 3 && soDig(x.tel).includes(d)));
-  caixaWA.replaceChildren(l.length ? h("div", { class: "rows" }, l.map((x) => h("button", { class: "row", type: "button", onclick: () => conversa(x, nomes[x.lead_id]) },
-   h("span", { class: "ri", style: "background:#E3F7EC;color:#12B76A" }, ic("wa")), h("span", { class: "rt" }, h("b", { text: fmtNome(nomes[x.lead_id]) || fmtTel(x.tel) }), h("small", { text: falhou(x) ? "Falhou: " + motivoFalha(x.ultima.erro)[0] + (stl[x.lead_id] === "lixeira" ? " (na lixeira)" : "") : (x.ultima.direcao === "recebida" ? "Recebida: " : "Enviada: ") + String(x.ultima.texto || "").slice(0, 90) })),
-   x.ultima.direcao === "recebida" ? pill("Aguardando", "amarelo") : falhou(x) ? pill(motivoFalha(x.ultima.erro)[0], "vermelho") : null, h("span", { class: "rm", text: ha(x.ultima.criado) })))) : vazio(t ? "Nenhuma conversa encontrada com essa busca." : "Nenhuma conversa neste filtro.")); };
- buscaWA.oninput = pinta; pinta();
+ const pinta = () => { const t = semAc(busca.value.trim()), d = soDig(busca.value); BUSCA_WA = busca.value;
+  const l = lista.filter(G[f][1]).filter((x) => !t || semAc(nomeDe(x)).includes(t) || (d.length >= 3 && soDig(x.tel).includes(d)));
+  caixa.replaceChildren(...(l.length ? l.map((x) => {
+   const nome = nomeDe(x), k = cli[chave(x)], u = x.ultima, sai = u.direcao !== "recebida", aguard = !sai && x.novas > 0;
+   const ini = String(nome).replace(/[()\d\s-]/g, "") ? String(nome).trim().split(/\s+/).slice(0, 2).map((p) => p[0].toUpperCase()).join("") : "";
+   const cor = WA_CORES[[...chave(x)].reduce((a, ch) => a + Number(ch), 0) % WA_CORES.length];
+   const tags = [];
+   if (ehPrestador(x)) tags.push(h("span", { class: "wal-tag pr" }, "Prestador", srv[x.lead_id] ? " · " + srv[x.lead_id] : ""));
+   if (ehCliente(x)) tags.push(h("span", { class: "wal-tag cl" }, "Cliente", k?.dados?.servico ? " · " + k.dados.servico : ""));
+   if (precisa(x)) tags.push(h("span", { class: "wal-tag ps" }, "Precisando de serviço", k?.dados?.bairro ? " · " + k.dados.bairro : ""));
+   const prev = falhou(x) ? "Falhou: " + motivoFalha(u.erro)[0] : String(u.texto || "[" + (u.tipo || "mensagem") + "]").replace(/\*/g, "").replace(/\s+/g, " ").slice(0, 120);
+   return h("button", { class: "wal-row", type: "button", onclick: () => conversa(x, nomes[x.lead_id] || k?.dados?.nome) },
+    h("span", { class: "wal-av", style: ini ? "background:" + cor : "" }, ini || ic("user")),
+    h("span", { class: "wal-mid" },
+     h("span", { class: "wal-l1" }, h("b", { text: nome }), h("small", { class: aguard ? "verde" : "", text: WA_QUANDO(u.criado) })),
+     h("span", { class: "wal-l2" }, h("span", { class: "wal-pv" + (falhou(x) ? " err" : "") }, sai && !falhou(x) ? waTicks(u.situacao) : null, prev), aguard ? h("span", { class: "wal-badge", text: String(x.novas) }) : null),
+     tags.length ? h("span", { class: "wal-tags" }, tags) : null));
+  }) : [h("div", { class: "wa-sis", style: "margin:30px auto", text: t ? "Nenhuma conversa encontrada com essa busca." : "Nenhuma conversa nesta etiqueta." })])); };
+ busca.oninput = pinta; pinta();
 };
 const MODELOS_WA = {
  fj_indicacao: { t: "Indicação", campos: ["Nome da pessoa", "Quem indicou", "Serviço com demanda"], texto: "Oi, {1}! O {2} te indicou para a Facilita JF. Somos uma plataforma que indica profissionais para clientes de Juiz de Fora. Quer fazer parte da nossa equipe? Temos pedidos de {3} e passamos a demanda para você." },
