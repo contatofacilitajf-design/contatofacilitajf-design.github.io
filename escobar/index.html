@@ -134,6 +134,44 @@ html[data-theme=dark] .av{color:#ff8a94}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<style id="fin-v3">
+/* Financeiro pessoal — topo redesenhado */
+.fhd h2{font-size:22px;margin:4px 0 2px;letter-spacing:-.02em}
+.fnew{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0 12px;min-height:48px}
+.fdb{display:flex;align-items:stretch;gap:0;background:var(--card);border:1px solid var(--bd);border-radius:14px;overflow:hidden}
+.fdb-a{flex:none;width:52px;border:0;background:none;color:var(--tx);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.fdb-a:active{background:var(--bg)}
+.fdb-d{flex:1;position:relative;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:9px 4px;border-left:1px solid var(--bd);border-right:1px solid var(--bd);cursor:pointer;color:var(--tx);font-size:inherit;letter-spacing:0}
+.fdb-d b{display:block;font-size:15px;line-height:1.2}.fdb-d small{display:block;font-size:12px;color:var(--mu);font-weight:500}
+.fdb-d input{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-height:0;cursor:pointer;margin:0;padding:0;border:0}
+.fsd{position:relative;overflow:hidden;margin:12px 0 0;border-radius:20px;padding:18px 18px 16px;color:#fff;background:radial-gradient(120% 140% at 100% 0%,#6B0F1A 0%,#2a1418 45%,#1E2229 75%);box-shadow:0 14px 30px -18px rgba(107,15,26,.8)}
+.fsd::after{content:"";position:absolute;right:-30px;bottom:-40px;width:170px;height:170px;background:url(logo.png) center/contain no-repeat;opacity:.08;transform:rotate(-8deg);pointer-events:none}
+.fsd-t{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#e8c9cd;font-weight:600}.fsd-t img{width:24px}
+.fsd-v{font-size:36px;font-weight:800;letter-spacing:-.02em;margin:6px 0 0;white-space:nowrap;line-height:1.15}.fsd-v.neg{color:#ff9aa3}
+.fsd-s{font-size:12px;color:#cdb3b7;margin:2px 0 16px}
+.fsd-r{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;position:relative;z-index:1;padding-top:14px;border-top:1px solid #ffffff1f}
+.fsd-r small{display:block;font-size:11px;color:#d7b9bd;margin-bottom:2px}.fsd-r b{font-size:15px;white-space:nowrap}
+.fsd-r .up{color:#7fe0ab}.fsd-r .dn{color:#ffa2aa}
+.fsd-p{position:relative;z-index:1;margin-top:12px;font-size:12px;color:#e8c9cd;background:#ffffff14;border-radius:10px;padding:8px 10px}.fsd-p b{color:#fff}
+.fab{margin:8px 0 0;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:0 14px}
+.fab>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;font-weight:700;font-size:13.5px;color:var(--tx)}
+.fab>summary::-webkit-details-marker{display:none}
+.fab>summary span{font-weight:500;font-size:12px;color:var(--mu);margin-left:auto}
+.fab>summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--mu);border-bottom:2px solid var(--mu);transform:rotate(45deg);margin:-4px 2px 0 4px;flex:none;transition:transform .15s}
+.fab[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.fab-c{padding:0 0 14px}.fab-c label{margin-top:0}
+.fsec{font-size:13px;font-weight:700;color:var(--mu);margin:20px 2px 8px;text-transform:uppercase;letter-spacing:.06em}
+.fres{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.fr{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px}
+.fr i{flex:none;width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--mu)}
+.fr i svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fr span{min-width:0}.fr small{display:block;font-size:11.5px;color:var(--mu);line-height:1.2}.fr b{display:block;font-size:15px;white-space:nowrap;margin-top:3px;letter-spacing:-.01em}
+.fr em{display:block;font-style:normal;font-size:10.5px;color:var(--mu);margin-top:1px}
+.fr-p i{background:var(--rd2);color:var(--rd)}.fr-r i{background:#e6f4ec;color:var(--ok)}
+html[data-theme=dark] .fr-r i{background:#173025}
+.fr-v.on{background:var(--rd2);border-color:transparent}.fr-v.on i{background:var(--card);color:var(--rd)}.fr-v.on b{color:var(--rd)}
+@media(max-width:360px){.fsd-v{font-size:30px}.fsd-r b,.fr b{font-size:13.5px}}
+</style>
 
 <script>
 
@@ -433,14 +471,23 @@ function finCaixaDia(esc){const dia=finDiaSel();
  const ab=finAbertura(dia),{ent,sai}=finDoDia(dia);
  let pagar=0,receber=0;finData.entry.forEach(e=>{if(e.status!=='paid'&&e.due===dia){if(e.type==='payable')pagar+=+e.amount||0;else if(e.type==='receivable')receber+=+e.amount||0}});
  return{ab,ent,sai,fe:ab==null?null:Math.round((ab+ent-sai)*100)/100,pagar,receber}}
-function finDiaBar(){const d=finDiaSel();return '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="b s" onclick="finDia=finAddD(finDiaSel(),-1);render()" aria-label="Dia anterior">‹</button><input type="date" value="'+d+'" onchange="finDia=this.value||null;render()" style="width:auto;margin:0"><button class="b s" onclick="finDia=finAddD(finDiaSel(),1);render()" aria-label="Próximo dia">›</button>'+(d!==finToday()?'<button class="b s" onclick="finDia=null;render()">Hoje</button>':'')+'</div>'}
-function finCardPessoal(){const dia=finDiaSel(),C=finCaixaDia(false),has=(finData.opening||[]).some(o=>o.id===dia);
- return '<div class="c" style="border:2px solid #146c5a"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">Saldo pessoal do dia '+fd(dia)+'</h3></div>'
- +'<div class="row" style="background:var(--ac2);border-radius:10px;padding:10px;margin-top:8px"><div><b>Fechamento</b><div class="mu">abertura + entradas − saídas pagas no dia</div></div><b style="font-size:22px" class="'+(C.fe!=null&&C.fe<0?'late':'ok')+'">'+(C.fe==null?'—':finMoney(C.fe))+'</b></div>'
- +'<div class="g" style="margin-top:8px"><div class="k"><small>Abertura</small><b>'+(C.ab==null?'—':finMoney(C.ab))+'</b></div><div class="k"><small>Entrou</small><b>'+finMoney(C.ent)+'</b></div><div class="k r"><small>Saiu</small><b>'+finMoney(C.sai)+'</b></div></div>'
- +((C.pagar||C.receber)?'<div class="mu" style="margin-top:6px">Ainda em aberto neste dia: a pagar '+finMoney(C.pagar)+(C.receber?' · a receber '+finMoney(C.receber):'')+'</div>':'')
- +'<label for="finAbre">Comecei o dia com (R$)</label><div style="display:flex;gap:6px"><input id="finAbre" inputmode="decimal" placeholder="'+(C.ab==null?'0,00':String(C.ab.toFixed(2)).replace('.',','))+'" value="'+(has?String((+(finData.opening.find(o=>o.id===dia).amount)||0).toFixed(2)).replace('.',','):'')+'" style="margin:0"><button class="b s" onclick="finSalvaAbertura()">Salvar</button></div>'
- +'<div class="mu" style="margin-top:4px">'+(has?'Abertura digitada por você.':C.ab==null?'Digite quanto você tinha ao começar o dia.':'Abertura puxada do fechamento do dia anterior. Digite outro valor se precisar corrigir.')+'</div></div>'}
+function finDiaBar(){const d=finDiaSel(),hj=d===finToday(),dt=new Date(d+'T12:00:00'),sem=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][dt.getDay()],mes=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][dt.getMonth()];
+ return '<div class="fdb"><button class="fdb-a" onclick="finDia=finAddD(finDiaSel(),-1);render()" aria-label="Dia anterior"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>'
+ +'<label class="fdb-d"><span><b>'+(hj?'Hoje':sem)+'</b><small>'+(hj?sem+', ':'')+dt.getDate()+' de '+mes+'. de '+dt.getFullYear()+'</small></span><input type="date" value="'+d+'" onchange="finDia=this.value||null;render()" aria-label="Escolher dia"></label>'
+ +'<button class="fdb-a" onclick="finDia=finAddD(finDiaSel(),1);render()" aria-label="Próximo dia"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div>'
+ +(hj?'':'<button class="lnk" style="margin:8px 2px 0" onclick="finDia=null;render()">Voltar para hoje</button>')}
+function finCardPessoal(){const dia=finDiaSel(),C=finCaixaDia(false),has=(finData.opening||[]).some(o=>o.id===dia),semAb=C.ab==null;
+ const v=x=>finMoney(x).replace(/\u00a0/g,' ');
+ return '<section class="fsd">'
+ +'<div class="fsd-t"><span>Saldo pessoal · '+fd(dia)+'</span><img src="logo.png" alt=""></div>'
+ +'<div class="fsd-v'+(C.fe!=null&&C.fe<0?' neg':'')+'">'+(C.fe==null?'—':v(C.fe))+'</div>'
+ +'<div class="fsd-s">Fechamento do dia: abertura + entradas − saídas pagas</div>'
+ +'<div class="fsd-r"><div><small>Abertura</small><b>'+(semAb?'—':v(C.ab))+'</b></div><div><small>Entrou</small><b class="up">+ '+v(C.ent)+'</b></div><div><small>Saiu</small><b class="dn">− '+v(C.sai)+'</b></div></div>'
+ +((C.pagar||C.receber)?'<div class="fsd-p">Ainda em aberto hoje: a pagar <b>'+v(C.pagar)+'</b>'+(C.receber?' · a receber <b>'+v(C.receber)+'</b>':'')+'</div>':'')
+ +'</section>'
+ +'<details class="fab"'+(semAb?' open':'')+'><summary>'+(semAb?'Informe com quanto você começou o dia':'Corrigir abertura do dia')+'<span>'+(has?'digitada por você':semAb?'':'puxada do dia anterior')+'</span></summary>'
+ +'<div class="fab-c"><label for="finAbre">Comecei o dia com (R$)</label><div style="display:flex;gap:8px"><input id="finAbre" inputmode="decimal" placeholder="'+(semAb?'0,00':String(C.ab.toFixed(2)).replace('.',','))+'" value="'+(has?String((+(finData.opening.find(o=>o.id===dia).amount)||0).toFixed(2)).replace('.',','):'')+'" style="margin:0"><button class="b" style="width:auto;margin:0" onclick="finSalvaAbertura()">Salvar</button></div>'
+ +'<div class="mu" style="margin-top:6px">'+(has?'Você digitou esta abertura.':semAb?'Digite quanto você tinha ao começar o dia.':'Por padrão, a abertura é o fechamento do dia anterior. Só mude se estiver diferente.')+'</div></div></details>'}
 function finFaixa(){const d=finDiaSel(),y=d.slice(0,4),m=d.slice(5,7);
  if(finPer==='dia')return[d,d,'Dia '+fd(d)];
  if(finPer==='mes'){const fim=new Date(+y,+m,0);return[y+'-'+m+'-01',y+'-'+m+'-'+String(fim.getDate()).padStart(2,'0'),['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][+m-1]+' de '+y]}
@@ -454,7 +501,7 @@ function rv(){const P=finCaixaDia(false),E=finCaixaDia(true),dia=finDiaSel();
  +(E.rec?'<div class="mu" style="margin-top:6px">Ainda a receber de clientes neste dia: '+R(E.rec)+'</div>':'')
  +(E.H.length?E.H.map(m=>'<div class="row"><div>'+esc(m.t)+'</div><b style="color:'+(m.v<0?'var(--rd)':'var(--gr)')+'">'+(m.v<0?'−':'+')+R(Math.abs(m.v))+'</b></div>').join(''):'<p class="mu">Sem movimento do Escobar neste dia.</p>')
  +'<button class="b s" style="margin-top:8px" onclick="go(\'x\')">Abrir caixa do Escobar</button></div>'
- +finCardPessoal().replace('<div class="c" style="border:2px solid #146c5a">','<div class="c" style="border:2px solid #146c5a;margin-top:10px">')
+ +'<div style="margin-top:12px">'+finCardPessoal()+'</div>'
  +'<button class="b s" style="margin-top:4px" onclick="go(\'f\')">Abrir financeiro pessoal</button>'}
 function rf(){
  const E=finData.entry||[],A=finData.account||[],C=finData.category||[],t=finToday(),unpaid=E.filter(e=>e.status!=='paid'),over=unpaid.filter(e=>e.due<t),due=unpaid.filter(e=>e.due>=t&&e.due<=finDateAdd(t,7,'day'));
@@ -465,9 +512,10 @@ function rf(){
  const accOpts=A.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('');
  const catOpts=C.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.parent_name?a.parent_name+' / '+a.name:a.name)+'</option>').join('');
  $('#f').innerHTML=`
- <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><h2 style="margin:6px 0 2px">Financeiro pessoal</h2><div class="mu">Suas contas, separado dos empréstimos.</div></div><button class="b" onclick="finNew()">Novo lançamento</button></div>
-  <div style="margin-top:10px">${finDiaBar()}</div>${finCardPessoal()}
- <div class="g2" style="margin-top:10px"><div class="k"><small>Saldo das contas</small><b>${finMoney(saldo)}</b></div><div class="k"><small>A pagar</small><b>${finMoney(sum(unpaid,'payable'))}</b></div><div class="k"><small>A receber</small><b>${finMoney(sum(unpaid,'receivable'))}</b></div><div class="k r"><small>Vencidas</small><b>${finMoney(sum(over,'payable')+sum(over,'receivable'))}</b></div></div>
+ <div class="fhd"><div><h2>Financeiro pessoal</h2><div class="mu">Suas contas, separado dos empréstimos.</div></div></div>
+  <button class="b fnew" onclick="finNew()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Novo lançamento</button>
+  ${finDiaBar()}${finCardPessoal()}
+ <h3 class="fsec">Resumo geral</h3><div class="fres">${(()=>{const ven=sum(over,'payable')+sum(over,'receivable'),it=(c,ic,l,v,x)=>'<div class="fr '+c+'"><i>'+ic+'</i><span><small>'+l+'</small><b>'+finMoney(v)+'</b>'+(x?'<em>'+x+'</em>':'')+'</span></div>';return it('fr-c','<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M16 14.5h2"/></svg>','Saldo das contas',saldo,A.length?'':'nenhuma conta cadastrada')+it('fr-p','<svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>','A pagar',sum(unpaid,'payable'),'')+it('fr-r','<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>','A receber',sum(unpaid,'receivable'),'')+it(ven>0?'fr-v on':'fr-v','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>','Vencidas',ven,ven>0?'':'nada vencido')})()}</div>
  <div class="c"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Minhas contas</h3><div style="display:flex;gap:6px"><button class="b s" onclick="finTransfer()">Transferir</button><button class="b s" onclick="finAccountNew()">Adicionar conta</button></div></div>
  ${A.map(a=>'<div class="row"><div><b>'+esc(a.name)+'</b><div class="mu">'+esc(a.bank||'Conta pessoal')+'</div></div><b>'+finMoney(finBal(a))+'</b><button class="b s" onclick="finDel(\'account\',\''+a.id+'\')">Excluir</button></div>').join('')||'<p class="mu">Cadastre sua conta bancária ou carteira para acompanhar os saldos.</p>'}</div>
  <div class="c"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Lançamentos</h3><button class="b s" onclick="finCategoryNew()">Nova categoria</button></div>
