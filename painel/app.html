@@ -289,7 +289,8 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .wa-nota .btn{margin-top:8px}
 @media(max-width:600px){.ovl.wa-ovl{padding:0;align-items:stretch}.wa{width:100%;height:100dvh;border-radius:0}}
 /* ---------- lista de conversas no estilo WhatsApp ---------- */
-.wal{background:#fff;border-radius:16px;overflow:visible;box-shadow:0 1px 3px rgba(11,27,63,.08);max-width:760px;margin:0 auto;position:relative}
+.wal{background:#fff;border-radius:16px;overflow-x:clip;box-shadow:0 1px 3px rgba(11,27,63,.08);max-width:760px;width:100%;min-width:0;margin:0 auto;position:relative;contain:inline-size}
+.wal-tag.auto{background:#F0F2F5;color:#667781}
 .wal-top{display:flex;align-items:center;gap:6px;background:#008069;color:#fff;padding:12px 8px 12px 16px;border-radius:16px 16px 0 0;position:relative}
 .wal-t{flex:1;min-width:0;display:grid}.wal-t b{font-size:20px;font-weight:700}.wal-t small{font-size:12.5px;opacity:.85}
 .wal-busca{display:flex;align-items:center;gap:10px;margin:10px 12px 4px;background:#F0F2F5;border-radius:22px;padding:0 14px;color:#54656F}
@@ -1324,11 +1325,12 @@ async function tentarReenvio131042() {
 let BUSCA_WA = "";
 const WA_QUANDO = (s) => { const d = WA_DIA(s); return d === WA_DIA(Date.now()) ? WA_HORA(s) : d === WA_DIA(Date.now() - 864e5) ? "Ontem" : d.slice(0, 6) + d.slice(8); };
 const WA_CORES = ["#F79009", "#7A5AF8", "#EE46BC", "#2E90FA", "#12B76A", "#F04438", "#0BA5EC", "#875BF7"];
+const WA_AUTO = /(agrade(c|ç)(e|o|emos) (o |seu |pelo |pela )?(seu )?contato|agrade(c|ç)emos (a |sua |pela )?mensagem|retorn(o|arei|aremos|ando) (sua mensagem|seu contato|o contato|assim que|o mais breve|em breve)|responde(rei|remos) (o mais breve|assim que|em breve)|n[aã]o (estou|estamos) dispon[ií]ve(l|is)|no momento n[aã]o|(estou|estamos) ausente|hor[aá]rio de (funcionamento|atendimento)|mensagem autom[aá]tica|assistente virtual|nosso atendimento (e|é) de|bem[- ]vind[oa])/i;
 TELAS.whatsapp = async (c) => {
  const f = FILTRO.whatsapp || "todas"; delete FILTRO.whatsapp;
  const ms = await q(sb.from("mensagens").select("id,lead_id,telefone,direcao,tipo,texto,situacao,erro,criado").order("criado", { ascending: false }).limit(800));
  const conv = {}; for (const m of ms) { const k = m.telefone || "?"; if (!conv[k]) conv[k] = { tel: k, lead_id: m.lead_id, ultima: m, n: 0, rec: 0, novas: 0, fechou: false }; const x = conv[k]; x.n++;
-  if (m.direcao === "recebida") { x.rec++; if (!x.fechou) x.novas++; } else x.fechou = true; if (!x.lead_id && m.lead_id) x.lead_id = m.lead_id; }
+  if (m.direcao === "recebida") { x.rec++; if (!x.fechou && !WA_AUTO.test(m.texto || "")) x.novas++; } else x.fechou = true; if (!x.lead_id && m.lead_id) x.lead_id = m.lead_id; }
  const ids = [...new Set(Object.values(conv).map((x) => x.lead_id).filter(Boolean))];
  const nomes = {}, stl = {}, srv = {}; for (let i = 0; i < ids.length; i += 150) (await q(sb.from("leads").select("id,nome,status,sub,categoria").in("id", ids.slice(i, i + 150)))).forEach((l) => { nomes[l.id] = l.nome; stl[l.id] = l.status; srv[l.id] = l.sub || l.categoria || ""; });
  const cli = {}; (await q(sb.from("conversa_cliente").select("tel,etapa,funil_etapa,dados,nao_contatar,criado,atualizado").limit(2000)).catch(() => [])).forEach((x) => { cli[soDig(x.tel).slice(-11)] = x; });
@@ -1342,7 +1344,7 @@ TELAS.whatsapp = async (c) => {
  const precisa = (x) => { const k = cli[chave(x)]; if (!k || ehPrestador(x) || k.nao_contatar || /cancel/.test(k.etapa || "") || /cancel/.test(k.funil_etapa || "")) return false;
   return !!k.dados?.envio_id && Date.now() - new Date(k.atualizado || k.criado || 0).getTime() < 15 * 864e5; };
  const nomeDe = (x) => fmtNome(nomes[x.lead_id]) || (cli[chave(x)]?.dados?.nome || "") || fmtTel(x.tel);
- const G = { todas: ["Todas", () => true], aguardando: ["Não respondidas", (x) => x.ultima.direcao === "recebida"], clientes: ["Clientes", ehCliente], precisando: ["Precisando de serviço", precisa], prestadores: ["Prestadores", ehPrestador], falhas: ["Com falha", falhou] };
+ const G = { todas: ["Todas", () => true], aguardando: ["Não respondidas", (x) => x.novas > 0], clientes: ["Clientes", ehCliente], precisando: ["Precisando de serviço", precisa], prestadores: ["Prestadores", ehPrestador], falhas: ["Com falha", falhou] };
  const busca = h("input", { class: "wal-q", type: "search", placeholder: "Pesquisar nome ou telefone" }); busca.value = BUSCA_WA;
  const caixa = h("div", { class: "wal-list" });
  const menu = h("div", { class: "wa-menu", hidden: true }, h("button", { type: "button", onclick: () => { menu.hidden = true; novaConversa(); } }, ic("send"), "Nova conversa"),
@@ -1361,12 +1363,13 @@ TELAS.whatsapp = async (c) => {
  const pinta = () => { const t = semAc(busca.value.trim()), d = soDig(busca.value); BUSCA_WA = busca.value;
   const l = lista.filter(G[f][1]).filter((x) => !t || semAc(nomeDe(x)).includes(t) || (d.length >= 3 && soDig(x.tel).includes(d)));
   caixa.replaceChildren(...(l.length ? l.map((x) => {
-   const nome = nomeDe(x), k = cli[chave(x)], u = x.ultima, sai = u.direcao !== "recebida", aguard = !sai && x.novas > 0;
+   const nome = nomeDe(x), k = cli[chave(x)], u = x.ultima, sai = u.direcao !== "recebida", aguard = !sai && x.novas > 0, auto = !sai && WA_AUTO.test(u.texto || "");
    const ini = String(nome).replace(/[()\d\s-]/g, "") ? String(nome).trim().split(/\s+/).slice(0, 2).map((p) => p[0].toUpperCase()).join("") : "";
    const cor = WA_CORES[[...chave(x)].reduce((a, ch) => a + Number(ch), 0) % WA_CORES.length];
    const tags = [];
    if (ehPrestador(x)) tags.push(h("span", { class: "wal-tag pr" }, "Prestador", srv[x.lead_id] ? " · " + srv[x.lead_id] : ""));
    if (ehCliente(x)) tags.push(h("span", { class: "wal-tag cl" }, "Cliente", (k?.dados?.servico || srv[x.lead_id]) ? " · " + (k?.dados?.servico || srv[x.lead_id]) : ""));
+   if (auto) tags.push(h("span", { class: "wal-tag auto", text: "Resposta automática" }));
    if (precisa(x)) tags.push(h("span", { class: "wal-tag ps" }, "Precisando de serviço", k?.dados?.bairro ? " · " + k.dados.bairro : ""));
    const prev = falhou(x) ? "Falhou: " + motivoFalha(u.erro)[0] : String(u.texto || "[" + (u.tipo || "mensagem") + "]").replace(/\*/g, "").replace(/\s+/g, " ").slice(0, 120);
    return h("button", { class: "wal-row", type: "button", onclick: () => conversa(x, nomes[x.lead_id] || k?.dados?.nome) },
