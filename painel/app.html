@@ -1005,6 +1005,14 @@ async function detLead(id) {
  const pf = admin() ? await q(sb.from("prestador_perfil").select("*").eq("lead_id", id).maybeSingle()).catch(() => null) : null;
  const falta = admin() && CADASTRADOS.includes(L.status) ? await q(sb.rpc("falta_no_cadastro", { lid: id })).catch(() => null) : null;
  const tel = soDig(L.tel);
+ const indicados = admin() ? await q(sb.from("mensagens").select("situacao,criado,envio:bruto->>envio_id").eq("lead_id", id).eq("modelo", "fj_pedido_prestador").eq("direcao", "enviada").order("criado", { ascending: false }).limit(50)).catch(() => []) : [];
+ const pedInd = indicados.length ? await q(sb.from("envios").select("id,dados,etapa").in("id", [...new Set(indicados.map((m) => Number(m.envio)).filter(Boolean))])).catch(() => []) : [];
+ const PI = Object.fromEntries(pedInd.map((e) => [String(e.id), e]));
+ const cardIndicados = indicados.length ? h("div", { class: "card" }, h("h3", { text: "Pedidos indicados (" + indicados.length + ")" }),
+  h("div", { class: "rows" }, indicados.map((m) => { const e = PI[m.envio] || { dados: {} }; const d = e.dados || {};
+   return h("button", { class: "row", type: "button", onclick: () => { document.querySelectorAll(".ovl").forEach((o) => o.remove()); detEnvio(Number(m.envio)); } },
+    h("span", { class: "rt" }, h("b", { text: (d["Serviço"] || "Pedido") + " · " + fmtNome(d.Bairro || "") }), h("small", { text: "Cliente " + fmtNome(d.Nome || "") + " · enviado " + DT(m.criado) })),
+    sitMsg(m.situacao), e.etapa ? etPill(e.etapa) : null); }))) : null;
  gaveta(fmtNome(L.nome) || id,
   h("div", { class: "chips" }, stPill(L.status), L.categoria ? pill(L.categoria, "cinza") : null),
   L.status === "lixeira" ? h("div", { class: "al alto", style: "margin:8px 0" }, ic("trash"), "Na lixeira: " + motivoLixeira(L) + (L.apagado_em ? " (desde " + DT(L.apagado_em) + ")" : "")) : null,
@@ -1012,6 +1020,7 @@ async function detLead(id) {
    kv([["Vínculo", L.vinculo ? VINC[L.vinculo] + (L.vinculo === "cortesia" && L.cortesia_ate ? " até " + DIA(L.cortesia_ate) : "") : "Não definido"], ["Cadastro", CAD[L.situacao_cadastral] || "—"], ["Operação", OPER[L.situacao_operacional] || "—"], ["Site", PUB[L.publicacao] || "—"]]),
    h("div", { class: "al " + (ok ? "ok" : "medio"), style: "margin-top:8px" }, ic(ok ? "check" : "alert"), (ok ? "Pode receber pedidos" : "Não recebe pedidos") + " (" + pq + ")")); })() : null,
   kv([["WhatsApp", L.tel], ["E-mail", L.email], ["Serviço", L.sub], ["Bairro", L.bairro], ["Tipo", L.tipo], ["Anotação", L.anotacao], ["Última mudança", DT(L.atualizado)], ["Cadastrado em", DT(L.criado)]]),
+  cardIndicados,
   pf ? h("div", { class: "card" }, h("h3", { text: "Perfil no site" }), kv([["Nome de exibição", pf.nome_exibicao], ["Serviços", pf.servicos], ["Bairros", pf.bairros], ["Dias", pf.dias], ["Horários", pf.horarios], ["Faixa de preço", pf.faixa_preco], ["Sobre", pf.sobre], ["Revisado", pf.revisado ? "Sim" : "Não"]]),
    pf.foto_url ? h("p", { class: "msg", text: "Foto de perfil e " + ((pf.fotos || []).length) + " fotos de serviço enviadas." }) : null) : null,
   falta && falta.length ? h("div", { class: "al medio" }, ic("alert"), "Falta para publicar: " + falta.join(", ")) : null,
@@ -1236,6 +1245,30 @@ async function blocoLista(E) {
   feitos, h("div", { class: "fld" }, h("label", { text: "Serviço (como vai aparecer na mensagem)" }), fServ), h("div", { class: "fld" }, h("label", { text: "O que o cliente pediu (sem nome nem telefone)" }), fDesc),
   h("button", { class: "btn sm", type: "button", onclick: buscar }, "Ver quem recebe"), info, lista, rodape);
 }
+/* ---------- controle de encaminhamentos (pedido -> prestadores -> cliente) ---------- */
+const SIT_MSG = { read: ["Lida", "verde"], delivered: ["Entregue", "azul"], sent: ["Enviada", "cinza"], enviada: ["Enviada", "cinza"], failed: ["Falhou", "vermelho"], falhou: ["Falhou", "vermelho"] };
+const sitMsg = (s) => pill(...(SIT_MSG[s] || [s || "—", "cinza"]));
+async function encaminhamentos(ids) {
+ if (!ids.length) return {};
+ const ms = await q(sb.from("mensagens").select("lead_id,modelo,situacao,criado,telefone,texto,envio:bruto->>envio_id").in("modelo", ["fj_pedido_prestador", "fj_indicados_cliente"]).eq("direcao", "enviada").in("bruto->>envio_id", ids.map(String)).order("criado")).catch(() => []);
+ const lids = [...new Set(ms.filter((m) => m.lead_id).map((m) => m.lead_id))];
+ const ls = lids.length ? await q(sb.from("leads").select("id,nome,tel").in("id", lids)).catch(() => []) : [];
+ const pf = lids.length ? await q(sb.from("prestador_perfil").select("lead_id,nome_exibicao").in("lead_id", lids)).catch(() => []) : [];
+ const N = Object.fromEntries(ls.map((l) => [l.id, l])); pf.forEach((p) => { if (N[p.lead_id] && p.nome_exibicao) N[p.lead_id].exib = p.nome_exibicao; });
+ const R = {};
+ for (const m of ms) { const e = (R[m.envio] = R[m.envio] || { prest: [], cli: [] });
+  if (m.modelo === "fj_pedido_prestador") { const l = N[m.lead_id] || {}; e.prest.push({ ...m, nome: fmtNome(l.exib || l.nome || m.telefone), tel: l.tel || m.telefone }); } else e.cli.push(m); }
+ return R;
+}
+function cardEncaminhamentos(e) {
+ const prest = (e && e.prest) || [], cli = (e && e.cli) || [];
+ return h("div", { class: "card" }, h("h3", { text: "Encaminhamentos" }),
+  prest.length ? h("div", { class: "rows" }, prest.map((m) => h("button", { class: "row", type: "button", onclick: () => m.lead_id && detLead(m.lead_id) },
+   h("span", { class: "rt" }, h("b", { text: m.nome }), h("small", { text: fmtTel(m.tel) + " · recebeu o pedido em " + DT(m.criado) })), sitMsg(m.situacao))))
+   : h("p", { class: "msg", text: "Ainda não foi encaminhado para nenhum prestador pagante." }),
+  h("p", { class: "msg", style: "margin:10px 0 0" }, h("b", { text: "Cliente: " }),
+   cli.length ? "recebeu os contatos em " + cli.map((m) => DT(m.criado) + " (" + (SIT_MSG[m.situacao] || [m.situacao])[0].toLowerCase() + ")").join(", ") : "ainda não recebeu contatos de profissionais."));
+}
 async function detEnvio(id) {
  const E = await q(sb.from("envios").select("*").eq("id", id).maybeSingle()).catch(erro); if (!E) return toast("Registro não encontrado.");
  const d = E.dados || {}; const tel = soDig(d.WhatsApp);
@@ -1246,6 +1279,7 @@ async function detEnvio(id) {
   corpo.push(h("div", { class: "card" }, h("h3", { text: "Mudar a etapa do pedido" }), h("div", { class: "filtros" }, s, h("button", { class: "btn sm", type: "button", onclick: async () => {
    try { await q(sb.from("envios").update({ etapa: s.value, etapa_quando: new Date().toISOString() }).eq("id", id)); toast("Etapa atualizada."); o.remove(); abrir(atual()); } catch (e) { erro(e); } } }, "Salvar"))));
  }
+ if (E.tipo === "pedido" && admin()) corpo.push(cardEncaminhamentos((await encaminhamentos([E.id]))[E.id]));
  if (E.tipo === "pedido" && admin()) corpo.push(await blocoEncaminhar(E));
  if (E.tipo === "pedido" && admin() && !["feito", "avaliado", "cancelado"].includes(E.etapa)) corpo.push(await blocoLista(E));
  if (E.tipo !== "pedido" && admin()) {
@@ -1337,9 +1371,11 @@ TELAS.pedidos = async (c) => {
  const ps = await q(sb.from("envios").select("id,criado,dados,etapa,prestador_id,etapa_quando").eq("tipo", "pedido").order("criado", { ascending: false }).limit(500));
  const G = { abertos: ["Em aberto", (p) => !["feito", "avaliado", "cancelado"].includes(p.etapa)], sem: ["Sem profissional", (p) => ["novo", "sem_prestador", null, undefined].includes(p.etapa) && !p.prestador_id],
   andamento: ["Em andamento", (p) => ["avisado", "avisados", "enviado", "orcamento", "aceito"].includes(p.etapa)], concluidos: ["Concluídos", (p) => ["feito", "avaliado"].includes(p.etapa)], cancelado: ["Cancelados", (p) => p.etapa === "cancelado"], todos: ["Todos", () => true] };
+ const ENC = await encaminhamentos(ps.map((p) => p.id));
+ const encTxt = (p) => { const e = ENC[p.id]; if (!e || !e.prest.length) return "—"; return e.prest.map((m) => m.nome.split(" ")[0]).join(", ") + (e.cli.length ? " · cliente avisado ✓" : ""); };
  cab(c, "Pedidos e solicitações", "Pedidos de serviço feitos pelos clientes no site.", h("a", { class: "btn sm", href: "/pedir/", target: "_blank", rel: "noopener" }, ic("plus"), "Nova solicitação"));
  c.append(h("div", { class: "card" }, h("div", { class: "chips" }, Object.entries(G).map(([k, [t, fn]]) => h("button", { class: "chip" + (k === f ? " on" : ""), type: "button", onclick: () => { FILTRO.pedidos = k; abrir("pedidos"); } }, t + " (" + ps.filter(fn).length + ")"))),
-  h("div", { style: "height:12px" }), tabela([["Recebido", (p) => DT(p.criado)], ["Cliente", (p) => (p.dados || {}).Nome], ["Serviço", (p) => (p.dados || {})["Serviço"]], ["Bairro", (p) => (p.dados || {}).Bairro], ["Para quando", (p) => (p.dados || {})["Para quando"]], ["Etapa", (p) => etPill(p.etapa)]], ps.filter(G[f][1]), (p) => detEnvio(p.id))));
+  h("div", { style: "height:12px" }), tabela([["Recebido", (p) => DT(p.criado)], ["Cliente", (p) => (p.dados || {}).Nome], ["Serviço", (p) => (p.dados || {})["Serviço"]], ["Bairro", (p) => (p.dados || {}).Bairro], ["Para quando", (p) => (p.dados || {})["Para quando"]], ["Etapa", (p) => etPill(p.etapa)], ["Encaminhado para", encTxt]], ps.filter(G[f][1]), (p) => detEnvio(p.id))));
 };
 
 /* ---------- 6. WhatsApp ---------- */
