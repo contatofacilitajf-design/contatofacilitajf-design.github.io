@@ -1182,7 +1182,18 @@ async function blocoEncaminhar(E) {
   msgs.append(h("h3", { text: "Mensagens", style: "margin:12px 0 4px" }));
   sel.forEach((x) => msgs.append(caixa("Para " + nomeP(x) + " · " + fmtTel(x.l.tel), x.l.tel, txtPrest(x))));
   msgs.append(caixa("Para o cliente " + cli + " · " + cliTel, d.WhatsApp, txtCli(sel)));
-  msgs.append(h("button", { class: "btn green", type: "button", onclick: async () => {
+  msgs.append(h("button", { class: "btn green", type: "button", style: "margin:0 8px 8px 0", onclick: async (ev) => { const bt = ev.currentTarget;
+   if (!confirm("Enviar o pedido pelo robô (WhatsApp da Facilita) para " + sel.map(nomeP).join(", ") + " e mandar o contato " + (sel.length > 1 ? "deles" : "dele(a)") + " para o cliente " + cli + "?")) return;
+   bt.disabled = true; const t0 = bt.textContent; bt.textContent = "Enviando…";
+   try { const { data: { session } } = await sb.auth.getSession();
+    const r = await fetch("https://xykztgmsdsztlljkruqx.supabase.co/functions/v1/pedido-lista", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+     body: JSON.stringify({ modo: "encaminhar", envio_id: E.id, lead_ids: sel.map((x) => x.l.id) }) });
+    const j = await r.json().catch(() => ({})); if (!r.ok || j.erro) throw new Error(j.erro || ("Erro " + r.status));
+    if (!j.ok) throw new Error("Nenhuma mensagem saiu" + (j.falhas && j.falhas.length ? ": " + j.falhas.join(", ") : "."));
+    toast("Enviado pelo robô para " + j.enviados.join(", ") + (j.cliente ? ". Cliente avisado ✓" : ". Cliente NÃO avisado" + (j.cliente_motivo ? " (" + j.cliente_motivo + ")" : "")) + (j.falhas && j.falhas.length ? ". Falhou: " + j.falhas.join(", ") : ""));
+    document.querySelectorAll(".ovl").forEach((o) => o.remove()); abrir(atual());
+   } catch (e) { bt.disabled = false; bt.textContent = t0; erro(e); } } }, ic("wa"), "Enviar pelo robô"));
+  msgs.append(h("button", { class: "btn sec", type: "button", onclick: async () => {
    try { const nomes = sel.map(nomeP).join(", ");
     await q(sb.from("envios").update({ etapa: "avisado", etapa_quando: new Date().toISOString(), prestador_id: sel.length === 1 ? sel[0].l.id : E.prestador_id,
      obs: ((E.obs ? E.obs + " | " : "") + "Encaminhado em " + new Date().toLocaleDateString("pt-BR") + " para: " + nomes).slice(-2000) }).eq("id", E.id));
@@ -1376,7 +1387,33 @@ TELAS.pedidos = async (c) => {
  cab(c, "Pedidos e solicitações", "Pedidos de serviço feitos pelos clientes no site.", h("a", { class: "btn sm", href: "/pedir/", target: "_blank", rel: "noopener" }, ic("plus"), "Nova solicitação"));
  c.append(h("div", { class: "card" }, h("div", { class: "chips" }, Object.entries(G).map(([k, [t, fn]]) => h("button", { class: "chip" + (k === f ? " on" : ""), type: "button", onclick: () => { FILTRO.pedidos = k; abrir("pedidos"); } }, t + " (" + ps.filter(fn).length + ")"))),
   h("div", { style: "height:12px" }), tabela([["Recebido", (p) => DT(p.criado)], ["Cliente", (p) => (p.dados || {}).Nome], ["Serviço", (p) => (p.dados || {})["Serviço"]], ["Bairro", (p) => (p.dados || {}).Bairro], ["Para quando", (p) => (p.dados || {})["Para quando"]], ["Etapa", (p) => etPill(p.etapa)], ["Encaminhado para", encTxt]], ps.filter(G[f][1]), (p) => detEnvio(p.id))));
+ c.append(await blocoDemanda(ps.filter(G.abertos[1])));
 };
+/* Demanda sem prestador: serviços com pedido em aberto que nenhum prestador pago faz. Mensagem pronta para recrutar. */
+async function blocoDemanda(abertos) {
+ const [ls, pfs] = await Promise.all([
+  q(sb.from("leads").select("id,status,vinculo,ficha").is("apagado_em", null).or("status.in.(assinou,nosite),vinculo.in.(pagante,fundador)")).catch(() => []),
+  q(sb.from("prestador_perfil").select("lead_id,servicos")).catch(() => [])]);
+ const PF = Object.fromEntries(pfs.map((p) => [p.lead_id, p]));
+ const cobertos = new Set();
+ ls.filter(PAGOS).forEach((l) => (window.FJ_LISTA ? window.FJ_LISTA((PF[l.id] || {}).servicos || (l.ficha || {}).servicos || "") : []).forEach((x) => cobertos.add(x)));
+ const G = {};
+ abertos.forEach((p) => { const d = p.dados || {}; const s = String(d["Serviço"] || "").trim(); if (!s || cobertos.has(s)) return;
+  const g = (G[s] = G[s] || { serv: s, n: 0, bairros: new Set(), ids: [] }); g.n++; g.ids.push(p.id); if (d.Bairro) g.bairros.add(fmtNome(d.Bairro)); });
+ const lista = Object.values(G).sort((a, b) => b.n - a.n);
+ const card = h("div", { class: "card" }, h("h3", { text: "Demanda sem prestador na base" }),
+  h("p", { class: "msg", style: "margin:0 0 8px", text: "Serviços com pedido em aberto que nenhum prestador pago faz. Use a mensagem pronta para recrutar (grupos, status, Instagram)." }));
+ if (!lista.length) { card.append(h("p", { class: "msg", text: "Tudo coberto: todo pedido em aberto tem pelo menos um prestador pago que faz o serviço. 🎉" })); return card; }
+ card.append(h("div", { class: "rows" }, lista.map((g) => h("div", { class: "row" }, h("span", { class: "rt" }, h("b", { text: g.serv }), h("small", { text: g.n + (g.n > 1 ? " pedidos" : " pedido") + (g.bairros.size ? " · " + [...g.bairros].join(", ") : "") })),
+  h("button", { class: "btn sm sec", type: "button", onclick: () => detEnvio(g.ids[0]) }, "Ver pedido")))));
+ const txt = "📢 Estamos com demanda de:\n\n" + lista.map((g) => "• " + g.serv + (g.bairros.size ? " (" + [...g.bairros].join(", ") + ")" : "")).join("\n")
+  + "\n\nSe você trabalha com algum desses serviços em Juiz de Fora, venha fazer parte da Facilita JF e receba pedidos de clientes direto no seu WhatsApp, sem comissão.\n\nCadastro rápido: https://facilitajf.com.br/seja-prestador/\n\nConhece alguém? Encaminha essa mensagem! 🙌";
+ const copiar = () => { navigator.clipboard && navigator.clipboard.writeText(txt).then(() => toast("Mensagem copiada."), () => toast("Não consegui copiar.")); };
+ card.append(h("h3", { text: "Mensagem pronta", style: "margin:12px 0 4px" }), h("p", { class: "msg", style: "white-space:pre-wrap;margin:6px 0", text: txt }),
+  h("div", { class: "chips" }, h("button", { class: "btn sm sec", type: "button", onclick: copiar }, "Copiar"),
+   h("a", { class: "btn sm green", href: "https://wa.me/?text=" + encodeURIComponent(txt), target: "_blank", rel: "noopener" }, ic("wa"), "Abrir no WhatsApp")));
+ return card;
+}
 
 /* ---------- 6. WhatsApp ---------- */
 /* motivo da falha de envio, pelo código que a Meta devolve */
