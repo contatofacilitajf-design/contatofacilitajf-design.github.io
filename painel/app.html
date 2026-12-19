@@ -1331,15 +1331,16 @@ TELAS.whatsapp = async (c) => {
   if (m.direcao === "recebida") { x.rec++; if (!x.fechou) x.novas++; } else x.fechou = true; if (!x.lead_id && m.lead_id) x.lead_id = m.lead_id; }
  const ids = [...new Set(Object.values(conv).map((x) => x.lead_id).filter(Boolean))];
  const nomes = {}, stl = {}, srv = {}; for (let i = 0; i < ids.length; i += 150) (await q(sb.from("leads").select("id,nome,status,sub,categoria").in("id", ids.slice(i, i + 150)))).forEach((l) => { nomes[l.id] = l.nome; stl[l.id] = l.status; srv[l.id] = l.sub || l.categoria || ""; });
- const cli = {}; (await q(sb.from("conversa_cliente").select("tel,etapa,funil_etapa,dados,nao_contatar").limit(2000)).catch(() => [])).forEach((x) => { cli[soDig(x.tel).slice(-11)] = x; });
+ const cli = {}; (await q(sb.from("conversa_cliente").select("tel,etapa,funil_etapa,dados,nao_contatar,criado,atualizado").limit(2000)).catch(() => [])).forEach((x) => { cli[soDig(x.tel).slice(-11)] = x; });
  const chave = (x) => soDig(x.tel).slice(-11);
  const falhou = (x) => /fail|falhou/.test(x.ultima.situacao || "");
  const lixo = new Set((await q(sb.from("leads").select("tel").eq("status", "lixeira").limit(2000)).catch(() => [])).map((l) => soDig(l.tel || "").slice(-11)));
  const oc = {}; String((await q(sb.from("config").select("valor").eq("chave", "conversas_ocultas").maybeSingle()).catch(() => null))?.valor || "").split(",").forEach((p) => { const [t, d] = p.split(":"); if (t) oc[t] = Number(d) || 0; });
  let lista = Object.values(conv).filter((x) => stl[x.lead_id] !== "lixeira" && !lixo.has(chave(x)) && !(!x.lead_id && falhou(x) && /"code\\?":(131026|130472)/.test(x.ultima.erro || "")) && !(oc[chave(x)] && new Date(x.ultima.criado).getTime() <= oc[chave(x)]));
- const ehCliente = (x) => !!cli[chave(x)] && !x.lead_id;
- const ehPrestador = (x) => !!x.lead_id;
- const precisa = (x) => { const k = cli[chave(x)]; if (!k || x.lead_id || k.nao_contatar) return false; const e = k.funil_etapa || k.etapa || ""; return !/feito|conclu|cancel/.test(e); };
+ const ehCliente = (x) => String(x.lead_id || "").startsWith("cli-") || (!!cli[chave(x)] && !x.lead_id);
+ const ehPrestador = (x) => !!x.lead_id && !String(x.lead_id).startsWith("cli-");
+ const precisa = (x) => { const k = cli[chave(x)]; if (!k || ehPrestador(x) || k.nao_contatar || /cancel/.test(k.etapa || "") || /cancel/.test(k.funil_etapa || "")) return false;
+  return !!k.dados?.envio_id && Date.now() - new Date(k.atualizado || k.criado || 0).getTime() < 15 * 864e5; };
  const nomeDe = (x) => fmtNome(nomes[x.lead_id]) || (cli[chave(x)]?.dados?.nome || "") || fmtTel(x.tel);
  const G = { todas: ["Todas", () => true], aguardando: ["Não respondidas", (x) => x.ultima.direcao === "recebida"], clientes: ["Clientes", ehCliente], precisando: ["Precisando de serviço", precisa], prestadores: ["Prestadores", ehPrestador], falhas: ["Com falha", falhou] };
  const busca = h("input", { class: "wal-q", type: "search", placeholder: "Pesquisar nome ou telefone" }); busca.value = BUSCA_WA;
@@ -1365,7 +1366,7 @@ TELAS.whatsapp = async (c) => {
    const cor = WA_CORES[[...chave(x)].reduce((a, ch) => a + Number(ch), 0) % WA_CORES.length];
    const tags = [];
    if (ehPrestador(x)) tags.push(h("span", { class: "wal-tag pr" }, "Prestador", srv[x.lead_id] ? " · " + srv[x.lead_id] : ""));
-   if (ehCliente(x)) tags.push(h("span", { class: "wal-tag cl" }, "Cliente", k?.dados?.servico ? " · " + k.dados.servico : ""));
+   if (ehCliente(x)) tags.push(h("span", { class: "wal-tag cl" }, "Cliente", (k?.dados?.servico || srv[x.lead_id]) ? " · " + (k?.dados?.servico || srv[x.lead_id]) : ""));
    if (precisa(x)) tags.push(h("span", { class: "wal-tag ps" }, "Precisando de serviço", k?.dados?.bairro ? " · " + k.dados.bairro : ""));
    const prev = falhou(x) ? "Falhou: " + motivoFalha(u.erro)[0] : String(u.texto || "[" + (u.tipo || "mensagem") + "]").replace(/\*/g, "").replace(/\s+/g, " ").slice(0, 120);
    return h("button", { class: "wal-row", type: "button", onclick: () => conversa(x, nomes[x.lead_id] || k?.dados?.nome) },
