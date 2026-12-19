@@ -241,6 +241,53 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .bub{max-width:82%;padding:9px 12px;border-radius:12px;font-size:14px;white-space:pre-wrap;word-break:break-word}
 .bub.in{background:#F0F3FA;justify-self:start}.bub.out{background:#DDF6E9;justify-self:end}
 .bub small{display:block;color:var(--mut);font-size:11px;margin-top:4px}
+/* ---------- conversa no estilo WhatsApp ---------- */
+.ovl.wa-ovl{padding:16px}
+.wa{width:min(480px,100%);height:min(92vh,860px);display:flex;flex-direction:column;background:#EFEAE2;border-radius:16px;overflow:hidden;box-shadow:0 24px 80px rgba(11,27,63,.35);position:relative;font-family:var(--font)}
+.wa-top{display:flex;align-items:center;gap:8px;background:#008069;color:#fff;padding:10px 8px;padding-top:max(10px,env(safe-area-inset-top));flex:none;position:relative}
+.wa-ib{width:40px;height:40px;border:0;background:transparent;color:#fff;display:grid;place-items:center;border-radius:50%;flex:none;cursor:pointer}
+.wa-ib:hover{background:rgba(255,255,255,.12)}.wa-ib svg{width:22px;height:22px;stroke:currentColor}
+.wa-voltar{display:grid;transform:scaleX(-1)}
+.wa-av{width:40px;height:40px;border-radius:50%;background:#DFE5E7;color:#54656F;display:grid;place-items:center;font-weight:700;font-size:15px;flex:none}
+.wa-nome{flex:1;min-width:0}.wa-n{font-weight:600;font-size:16.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wa-sub{font-size:12.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wa-menu{position:absolute;right:8px;top:calc(100% - 4px);background:#fff;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.22);padding:6px 0;z-index:3;min-width:220px}
+.wa-menu[hidden]{display:none}
+.wa-menu button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:12px 16px;font-size:15px;color:#111B21;text-align:left;cursor:pointer;font-family:inherit}
+.wa-menu button:hover{background:#F5F6F6}.wa-menu button.red{color:#D92D20}.wa-menu svg{width:20px;height:20px}
+.wa-body{flex:1;overflow-y:auto;padding:10px 4% 14px;display:flex;flex-direction:column;gap:2px;-webkit-overflow-scrolling:touch;
+ background-color:#EFEAE2;background-image:radial-gradient(rgba(0,0,0,.035) 1.2px,transparent 1.4px),radial-gradient(rgba(0,0,0,.025) 1px,transparent 1.2px);background-size:26px 26px,18px 18px;background-position:0 0,9px 13px}
+.wa-sis{align-self:center;background:#FFEECD;color:#54656F;font-size:12.5px;line-height:1.4;padding:6px 12px;border-radius:8px;text-align:center;max-width:90%;margin:6px 0;box-shadow:0 1px .5px rgba(11,20,26,.13)}
+.wa-dia{display:flex;justify-content:center;margin:10px 0 6px;position:sticky;top:0;z-index:1}
+.wa-dia span{background:#fff;color:#54656F;font-size:12.5px;padding:5px 12px;border-radius:8px;box-shadow:0 1px .5px rgba(11,20,26,.13)}
+.wa-l{display:flex;margin-top:2px}.wa-l.in{justify-content:flex-start}.wa-l.out{justify-content:flex-end}
+.wa-l.pend{opacity:.6}
+.wa-b{position:relative;max-width:82%;padding:6px 8px 8px 9px;border-radius:8px;font-size:15px;line-height:1.38;color:#111B21;box-shadow:0 1px .5px rgba(11,20,26,.13);word-break:break-word}
+.wa-l.in .wa-b{background:#fff}.wa-l.out .wa-b{background:#D9FDD3}
+.wa-b.cauda{margin-top:6px}
+.wa-l.in .wa-b.cauda{border-top-left-radius:0}.wa-l.out .wa-b.cauda{border-top-right-radius:0}
+.wa-b.cauda:before{content:"";position:absolute;top:0;width:8px;height:13px}
+.wa-l.in .wa-b.cauda:before{left:-8px;background:#fff;clip-path:polygon(0 0,100% 0,100% 100%)}
+.wa-l.out .wa-b.cauda:before{right:-8px;background:#D9FDD3;clip-path:polygon(0 0,100% 0,0 100%)}
+.wa-tx{white-space:pre-wrap;display:inline}
+.wa-tx a{color:#027EB5;text-decoration:none}.wa-tx a:hover{text-decoration:underline}
+.wa-meta{float:right;display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#667781;margin:8px 0 -4px 10px;white-space:nowrap;position:relative;top:2px}
+.wa-tk{display:inline-flex;color:#8696A0}.wa-tk.lida{color:#53BDEB}.wa-tk svg{width:16px;height:11px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.wa-tk.err{color:#fff;background:#D92D20;border-radius:50%;width:14px;height:14px;font-size:10px;font-weight:700;justify-content:center;align-items:center}
+.wa-falha{clear:both;color:#B42318;font-size:12px;margin-top:4px}
+.wa-bts{clear:both;margin:8px -8px -8px -9px;border-top:1px solid rgba(0,0,0,.08)}
+.wa-bt{text-align:center;color:#027EB5;font-size:14.5px;font-weight:500;padding:9px 8px}
+.wa-bt+.wa-bt{border-top:1px solid rgba(0,0,0,.08)}
+.wa-foot{flex:none;background:#F0F2F5;padding:8px 8px max(8px,env(safe-area-inset-bottom))}
+.wa-bar{display:flex;align-items:flex-end;gap:8px}
+.wa-in{flex:1;border:0;border-radius:22px;padding:11px 16px;font-size:16px;font-family:inherit;resize:none;outline:none;background:#fff;color:#111B21;line-height:1.35;max-height:140px;min-height:44px}
+.wa-send{width:46px;height:46px;border-radius:50%;border:0;background:#00A884;color:#fff;display:grid;place-items:center;flex:none;cursor:pointer}
+.wa-send:disabled{opacity:.6}.wa-send svg{width:21px;height:21px;stroke:currentColor;margin-left:-2px}
+.wa-aviso{background:#FEE4E2;color:#B42318;font-size:13px;border-radius:8px;padding:8px 10px;margin-bottom:8px}
+.wa-aviso[hidden]{display:none}
+.wa-nota{background:#FFF8E6;color:#54656F;font-size:13.5px;line-height:1.45;border-radius:10px;padding:10px 12px}
+.wa-nota .btn{margin-top:8px}
+@media(max-width:600px){.ovl.wa-ovl{padding:0;align-items:stretch}.wa{width:100%;height:100dvh;border-radius:0}}
 .kv{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:14px}
 .kv dt{color:var(--mut)}.kv dd{margin:0;word-break:break-word}
 .tog{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -1316,33 +1363,121 @@ async function excluirConversa(x, nome) {
   await q(sb.from("config").upsert({ chave: "conversas_ocultas", valor: novo }, { onConflict: "chave" }));
   toast("Conversa excluída."); document.querySelectorAll(".ovl").forEach((o) => o.remove()); abrir(atual()); } catch (e) { erro(e); }
 }
+/* ---------- conversa no estilo WhatsApp ---------- */
+const WA_HORA = (s) => new Date(s).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+const WA_DIA = (s) => new Date(s).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+function waRotuloDia(s) {
+ const d = WA_DIA(s), hoje = WA_DIA(Date.now()), ontem = WA_DIA(Date.now() - 864e5);
+ return d === hoje ? "Hoje" : d === ontem ? "Ontem" : d;
+}
+function waFormata(t) {
+ const esc = String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+ return esc
+  .replace(/(https?:\/\/[^\s<]+|(?:www\.|instagram\.com\/|facilitajf\.com\.br)[^\s<]*)/g, (u) => '<a href="' + (/^https?:/.test(u) ? u : "https://" + u) + '" target="_blank" rel="noopener">' + u + "</a>")
+  .replace(/(^|[\s(])\*([^*\n]+)\*/g, "$1<b>$2</b>")
+  .replace(/(^|[\s(])_([^_\n]+)_/g, "$1<i>$2</i>")
+  .replace(/(^|[\s(])~([^~\n]+)~/g, "$1<s>$2</s>");
+}
+function waTicks(sit) {
+ const s = sit || "";
+ if (/fail|falhou/.test(s)) return h("span", { class: "wa-tk err", title: "Falhou", text: "!" });
+ const svg = (duplo) => { const e = document.createElementNS("http://www.w3.org/2000/svg", "svg"); e.setAttribute("viewBox", duplo ? "0 0 17 11" : "0 0 12 11"); e.setAttribute("aria-hidden", "true");
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", duplo ? "M1 5.8l3 3L10.5 1.5 M7 8.8L15.5 1.5" : "M1.5 5.8l3 3L10.5 1.5"); e.append(p); return e; };
+ const duplo = s === "delivered" || s === "read";
+ return h("span", { class: "wa-tk" + (s === "read" ? " lida" : ""), title: { sent: "Enviada", delivered: "Entregue", read: "Lida", enviada: "Enviada" }[s] || s }, svg(duplo));
+}
+function waBolha(m, primeiro) {
+ const sai = m.direcao !== "recebida";
+ let texto = m.texto || "[" + (m.tipo || "mensagem") + "]";
+ let botoes = [];
+ const linhas = texto.split("\n"); const ult = (linhas[linhas.length - 1] || "").trim();
+ if (/^(\[[^\]]+\]\s*)+$/.test(ult)) { botoes = [...ult.matchAll(/\[([^\]]+)\]/g)].map((x) => x[1]); linhas.pop(); texto = linhas.join("\n").replace(/\s+$/, ""); }
+ const corpo = h("div", { class: "wa-tx" }); corpo.innerHTML = waFormata(texto);
+ const meta = h("span", { class: "wa-meta" }, WA_HORA(m.criado), sai ? waTicks(m.situacao) : null);
+ const falha = /fail|falhou/.test(m.situacao || "") ? h("div", { class: "wa-falha", text: "Não entregue: " + motivoFalha(m.erro).join(": ") }) : null;
+ return h("div", { class: "wa-l " + (sai ? "out" : "in") },
+  h("div", { class: "wa-b" + (primeiro ? " cauda" : "") }, corpo, meta, falha,
+   botoes.length ? h("div", { class: "wa-bts" }, botoes.map((b) => h("div", { class: "wa-bt", text: b }))) : null));
+}
 async function conversa(x, nome) {
  if (!x.lead_id) { const ach = await q(sb.from("leads").select("id").eq("tel", soDig(x.tel).slice(-11)).limit(1)).catch(() => []); if (ach && ach[0]) x.lead_id = ach[0].id; }
- const LL = x.lead_id ? await q(sb.from("leads").select("id,assumir,assumir_motivo").eq("id", x.lead_id).maybeSingle()).catch(() => null) : null;
- const ms = await q(sb.from("mensagens").select("direcao,texto,situacao,erro,criado,tipo").eq("telefone", x.tel).order("criado").limit(300)).catch(erro); if (!ms) return;
- const th = h("div", { class: "thread" }, ms.map((m) => h("div", { class: "bub " + (m.direcao === "recebida" ? "in" : "out") }, m.texto || "[" + m.tipo + "]", h("small", { text: DT(m.criado) + (m.direcao === "enviada" ? " · " + ({ sent: "enviada", delivered: "entregue", read: "lida", failed: "falhou", falhou: "falhou", enviada: "enviada" }[m.situacao] || m.situacao || "") : "") }),
-  /fail|falhou/.test(m.situacao || "") ? h("small", { style: "display:block;color:#B42318;margin-top:4px", text: motivoFalha(m.erro).join(": ") }) : null)));
- const ultRec = ms.filter((m) => m.direcao === "recebida").map((m) => new Date(m.criado).getTime()).sort((a, b) => b - a)[0] || 0;
- const foraJanela = Date.now() - ultRec > 24 * 3600e3;
- const txt = h("textarea", { class: "inp", rows: 3, placeholder: "Escreva a resposta…" }); const msg = h("div", { class: "msg" });
- const env = h("button", { class: "btn sm green", type: "button" }, ic("send"), "Enviar pelo WhatsApp");
- env.onclick = async () => { const t = txt.value.trim(); if (!t || !x.lead_id) return; env.disabled = true; msg.className = "msg"; msg.textContent = "Enviando…";
+ let LL = null, ms = [], assinatura = "";
+ const anterior = document.activeElement;
+ const titulo = nome || x.tel;
+ const iniciais = String(nome || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("") || "#";
+ const sub = h("div", { class: "wa-sub" });
+ const corpo = h("div", { class: "wa-body" });
+ const pe = h("div", { class: "wa-foot" });
+ const menu = h("div", { class: "wa-menu", hidden: true });
+ let timer = null;
+ const fechar = () => { clearInterval(timer); o.remove(); document.removeEventListener("keydown", tecla); if (anterior && anterior.isConnected) anterior.focus(); };
+ const tecla = (e) => { if (e.key === "Escape") { if (!menu.hidden) menu.hidden = true; else fechar(); } };
+ const btMenu = h("button", { class: "wa-ib", type: "button", "aria-label": "Mais opções", onclick: (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; } }, ic("more"));
+ const o = h("div", { class: "ovl wa-ovl", onclick: (e) => { if (e.target === o) fechar(); if (!menu.contains(e.target)) menu.hidden = true; } },
+  h("div", { class: "wa", role: "dialog", "aria-modal": "true", "aria-label": "Conversa com " + titulo },
+   h("div", { class: "wa-top" },
+    h("button", { class: "wa-ib", type: "button", "aria-label": "Voltar", onclick: fechar }, h("span", { class: "wa-voltar" }, ic("right"))),
+    h("div", { class: "wa-av", text: iniciais }),
+    h("div", { class: "wa-nome" }, h("div", { class: "wa-n", text: titulo }), sub),
+    h("a", { class: "wa-ib", href: "https://wa.me/55" + soDig(x.tel), target: "_blank", rel: "noopener", "aria-label": "Abrir no meu WhatsApp", title: "Abrir no meu WhatsApp" }, ic("ext")),
+    admin() ? btMenu : null, menu),
+   corpo, pe));
+ document.body.append(o); document.addEventListener("keydown", tecla);
+
+ const txt = h("textarea", { class: "wa-in", rows: 1, placeholder: "Mensagem" });
+ const enviar = h("button", { class: "wa-send", type: "button", "aria-label": "Enviar" }, ic("send"));
+ const aviso = h("div", { class: "wa-aviso", hidden: true });
+ txt.addEventListener("input", () => { txt.style.height = "auto"; txt.style.height = Math.min(txt.scrollHeight, 140) + "px"; });
+ enviar.onclick = async () => { const t = txt.value.trim(); if (!t || !x.lead_id) return; enviar.disabled = true; aviso.hidden = true;
+  const prov = waBolha({ direcao: "enviada", texto: t, criado: new Date().toISOString(), situacao: "" }, false); prov.classList.add("pend"); corpo.append(prov); corpo.scrollTop = corpo.scrollHeight;
   try { const { data: { session } } = await sb.auth.getSession();
    const r = await fetch("https://xykztgmsdsztlljkruqx.supabase.co/functions/v1/robo-whatsapp?acao=responder", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ lead_id: x.lead_id, texto: t }) });
    const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.erro || "não enviou");
-   msg.textContent = "Enviada."; txt.value = ""; o.remove(); conversa(x, nome);
-  } catch (e) { msg.className = "msg err"; msg.textContent = e.message; } finally { env.disabled = false; } };
- const quem = LL ? h("div", { class: "al " + (LL.assumir ? "medio" : "ok"), style: "margin:8px 0" }, ic(LL.assumir ? "user" : "wa"), LL.assumir ? "Você está atendendo: o robô não responde esta pessoa." : "O robô está respondendo esta pessoa.") : null;
- const troca = LL && admin() ? h("button", { class: "btn sm " + (LL.assumir ? "green" : "sec"), type: "button", onclick: async () => {
+   txt.value = ""; txt.style.height = "auto"; await carregar(true);
+  } catch (e) { prov.remove(); aviso.hidden = false; aviso.textContent = "Não enviou: " + e.message; } finally { enviar.disabled = false; } };
+
+ function montaMenu() {
+  menu.replaceChildren();
+  if (LL) menu.append(h("button", { type: "button", onclick: async () => { menu.hidden = true;
    try { if (LL.assumir) { const { data: { session } } = await sb.auth.getSession();
      const r = await fetch("https://xykztgmsdsztlljkruqx.supabase.co/functions/v1/robo-whatsapp?acao=reativar_robo", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ lead_id: LL.id }) });
      if (!r.ok) throw new Error("não consegui devolver ao robô"); toast("Devolvido ao robô."); }
     else { await q(sb.from("leads").update({ assumir: true, assumir_motivo: "Você pegou a conversa", assumir_quando: new Date().toISOString() }).eq("id", LL.id)); toast("Conversa com você. O robô parou de responder esta pessoa."); }
-    o.remove(); conversa(x, nome); } catch (e) { erro(e); } } }, ic(LL.assumir ? "refresh" : "user"), LL.assumir ? "Devolver para o robô" : "Pegar para mim") : null;
- const exc = admin() ? h("button", { class: "btn sm red", type: "button", onclick: () => excluirConversa(x, nome) }, ic("trash"), "Excluir conversa") : null;
- const o = gaveta(nome || x.tel, kv([["Telefone", x.tel]]), quem, h("div", { class: "chips" }, troca, exc), th, admin() && x.lead_id && foraJanela ? h("div", { class: "al medio", style: "margin:10px 0" }, ic("clock"), h("span", null, "Passaram mais de 24 horas desde a última mensagem desta pessoa. A Meta não deixa mandar texto livre agora: use um modelo aprovado. ", h("button", { class: "btn sm green", type: "button", onclick: () => { o.remove(); novaConversa(soDig(x.tel)); } }, ic("send"), "Mandar modelo"))) : admin() && x.lead_id ? h("div", { class: "fld" }, txt, h("div", { class: "chips" }, env, h("a", { class: "btn sm sec", href: "https://wa.me/55" + soDig(x.tel), target: "_blank", rel: "noopener" }, ic("ext"), "Abrir no meu WhatsApp")), msg,
-  h("p", { class: "msg", text: "A Meta só deixa mandar mensagem livre até 24 horas depois da última mensagem da pessoa." })) : null);
- setTimeout(() => { th.scrollTop = th.scrollHeight; }, 30);
+    await carregar(true); } catch (e) { erro(e); } } }, ic(LL.assumir ? "refresh" : "user"), LL.assumir ? "Devolver para o robô" : "Pegar para mim"));
+  menu.append(h("button", { type: "button", class: "red", onclick: () => { menu.hidden = true; excluirConversa(x, nome); } }, ic("trash"), "Excluir conversa"));
+ }
+ function montaPe(foraJanela) {
+  pe.replaceChildren();
+  if (!admin()) { pe.append(h("div", { class: "wa-nota", text: "Só a administração pode responder por aqui." })); return; }
+  if (!x.lead_id) { pe.append(h("div", { class: "wa-nota", text: "Este número não está ligado a um contato, então não dá para responder por aqui. Use “Abrir no meu WhatsApp”." })); return; }
+  if (foraJanela) { pe.append(h("div", { class: "wa-nota" }, "Passaram mais de 24 horas desde a última mensagem desta pessoa. A Meta só deixa mandar um modelo aprovado agora. ",
+   h("button", { class: "btn sm green", type: "button", onclick: () => { fechar(); novaConversa(soDig(x.tel)); } }, ic("send"), "Mandar modelo"))); return; }
+  pe.append(aviso, h("div", { class: "wa-bar" }, txt, enviar));
+ }
+ async function carregar(forcar) {
+  const [L, M] = await Promise.all([
+   x.lead_id ? q(sb.from("leads").select("id,assumir,assumir_motivo").eq("id", x.lead_id).maybeSingle()).catch(() => null) : null,
+   q(sb.from("mensagens").select("direcao,texto,situacao,erro,criado,tipo").eq("telefone", x.tel).order("criado").limit(300)).catch((e) => { if (forcar) erro(e); return null; })]);
+  if (!M) return;
+  const nova = JSON.stringify([L && L.assumir, M.length, M.map((m) => m.situacao).join(","), M.length && M[M.length - 1].criado]);
+  if (!forcar && nova === assinatura) return;
+  const noFim = corpo.scrollHeight - corpo.scrollTop - corpo.clientHeight < 80 || !assinatura;
+  assinatura = nova; LL = L; ms = M;
+  sub.textContent = LL ? (LL.assumir ? "Você está atendendo" : "Robô respondendo") : x.tel;
+  corpo.replaceChildren(h("div", { class: "wa-sis" }, LL ? (LL.assumir ? "Você pegou esta conversa. O robô não responde esta pessoa." : "O robô está respondendo esta pessoa. Use ⋮ para pegar a conversa.") : "Telefone: " + x.tel));
+  if (!ms.length) corpo.append(h("div", { class: "wa-sis", text: "Nenhuma mensagem ainda." }));
+  let dia = "", ant = null;
+  for (const m of ms) {
+   const d = WA_DIA(m.criado); if (d !== dia) { dia = d; ant = null; corpo.append(h("div", { class: "wa-dia" }, h("span", { text: waRotuloDia(m.criado) }))); }
+   const lado = m.direcao === "recebida" ? "in" : "out"; corpo.append(waBolha(m, ant !== lado)); ant = lado;
+  }
+  const ultRec = ms.filter((m) => m.direcao === "recebida").map((m) => new Date(m.criado).getTime()).sort((a, b) => b - a)[0] || 0;
+  montaMenu(); if (forcar || !pe.childNodes.length || pe.dataset.fj !== String(Date.now() - ultRec > 24 * 3600e3)) { pe.dataset.fj = String(Date.now() - ultRec > 24 * 3600e3); montaPe(Date.now() - ultRec > 24 * 3600e3); }
+  if (noFim) corpo.scrollTop = corpo.scrollHeight;
+ }
+ await carregar(true);
+ timer = setInterval(() => { if (!o.isConnected) return clearInterval(timer); if (document.visibilityState === "visible") carregar(false); }, 8000);
+ if (pe.querySelector("textarea") && matchMedia("(min-width:700px)").matches) txt.focus();
 }
 
 /* ---------- 7. Financeiro ---------- */
