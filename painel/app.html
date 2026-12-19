@@ -1338,7 +1338,7 @@ TELAS.whatsapp = async (c) => {
  const falhou = (x) => /fail|falhou/.test(x.ultima.situacao || "");
  const lixo = new Set((await q(sb.from("leads").select("tel").eq("status", "lixeira").limit(2000)).catch(() => [])).map((l) => soDig(l.tel || "").slice(-11)));
  const oc = {}; String((await q(sb.from("config").select("valor").eq("chave", "conversas_ocultas").maybeSingle()).catch(() => null))?.valor || "").split(",").forEach((p) => { const [t, d] = p.split(":"); if (t) oc[t] = Number(d) || 0; });
- let lista = Object.values(conv).filter((x) => stl[x.lead_id] !== "lixeira" && !lixo.has(chave(x)) && !(!x.lead_id && falhou(x) && /"code\\?":(131026|130472)/.test(x.ultima.erro || "")) && !(oc[chave(x)] && new Date(x.ultima.criado).getTime() <= oc[chave(x)]));
+ let lista = Object.values(conv).filter((x) => chave(x) !== "32988062217" && stl[x.lead_id] !== "lixeira" && !lixo.has(chave(x)) && !(!x.lead_id && falhou(x) && /"code\\?":(131026|130472)/.test(x.ultima.erro || "")) && !(oc[chave(x)] && new Date(x.ultima.criado).getTime() <= oc[chave(x)]));
  const ehCliente = (x) => String(x.lead_id || "").startsWith("cli-") || (!!cli[chave(x)] && !x.lead_id);
  const ehPrestador = (x) => !!x.lead_id && !String(x.lead_id).startsWith("cli-");
  const precisa = (x) => { const k = cli[chave(x)]; if (!k || ehPrestador(x) || k.nao_contatar || /cancel/.test(k.etapa || "") || /cancel/.test(k.funil_etapa || "")) return false;
