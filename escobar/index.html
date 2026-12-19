@@ -176,7 +176,7 @@ function sbTela(msg,modo){let el=document.getElementById('sblog');if(!el){el=doc
   if(!rec){document.getElementById('sbesq').onclick=async()=>{if(!em())return m('Coloque seu e-mail.');await SB.auth.resetPasswordForEmail(em(),{redirectTo:'https://facilitajf.com.br/escobar/?recovery=1'});m('Se o e-mail tiver acesso, chegou um link para criar nova senha.')}}}
 function SB_LOGIN(){return new Promise(async ok=>{await libJs('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js',()=>window.supabase);
   SB=supabase.createClient(SB_URL,SB_KEY);let feito=false;const recoveryUrl=()=>new URLSearchParams(location.search).has('recovery')||/type=recovery/.test(location.hash);
-  const mostrarRec=s=>{if(s&&s.user)window.SBUSER=(s.user.email)||'';window.SBUID=s.user.id||'';sbTela('','rec')};
+  const mostrarRec=s=>{if(s&&s.user){window.SBUSER=(s.user.email)||'';window.SBUID=s.user.id||''}sbTela('','rec')};
   const pronto=s=>{if(feito||!s)return;if(recoveryUrl()){mostrarRec(s);return}window.SBUSER=(s.user&&s.user.email)||'';window.SBUID=(s.user&&s.user.id)||'';if(s.user&&s.user.user_metadata&&s.user.user_metadata.trocar_senha){sbTela('Primeiro acesso: crie sua senha pessoal (mínimo 6 caracteres).','rec');return}feito=true;const el=document.getElementById('sblog');if(el)el.remove();SBDB=sbMkDb();SBASSETS=SBA;ok(s)};
   SB.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY'||(recoveryUrl()&&s)){mostrarRec(s);return}if(ev==='SIGNED_IN')pronto(s)});
   const {data}=await SB.auth.getSession();if(recoveryUrl()){if(data.session)mostrarRec(data.session);else sbTela('O link de recuperação expirou ou é inválido. Solicite outro e-mail.')}else if(data.session)pronto(data.session);else sbTela('')})}
@@ -196,7 +196,7 @@ async function sbImporta(f){const m=t=>{document.getElementById('sbimsg').textCo
     const T=D.totais||{};m('✓ Pronto! '+rows.length+' registros e '+fs.length+' arquivos. Conferência: emprestado R$ '+(T.emprestado||0).toLocaleString('pt-BR')+' · recebido R$ '+(T.recebido||0).toLocaleString('pt-BR')+'. Recarregando…');
     setTimeout(()=>location.reload(),2500)}catch(e){m(' Não deu: '+(e.message||e))}}
 
-async function sbAcesso(){try{const {data}=await SB.auth.getUser();await SB.from('acessos').insert({email:(data.user||{}).email,agente:navigator.userAgent.slice(0,200)})}catch(e){}}
+async function sbAcesso(){try{const {data}=await SB.auth.getUser();try{const em=((data.user||{}).email||'').toLowerCase();const {data:u}=await SB.from('usuarios').select('nome').eq('email',em).maybeSingle();window.SBNOME=((u&&u.nome)||em.split(/[@._]/)[0]||'').trim().split(/\s+/)[0];window.SBNOME=window.SBNOME?window.SBNOME[0].toUpperCase()+window.SBNOME.slice(1):'';if(typeof tab!=='undefined'&&tab=='h'&&typeof rh==='function')rh()}catch(e){}await SB.from('acessos').insert({email:(data.user||{}).email,agente:navigator.userAgent.slice(0,200)})}catch(e){}}
 function temaTroca(){const d=document.documentElement,n=d.dataset.theme==='dark'?'light':'dark';d.dataset.theme=n;try{localStorage.setItem('esc_tema',n)}catch(e){}}
 document.documentElement.dataset.theme='light';try{if(localStorage.getItem('esc_tema')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -213,7 +213,7 @@ const hsh=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))
 function schKeys(){const S=new Set();loans.forEach(l=>{(l.startImpks||[]).forEach(k=>S.add(k));(l.sch||[]).forEach(i=>[i.impk,...(i.impks||[])].forEach(k=>k&&S.add(k)))});return S}
 function usedKeys(){const S=schKeys();trfs.forEach(t=>t.impk&&S.add(t.impk));pixcli.forEach(p=>{if(p.fit&&(p.links||[]).length)S.add(p.fit)});return S}
 // Pix de entrada do extrato, no formato que a baixa e a mesclagem usam
-function extLanc(){const U=usedKeys();return extr.filter(x=>x.tipo==='receber'&&(x.dest==='cli'||x.dest==='nd')&&x.kk&&!U.has(x.kk)).map(x=>({id:x.id,desc:x.desc,descBanco:'',dataBaixa:x.d,valor:Math.abs(+x.v),impk:x.kk,impks:[x.kk],cid:x.cid||''}))}
+
 
 /* ---------- leitura de extrato (OFX, CSV, Excel, PDF, texto) ---------- */
 function pnum(x){let s=String(x==null?'':x).trim();if(!s)return NaN;const neg=/^\(.*\)$/.test(s)||s.includes('-')||/\sD$/i.test(s);s=s.replace(/R\$|\s|[()+\-]|[CD]$/gi,'');if(!/^[\d.,]+$/.test(s))return NaN;const lc=s.lastIndexOf(','),lp=s.lastIndexOf('.');let t=s;
@@ -556,8 +556,7 @@ async function finSettle(id){
  await finPut('entry',id,{...e,status:'paid',paid_at:finToday()});say('Lançamento baixado.');
 }
 
-function rz(){const np=reqs.filter(r=>r.status=='pendente').length,X=cxCalc(),T=(e,n,s,to,c,bd)=>`<button class="tl" style="background:${c}" onclick="go('${to}')">${bd?`<span class="bd">${bd}</span>`:''}<span class="e">${e}</span><b>${n}</b><small>${s}</small></button>`;
-  $('#z').innerHTML=`<h2 style="margin:6px 0">☰ Mais</h2><div class="g2">${T('','Saldo','Escobar e pessoal','v','linear-gradient(135deg,#0f766e,#146c5a)')}${T('','Caixa','Saldo '+R(X.saldo),'x','linear-gradient(135deg,#e2475a,var(--ac))')}${T('','Extrato','Importar e ligar Pix','e','linear-gradient(135deg,#2c323c,#1E2229)',extLanc().length||'')}${T('','Link de cadastro','Pedidos dos clientes','p','linear-gradient(135deg,#D61A2A,#9e1220)',np||'')}${T('','Simular','Juros e parcelas','s','linear-gradient(135deg,#8a1626,#500812)')}${T('','Relatório','Resultado por mês','r','linear-gradient(135deg,#3a404b,#1E2229)')}${T('','Configurações','Juros, multa, mensagens','m','linear-gradient(135deg,#6b7280,#3f4450)')}${T('','Financeiro pessoal','Contas, despesas e receitas','f','linear-gradient(135deg,#146c5a,#0b453a)')}</div>`}
+
 
 // ===== DE-PARA: Pix recebidos × parcelas (por cliente) =====
 let pixcli=[],DP=null;
@@ -756,11 +755,8 @@ async function payCands(id,ix){const box=$('#pdc');if(!box||!db)return;const l=l
   if(!L.length){box.innerHTML='<div class="mu" style="margin:6px 0 8px;color:#d97706;font-weight:600"></div>';return}box.innerHTML=`<div class="mu" style="margin:6px 0 4px;font-weight:600"> Escolha o Pix do extrato que pagou esta parcela:</div>`+L.map(o=>`<div class="pdcx" onclick="payUsa(this,'${o.x.id}','${o.x.dataBaixa}',${+o.x.valor})" style="border:1px solid #ddd;border-radius:10px;padding:8px 10px;margin:0 0 6px;cursor:pointer;display:flex;justify-content:space-between;gap:8px"><div style="min-width:0"><b style="font-size:13px">${esc(String(o.x.desc||'').slice(0,60))}</b><div class="mu">${fd(o.x.dataBaixa)}${o.sim?' · nome parecido':''}${o.x.impk?' ·  extrato':' · manual'}</div></div><b style="white-space:nowrap;color:var(--ok)">${R(+o.x.valor)}</b></div>`).join('')+'<div class="mu" style="margin:-2px 0 8px">Ao mesclar, a parcela fica paga com a data e o valor desse recebido e o Pix fica marcado como usado (não dá para usar duas vezes).</div>';
   window._mLs=Object.fromEntries(L.map(o=>[o.x.id,o.x]))}catch(e){}}
 function payUsa(el,lid,dt,v){document.querySelectorAll('.pdcx').forEach(x=>{x.style.outline='';x.style.background=''});if(window._mL&&window._mL.id===lid){window._mL=null;return}el.style.outline='2px solid var(--gr)';el.style.background='var(--gr)14';window._mL=(window._mLs||{})[lid]||{id:lid};$('#pd').value=dt;$('#pv').value=v}
-async function payDo(id,ix){const l=loans.find(x=>x.id==id),dt=$('#pd').value;if(!dt)return say('Escolha o dia do pagamento.');
- const pv=Math.round((+$('#pv').value)*100)/100;if(!(pv>0))return say('Digite o valor que foi recebido.');const cur=l.sch[ix],orig=cur.valOrig??cur.val;if(pv<cur.val-0.005&&!await askC('O valor recebido ('+R(pv)+') é menor que a parcela ('+R(cur.val)+'). Quitar a parcela com esse valor?'))return;
- const mL0=window._mL,temExt=!!(mL0&&mL0.impk)||!!cur.impk,mot=(($('#pmot')||{}).value||'').trim();if(!temExt&&!mot){const d=$('#pmot');if(d){d.closest('details').open=true;d.focus()}return say('Regra do Escobar: escolha o Pix do extrato. Se não veio pelo extrato, escreva o motivo.')}
- const s=l.sch.map(x=>({...x}));let addExtra=false,extraVal=0;if(!cur.paid&&pv>=cur.val-0.005&&cur.due===today()&&(l.mod==='diario'||l.mod==='diariot')&&!cur.jurosExtraPerguntado){extraVal=+(l.sch.find(x=>!x.extra&&!x.entrada)?.valOrig??l.sch.find(x=>!x.extra&&!x.entrada)?.val??cur.val);addExtra=await askC('Deseja somar uma parcela extra de juros neste empréstimo?\n\nValor da parcela extra: '+R(extraVal)+' (mesmo valor da parcela normal).');s[ix].jurosExtraPerguntado=true;}s[ix].paid=true;s[ix].paidOn=dt;if(temExt)delete s[ix].semExt;else s[ix].semExt={motivo:mot,em:today()};const mL=window._mL;if(mL){const ks=[...new Set([mL.impk,...(mL.impks||[])].filter(Boolean))];if(ks.length){s[ix].impk=ks[0];s[ix].impks=[...new Set([...(s[ix].impks||[]),...ks])]}}if(Math.abs(pv-orig)>0.005){s[ix].valOrig=orig;s[ix].val=pv;s[ix].ajuste=Math.round((pv-orig)*100)/100}else{s[ix].val=orig;delete s[ix].valOrig;delete s[ix].ajuste}if(addExtra){let last=s.reduce((m,x)=>x.due>m?x.due:m,'');let nd=addDays(last,1);if(l.mod==='diario')while(noCob(nd))nd=addDays(nd,1);s.push({n:s.length+1,due:nd,val:extraVal,paid:false,extra:true,jurosExtra:true,atr:cur.due})}s.forEach((x,j)=>x.n=j+1);await save('loans',id,{...strip(l),sch:s,n:s.length,total:Math.round(s.reduce((a,x)=>a+x.val,0)*100)/100});window._mL=null;const m=$('#mo');if(m)m.remove()}
-async function payUndo(id,ix){const l=loans.find(x=>x.id==id),s=l.sch.map(x=>({...x}));s[ix].paid=false;s[ix].paidOn=null;delete s[ix].semExt;if(s[ix].valOrig!=null){s[ix].val=s[ix].valOrig;delete s[ix].valOrig;delete s[ix].ajuste}await save('loans',id,{...strip(l),sch:s,total:Math.round(s.reduce((a,x)=>a+x.val,0)*100)/100});const m=$('#mo');if(m)m.remove()}
+
+
 async function delLoan(id){if(await askC('Excluir este empréstimo?'))await db.collection('loans').doc(id).delete().catch(e=>say('Erro ao excluir'))}
 const strip=o=>{const{id,...r}=o;return r};
 
@@ -816,7 +812,7 @@ const DEF={pix:'',hora:'17:00',
  atraso:'Olá {nome}, tudo bem? A parcela {parcela}/{total} no valor de {valor} venceu em {data} e está em atraso. Preciso que seja acertada hoje até às {hora}, via Pix. Chave Pix: {pix}. Obrigado!',
  cad:'Olá {nome}, tudo bem? Estou atualizando meus cadastros. Pode me confirmar seu telefone e endereço atuais, por favor?',
  simI:'Olá {nome}! Segue a simulação do seu empréstimo:',
- simF:'Qualquer dúvida, é só me chamar!',multa:100,multaMod:'uma',multaDia:0,feriados:'2026-11-02\n2026-11-15\n2026-11-20\n2026-12-25\n2027-01-01\n2027-03-26\n2027-04-21\n2027-05-01\n2027-09-07\n2027-10-12\n2027-11-02\n2027-11-15\n2027-11-20\n2027-12-25'};
+ simF:'Qualquer dúvida, é só me chamar!',multa:100,multaMod:'uma',multaDia:0,feriados:'2026-11-02\n2026-11-15\n2026-11-20\n2026-12-25\n2027-01-01\n2027-02-08\n2027-02-09\n2027-03-26\n2027-04-21\n2027-05-01\n2027-05-27\n2027-09-07\n2027-10-12\n2027-11-02\n2027-11-15\n2027-11-20\n2027-12-25\n2028-01-01\n2028-02-28\n2028-02-29\n2028-04-14\n2028-04-21\n2028-05-01\n2028-06-15\n2028-09-07\n2028-10-12\n2028-11-02\n2028-11-15\n2028-11-20\n2028-12-25'};
 let cfg={...DEF};
 const hr=()=>String(cfg.hora||'17:00').replace(':00','h').replace(':','h');
 const fill=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>{const a={pix:cfg.pix||'(chave Pix a combinar)',hora:hr(),...v};return k in a?a[k]:m});
@@ -1102,21 +1098,7 @@ function wbtn(v,r,d,N,SM){const c=clients.find(x=>x.id==$('#scl').value);
  return`<a class="b" style="display:block;text-align:center;text-decoration:none" href="${waUrl(c.phone,tx)}" target="_blank"> Enviar simulação para ${esc(c.name)}</a>`}
 function go(t){tab=t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t==t||(x.dataset.t=='z'&&MENU_T.includes(t))));TABS.forEach(k=>$('#'+k).hidden=k!=t);render();scrollTo(0,0)}
 async function capSave(){const v=parseFloat(($('#capv').value||'').replace(',','.'))||0;try{await db.doc('config/msg').set({...cfg,capital:v});say('Capital salvo ✓')}catch(e){say('Não foi possível salvar')}}
-function rh(){const t=today(),h=new Date().getHours(),gr=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
- let tod=0,nt=0,lat=0,nl=0,inn=0,out=0,act=0;
- loans.forEach(l=>{if(l.start==t)out+=l.value;if(l.sch.some(i=>!i.paid))act++;l.sch.forEach(i=>{if(!i.paid&&i.due==t){tod+=i.val;nt++}if(!i.paid&&(i.due<t)){lat+=i.val;nl++}if(i.paid&&i.paidOn==t)inn+=i.val})});
- const nu=clients.filter(updDue).length,np=reqs.filter(r=>r.status=='pendente').length;
- const CX=calcR(),cap=+cfg.capital||0,saldoCx=CX.rec-CX.em;
- const CXH=`<div class="c" style="margin-top:12px;border:2px solid var(--ac)"><h2 style="margin:0 0 8px"> Escobar</h2><button class="b" style="width:100%;margin:0 0 8px;background:var(--gr);color:#fff" onclick="ecAbre()"> Resumo conferência Arthur</button><div class="g2">
- <div class="k" style="cursor:pointer" onclick="det('emC')"><small>Tudo que emprestou ›</small><b>${R(CX.em)}</b></div><div class="k" style="cursor:pointer" onclick="det('recC')"><small>Tudo que recebeu ›</small><b class="ok">${R(CX.rec)}</b></div>
- <div class="k" style="cursor:pointer" onclick="det('lr')"><small>Lucro já recebido ›</small><b class="ok">${R(CX.lr)}</b></div><div class="k" style="cursor:pointer" onclick="det('ruaC')"><small>Ainda na rua (capital) ›</small><b>${R(CX.rua)}</b></div>
- <div class="k" style="cursor:pointer" onclick="det('falC')"><small>Falta receber (com juros) ›</small><b>${R(CX.fal)}</b></div><div class="k" style="cursor:pointer" onclick="det('lp')"><small>Lucro previsto total ›</small><b>${R(CX.lp)}</b></div></div>
- <div class="row" style="margin-top:8px"><div><b>Recebeu − emprestou</b><div class="mu">${saldoCx<0?'negativo = dinheiro do Arthur que ainda está na rua':'o que já voltou a mais do que saiu'}</div></div><b class="${saldoCx<0?'r':'ok'}">${R(saldoCx)}</b></div>
- <div class="row" style="background:var(--ac2);border-radius:10px;padding:10px;cursor:pointer" onclick="go('x')"><div><b> Caixa Escobar ›</b><div class="mu">caixa próprio · só transferências com o DINHEIRO TOTAL</div></div><b style="font-size:18px" class="${cxCalc().saldo<0?'late':'ok'}">${R(cxCalc().saldo)}</b></div></div>`;
- const T=(e,n,s,c,bd,to)=>`<button class="tl" style="background:${c}" onclick="go('${to}')">${bd?`<span class="bd">${bd}</span>`:''}<span class="e">${e}</span><b>${n}</b><small>${s}</small></button>`;
- $('#h').innerHTML=`<div style="margin:4px 0 12px"><div style="font-size:22px;font-weight:700">${gr}! </div><div class="mu">${fd(t)} · bora cobrar?</div></div>
- <div class="g2"><div class="k"><small>Cobrar hoje</small><b>${R(tod)}</b><small>${nt} parcela${nt==1?'':'s'}</small></div><div class="k ${nl?'r':''}"><small>Em atraso</small><b>${R(lat)}</b><small>${nl} parcela${nl==1?'':'s'}</small></div></div>
- ${CXH}<div class="g2" style="margin-top:12px">${T('','Cobrança','Cobrar e dar baixa','linear-gradient(135deg,#ff7a45,#e8453c)',nl||'','b')}${T('','Caixa','Saldo hoje '+R(inn-out),'linear-gradient(135deg,#e2475a,var(--ac))','','x')}${T('','Empréstimos',act+' ativo'+(act==1?'':'s'),'linear-gradient(135deg,#4f8cff,#3b4fd8)','','l')}${T('','Clientes',clients.length+' cadastrado'+(clients.length==1?'':'s'),'linear-gradient(135deg,#b06cff,#7a3fd0)',nu||'','c')}${T('','Simulador','Calcule e mande no Zap','linear-gradient(135deg,#ffb347,#e08a00)','','s')}${T('','Novo empréstimo','Registrar agora','linear-gradient(135deg,#2dd4d4,#0e8a9a)','','l')}</div><button class="tl" style="background:linear-gradient(135deg,#0ea5e9,#0369a1);width:100%;margin-top:12px;min-height:0" onclick="go('r')"><span class="e" style="display:inline;font-size:22px"></span> <b style="display:inline">Resultado completo</b></button><button class="tl" style="background:linear-gradient(135deg,#D61A2A,#9e1220);width:100%;margin-top:12px;min-height:0" onclick="go('p')"><span class="e" style="display:inline;font-size:22px"></span> <b style="display:inline">Pedidos de cadastro</b>${np?`<span class="bd" style="top:12px;right:12px">${np}</span>`:''}</button><button class="tl" style="background:linear-gradient(135deg,#6b7280,#3f4450);width:100%;margin-top:12px;min-height:0" onclick="go('m')"><span class="e" style="display:inline;font-size:22px"></span> <b style="display:inline">Mensagens e Pix</b></button>${cfg.pix?'':'<div class="c" style="background:var(--yl)"> Falta cadastrar sua chave Pix em <b>Mensagens e Pix</b> para ela ir nas cobranças.</div>'}`}
+
 
 /* ---------- DADOS ---------- */
 function say(t){$('#msg').textContent=t;setTimeout(()=>{if($('#msg').textContent==t)$('#msg').textContent=''},4000);
@@ -1332,7 +1314,7 @@ function barras(M){const ks=Object.keys(M),mx=Math.max(1,...ks.map(k=>Math.max(M
     return `<rect x="${x+bw*.2}" y="${H-he}" width="${bw*.26}" height="${he}" rx="3" fill="var(--bar2)"><title>Emprestado em ${M[k].lab}: ${R(M[k].emp)}</title></rect><rect x="${x+bw*.5}" y="${H-hr}" width="${bw*.3}" height="${hr}" rx="3" fill="${cur?'var(--ac)':'var(--bar1)'}"><title>Recebido em ${M[k].lab}: ${R(M[k].rec)}</title></rect><text x="${x+bw/2}" y="${H+16}" text-anchor="middle" class="ax${cur?' cur':''}">${M[k].lab}</text>`}).join('')}</svg>`}
 function rh(){if(!MESN||!ICO){setTimeout(()=>{if(tab=='h')rh()},0);return}const P=painelDados(),r=P.r,X=cxCalc(),h=new Date().getHours(),gr=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
   const pc=v=>P.tot?Math.max(v/P.tot*100,v?2:0):0,np=reqs.filter(x=>x.status=='pendente').length;
-  $('#h').innerHTML=`<p class="hi">${gr}${(window.SBUSER||'').toLowerCase().startsWith('arthur')?', Arthur':', Jessica'}.</p>
+  $('#h').innerHTML=`<p class="hi">${gr}${window.SBNOME?', '+esc(window.SBNOME):''}.</p>
   <section class="cartao" onclick="go('x')" aria-label="Caixa da Escobar">
     <div class="ct-top"><span>Caixa disponível</span><img src="logo.png" alt=""></div>
     <div class="ct-val">${R(X.saldo)}</div>
