@@ -369,15 +369,19 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
  .tab.resp thead{display:none}
  .tw{overflow:visible}
  .tab.resp,.tab.resp tbody{display:block;width:100%;min-width:0}
- .tab.resp tr{display:block;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px;background:#fff}
+ .tab.resp tr{display:flex;flex-wrap:wrap;align-items:center;gap:5px 14px;border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:12px;padding:12px 14px;margin:0 0 10px;background:#fff;box-shadow:var(--sh)}
  .tab.resp tr.cl:active{background:#f5f7fc}
- .tab.resp td{display:flex;align-items:baseline;gap:10px;border:0;padding:4px 0;font-size:14px;line-height:1.35;text-align:left;white-space:normal;word-break:break-word}
- .tab.resp td[data-l]:before{content:attr(data-l);flex:0 0 96px;color:var(--mut);font-size:12.5px;font-weight:500}
- .tab.resp td:first-child{display:block;font-size:16px;font-weight:700;color:var(--tx);padding:0 0 6px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+ .tab.resp td{display:inline-flex;align-items:center;gap:5px;border:0;padding:0;font-size:13.5px;line-height:1.35;text-align:left;white-space:normal;word-break:break-word;color:var(--tx);max-width:100%}
+ .tab.resp td[data-l]:before{content:attr(data-l) ":";flex:none;color:var(--mut);font-size:12.5px;font-weight:500}
+ .tab.resp td:first-child{display:block;flex:1 1 100%;font-size:16px;font-weight:700;color:var(--navy);padding:0 0 2px;margin:0;border:0}
  .tab.resp td:first-child:before{display:none}
+ .tab.resp td.vz{display:none}
  .tab.resp td.n{text-align:left}
  .tab.resp td>*{min-width:0;max-width:100%}
- .tab.resp .pill{white-space:normal;line-height:1.3}
+ .tab.resp .pill{white-space:normal;line-height:1.3;font-size:12px;padding:3px 9px}
+ .tab.resp td:has(>.pill):before{display:none}
+ .chips:has(>.chip){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -4px;padding:2px 4px 4px}.chips:has(>.chip)::-webkit-scrollbar{display:none}.chips>.chip{flex:none}
+ .mod-h h1{font-size:24px}.mod-h .acts .btn{padding:8px 12px}
  .ed-g{grid-template-columns:1fr!important}
  .funil .fb{grid-template-columns:120px 1fr 54px}
  .kv{grid-template-columns:1fr}.kv dt{margin-top:6px}
@@ -740,7 +744,7 @@ function tabela(cols, linhas, onRow) {
  return h("div", { class: "tw" }, h("table", { class: "tab resp" },
   h("thead", null, h("tr", null, cols.map((c) => h("th", { text: c[0], class: c[2] === "n" ? "n" : null })))),
   h("tbody", null, linhas.map((l) => h("tr", { class: onRow ? "cl" : null, onclick: onRow ? () => onRow(l) : null },
-   cols.map((c) => { const v = fmtPorRotulo(c[0], c[1](l)); return h("td", { "data-l": c[0], class: c[2] === "n" ? "n" : null }, v instanceof Node ? v : (v == null || v === "" ? "—" : String(v))); }))))));
+   cols.map((c) => { const v = fmtPorRotulo(c[0], c[1](l)); const vz = !(v instanceof Node) && (v == null || v === "" || v === "—"); return h("td", { "data-l": c[0], class: [c[2] === "n" ? "n" : "", vz ? "vz" : ""].join(" ").trim() || null }, v instanceof Node ? v : (vz ? "—" : String(v))); }))))));
 }
 function csv(nome, cols, linhas) {
  const esc = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
@@ -1103,6 +1107,18 @@ function editLead(L, pf) {
   return inp; };
  const inPerfil = escolhe(false, "perfil"), inServ = escolhe(true, "servico");
  desenha();
+ /* fotos que o prestador mandou pelo WhatsApp (salvas sozinhas a cada 5 min) */
+ const caixaWa = h("div", { class: "fld" });
+ q(sb.from("fotos_whatsapp").select("caminho,criado").eq("lead_id", L.id).not("caminho", "is", null).order("criado", { ascending: false }).limit(40)).then((ws) => {
+  if (!ws.length) return;
+  caixaWa.append(h("label", { text: "Recebidas pelo WhatsApp (" + ws.length + ")" }),
+   h("p", { class: "msg", style: "margin:0 0 6px", text: "Toque em Perfil ou Serviço para usar a foto. Depois, Salvar alterações." }),
+   h("div", { style: "display:grid;grid-template-columns:repeat(3,1fr);gap:8px" }, ws.map((w) => h("div", null,
+    h("a", { href: URLF(w.caminho), target: "_blank", rel: "noopener" }, h("img", { src: URLF(w.caminho), alt: "", loading: "lazy", style: "width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--line)" })),
+    h("div", { style: "display:flex;gap:4px;margin-top:4px" },
+     h("button", { type: "button", class: "btn sm sec", style: "flex:1;padding:3px 4px;font-size:12px", text: "Perfil", onclick: () => { fotoPerfil = w.caminho; desenha(); fMsg.className = "msg"; fMsg.textContent = "Foto de perfil escolhida. Toque em Salvar alterações."; } }),
+     h("button", { type: "button", class: "btn sm sec", style: "flex:1;padding:3px 4px;font-size:12px", text: "+ Serviço", onclick: () => { if (fotos.includes(w.caminho)) return; fotos.push(w.caminho); desenha(); fMsg.className = "msg"; fMsg.textContent = "Foto adicionada. Toque em Salvar alterações."; } }))))));
+ }).catch(() => {});
  const igUser = h("input", { class: "inp", placeholder: "@perfil", value: P.instagram ? "@" + P.instagram : "" });
  const igp = Array.isArray(P.instagram_posts) ? P.instagram_posts : [];
  const [ig1, ig2, ig3] = [0, 1, 2].map((i) => h("input", { class: "inp", type: "url", inputmode: "url", placeholder: "https://www.instagram.com/p/…", value: igp[i] || "" }));
@@ -1111,7 +1127,7 @@ function editLead(L, pf) {
   h("div", { class: "fld" }, h("label", { text: "Perfil" }), igUser), h("div", { class: "fld" }, h("label", { text: "Publicações" }), ig1, ig2, ig3));
  const blocoFotos = h("div", null, h("h3", { text: "Fotos", style: "margin:16px 0 8px" }),
   h("div", { class: "fld" }, h("label", { text: "Foto de perfil" }), caixaPerfil, h("div", null, h("button", { class: "btn sm sec", type: "button", style: "margin-top:8px", onclick: () => inPerfil.click() }, ic("dl"), "Escolher foto de perfil")), inPerfil),
-  h("div", { class: "fld" }, h("label", { text: "Fotos de serviço (opcional)" }), caixaServ, h("div", null, h("button", { class: "btn sm sec", type: "button", style: "margin-top:8px", onclick: () => inServ.click() }, ic("dl"), "Adicionar fotos de serviço")), inServ), fMsg);
+  h("div", { class: "fld" }, h("label", { text: "Fotos de serviço (opcional)" }), caixaServ, h("div", null, h("button", { class: "btn sm sec", type: "button", style: "margin-top:8px", onclick: () => inServ.click() }, ic("dl"), "Adicionar fotos de serviço")), inServ), caixaWa, fMsg);
  const msg = h("div", { class: "msg" }), ok = h("button", { class: "btn full", type: "submit" }, ic("check"), "Salvar alterações");
  const grade = (...x) => h("div", { class: "grid2 ed-g", style: "display:grid;grid-template-columns:1fr 1fr;gap:0 14px" }, ...x);
  const form = h("form", null,
