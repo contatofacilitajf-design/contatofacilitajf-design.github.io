@@ -316,7 +316,9 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .wal-badge{background:#25D366;color:#fff;border-radius:999px;font-size:12px;font-weight:700;min-width:21px;height:21px;padding:0 6px;display:grid;place-items:center;flex:none}
 .wal-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:3px}
 .wal-tag{font-size:11.5px;font-weight:600;border-radius:6px;padding:2px 7px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.wal-tag.pr{background:#E3F2FD;color:#1565C0}.wal-tag.cl{background:#F3E8FF;color:#7A3EC8}.wal-tag.ps{background:#FFF1DB;color:#B54708}
+.wal-tag.pr{background:#E3F2FD;color:#1565C0}.wal-tag.pg{background:#B7791F;color:#fff}.wal-tag.it{background:#E7F8EE;color:#0B7A3E}.wal-tag.pp{background:#F0F2F5;color:#54656F}
+.wal-row.pg{background:#FFF7E0;box-shadow:inset 5px 0 0 #E0A21B}.wal-row.pg:hover{background:#FFEFC2}.wal-row.pg .wal-l1 b{color:#7A4B00}
+.wal-row.cl{box-shadow:inset 5px 0 0 #7A3EC8}.wal-tag.cl{background:#F3E8FF;color:#7A3EC8}.wal-tag.ps{background:#FFF1DB;color:#B54708}
 @media(max-width:600px){.wal{border-radius:12px}.wal-top{border-radius:12px 12px 0 0}}
 .kv{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:14px}
 .kv dt{color:var(--mut)}.kv dd{margin:0;word-break:break-word}
@@ -1460,7 +1462,7 @@ TELAS.whatsapp = async (c) => {
  const conv = {}; for (const m of ms) { const k = m.telefone || "?"; if (!conv[k]) conv[k] = { tel: k, lead_id: m.lead_id, ultima: m, n: 0, rec: 0, novas: 0, fechou: false }; const x = conv[k]; x.n++;
   if (m.direcao === "recebida") { x.rec++; if (!x.fechou && !WA_AUTO.test(m.texto || "")) x.novas++; } else x.fechou = true; if (!x.lead_id && m.lead_id) x.lead_id = m.lead_id; }
  const ids = [...new Set(Object.values(conv).map((x) => x.lead_id).filter(Boolean))];
- const nomes = {}, stl = {}, srv = {}; for (let i = 0; i < ids.length; i += 150) (await q(sb.from("leads").select("id,nome,status,sub,categoria").in("id", ids.slice(i, i + 150)))).forEach((l) => { nomes[l.id] = l.nome; stl[l.id] = l.status; srv[l.id] = l.sub || l.categoria || ""; });
+ const nomes = {}, stl = {}, srv = {}, vin = {}; for (let i = 0; i < ids.length; i += 150) (await q(sb.from("leads").select("id,nome,status,sub,categoria,vinculo").in("id", ids.slice(i, i + 150)))).forEach((l) => { nomes[l.id] = l.nome; stl[l.id] = l.status; srv[l.id] = l.sub || l.categoria || ""; vin[l.id] = l.vinculo || ""; });
  const cli = {}; (await q(sb.from("conversa_cliente").select("tel,etapa,funil_etapa,dados,nao_contatar,criado,atualizado").limit(2000)).catch(() => [])).forEach((x) => { cli[soDig(x.tel).slice(-11)] = x; });
  const chave = (x) => soDig(x.tel).slice(-11);
  const falhou = (x) => /fail|falhou/.test(x.ultima.situacao || "");
@@ -1469,10 +1471,15 @@ TELAS.whatsapp = async (c) => {
  let lista = Object.values(conv).filter((x) => chave(x) !== "32988062217" && stl[x.lead_id] !== "lixeira" && !lixo.has(chave(x)) && !(!x.lead_id && falhou(x) && /"code\\?":(131026|130472)/.test(x.ultima.erro || "")) && !(oc[chave(x)] && new Date(x.ultima.criado).getTime() <= oc[chave(x)]));
  const ehCliente = (x) => String(x.lead_id || "").startsWith("cli-") || (!!cli[chave(x)] && !x.lead_id);
  const ehPrestador = (x) => !!x.lead_id && !String(x.lead_id).startsWith("cli-");
+ // Prestador que paga (ou é da casa: no site, fundador, cortesia) x prestador em conversa (interessado) x prospecção
+ const ehPagante = (x) => ehPrestador(x) && (["assinou", "nosite", "liberado"].includes(stl[x.lead_id]) || ["pagante", "fundador", "cortesia"].includes(vin[x.lead_id]));
+ const ehInteressado = (x) => ehPrestador(x) && !ehPagante(x) && ["respondeu", "interessado", "cadastro", "ficha", "aprovado"].includes(stl[x.lead_id]);
  const precisa = (x) => { const k = cli[chave(x)]; if (!k || ehPrestador(x) || k.nao_contatar || /cancel/.test(k.etapa || "") || /cancel/.test(k.funil_etapa || "")) return false;
   return !!k.dados?.envio_id && Date.now() - new Date(k.atualizado || k.criado || 0).getTime() < 15 * 864e5; };
  const nomeDe = (x) => fmtNome(nomes[x.lead_id]) || (cli[chave(x)]?.dados?.nome || "") || fmtTel(x.tel);
- const G = { todas: ["Todas", () => true], aguardando: ["Não respondidas", (x) => x.novas > 0], clientes: ["Clientes", ehCliente], precisando: ["Precisando de serviço", precisa], prestadores: ["Prestadores", ehPrestador], falhas: ["Com falha", falhou] };
+ const G = { todas: ["Todas", () => true], aguardando: ["Não respondidas", (x) => x.novas > 0], pagantes: ["⭐ Pagantes", ehPagante], clientes: ["Clientes", ehCliente], precisando: ["Precisando de serviço", precisa], interessados: ["Interessados", ehInteressado], prestadores: ["Prospecção", (x) => ehPrestador(x) && !ehPagante(x) && !ehInteressado(x)], falhas: ["Com falha", falhou] };
+ // pagante esperando resposta sobe para o topo
+ lista.sort((a, b) => ((ehPagante(b) && b.novas > 0) - (ehPagante(a) && a.novas > 0)) || (new Date(b.ultima.criado) - new Date(a.ultima.criado)));
  const busca = h("input", { class: "wal-q", type: "search", placeholder: "Pesquisar nome ou telefone" }); busca.value = BUSCA_WA;
  const caixa = h("div", { class: "wal-list" });
  const menu = h("div", { class: "wa-menu", hidden: true }, h("button", { type: "button", onclick: () => { menu.hidden = true; novaConversa(); } }, ic("send"), "Nova conversa"),
@@ -1495,12 +1502,15 @@ TELAS.whatsapp = async (c) => {
    const ini = String(nome).replace(/[()\d\s-]/g, "") ? String(nome).trim().split(/\s+/).slice(0, 2).map((p) => p[0].toUpperCase()).join("") : "";
    const cor = WA_CORES[[...chave(x)].reduce((a, ch) => a + Number(ch), 0) % WA_CORES.length];
    const tags = [];
-   if (ehPrestador(x)) tags.push(h("span", { class: "wal-tag pr" }, "Prestador", srv[x.lead_id] ? " · " + srv[x.lead_id] : ""));
+   const sv = srv[x.lead_id] && !/não informado/i.test(srv[x.lead_id]) ? " · " + srv[x.lead_id] : "";
+   if (ehPagante(x)) tags.push(h("span", { class: "wal-tag pg" }, "⭐ Prestador pagante", sv));
+   else if (ehInteressado(x)) tags.push(h("span", { class: "wal-tag it" }, "Interessado", sv));
+   else if (ehPrestador(x)) tags.push(h("span", { class: "wal-tag pp" }, "Prospecção", sv));
    if (ehCliente(x)) tags.push(h("span", { class: "wal-tag cl" }, "Cliente", (k?.dados?.servico || srv[x.lead_id]) ? " · " + (k?.dados?.servico || srv[x.lead_id]) : ""));
    if (auto) tags.push(h("span", { class: "wal-tag auto", text: "Resposta automática" }));
    if (precisa(x)) tags.push(h("span", { class: "wal-tag ps" }, "Precisando de serviço", k?.dados?.bairro ? " · " + k.dados.bairro : ""));
    const prev = falhou(x) ? "Falhou: " + motivoFalha(u.erro)[0] : String(u.texto || "[" + (u.tipo || "mensagem") + "]").replace(/\*/g, "").replace(/\s+/g, " ").slice(0, 120);
-   return h("button", { class: "wal-row", type: "button", onclick: () => conversa(x, nomes[x.lead_id] || k?.dados?.nome) },
+   return h("button", { class: "wal-row" + (ehPagante(x) ? " pg" : ehCliente(x) ? " cl" : ""), type: "button", onclick: () => conversa(x, nomes[x.lead_id] || k?.dados?.nome) },
     h("span", { class: "wal-av", style: ini ? "background:" + cor : "" }, ini || ic("user")),
     h("span", { class: "wal-mid" },
      h("span", { class: "wal-l1" }, h("b", { text: nome }), h("small", { class: aguard ? "verde" : "", text: WA_QUANDO(u.criado) })),
