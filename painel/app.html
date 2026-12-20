@@ -1320,6 +1320,13 @@ async function detEnvio(id) {
   corpo.push(h("div", { class: "card" }, h("h3", { text: "Mudar a etapa do pedido" }), h("div", { class: "filtros" }, s, h("button", { class: "btn sm", type: "button", onclick: async () => {
    try { await q(sb.from("envios").update({ etapa: s.value, etapa_quando: new Date().toISOString() }).eq("id", id)); toast("Etapa atualizada."); o.remove(); abrir(atual()); } catch (e) { erro(e); } } }, "Salvar"))));
  }
+ if (E.tipo === "pedido" && admin()) { /* fotos que o cliente mandou pelo WhatsApp */
+  const fs = await q(sb.rpc("fotos_do_pedido", { p_id: E.id })).catch(() => []);
+  if (fs && fs.length) { const url = (k) => sb.storage.from("fotos-prestadores").getPublicUrl(typeof k === "string" ? k : k.fotos_do_pedido).data.publicUrl;
+   corpo.push(h("div", { class: "card" }, h("h3", { text: "Fotos do cliente (" + fs.length + ")" }), h("p", { class: "msg", style: "margin:0 0 8px", text: "Recebidas pelo WhatsApp. Vão junto, por link, quando o pedido é enviado ao prestador." }),
+    h("div", { style: "display:grid;grid-template-columns:repeat(3,1fr);gap:8px" }, fs.map((k) => h("a", { href: url(k), target: "_blank", rel: "noopener" }, h("img", { src: url(k), alt: "Foto do cliente", loading: "lazy", style: "width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--line)" }))))));
+  }
+ }
  if (E.tipo === "pedido" && admin()) corpo.push(cardEncaminhamentos((await encaminhamentos([E.id]))[E.id]));
  if (E.tipo === "pedido" && admin()) corpo.push(await blocoEncaminhar(E));
  if (E.tipo === "pedido" && admin() && !["feito", "avaliado", "cancelado"].includes(E.etapa)) corpo.push(await blocoLista(E));
