@@ -1372,7 +1372,7 @@ TELAS.prestadores = async (c) => {
  (msgsPed || []).forEach((m) => somaPed(m.lead_id, (m.bruto || {}).envio_id));
  (ofertas || []).forEach((o) => somaPed(o.lead_id, o.envio_id));
  const nPed = (l) => (pedidosPorLead.get(l.id) || new Set()).size;
- const pedPill = (l) => { const n = nPed(l); return n ? pill(n + (n === 1 ? " pedido" : " pedidos"), "azul") : pill("Nenhum ainda", "cinza"); };
+ const pedPill = (l) => { const n = nPed(l); return h("b", { text: n ? n + (n === 1 ? " pedido" : " pedidos") : "nenhum ainda", style: n ? "color:#1442C0" : "color:var(--mut);font-weight:500" }); };
  // Padrão único para todos: a grade mostra no máximo as duas primeiras funções.
  // A lista original permanece intacta no cadastro; esta função altera apenas a exibição.
  const servicoExibicao = (l) => {
@@ -1386,7 +1386,7 @@ TELAS.prestadores = async (c) => {
  cab(c, "Prestadores", "Profissionais que fizeram cadastro, foram aprovados ou estão ativos.", h("button", { class: "btn sm", type: "button", onclick: novoPrestador }, ic("plus"), "Novo prestador"));
  const lista = h("div");
  const desenha = () => { const fil = ls.filter(grupos[f][1]).filter((l) => !txt || (l.nome + " " + servicoExibicao(l) + " " + l.bairro + " " + l.tel).toLowerCase().includes(txt));
-  lista.replaceChildren(tabela([["Nome", (l) => l.nome], ["Profissão / serviços", (l) => servicoExibicao(l)], ["Bairro", (l) => l.bairro], ["Situação", (l) => stPill(l.status)], ["Pedidos enviados", (l) => pedPill(l)], ["Última mudança", (l) => DIA(l.atualizado)]], fil, (l) => detLead(l.id))); };
+  lista.replaceChildren(tabela([["Nome", (l) => l.nome], ["Profissão / serviços", (l) => servicoExibicao(l)], ["Bairro", (l) => l.bairro], ["Situação", (l) => stPill(l.status)], ["Pedidos recebidos", (l) => pedPill(l)], ["Última mudança", (l) => DIA(l.atualizado)]], fil, (l) => detLead(l.id))); };
  const busca = h("input", { class: "inp", type: "search", placeholder: "Filtrar por nome, serviço, bairro…", oninput: (e) => { txt = e.target.value.toLowerCase(); desenha(); } });
  c.append(h("div", { class: "card" }, h("div", { class: "filtros" }, busca, h("div", { class: "chips" }, Object.entries(grupos).map(([k, [t, fn]]) => h("button", { class: "chip" + (k === f ? " on" : ""), type: "button", onclick: () => { FILTRO.prestadores = k; abrir("prestadores"); } }, t + " (" + ls.filter(fn).length + ")")))), h("div", { style: "height:12px" }), lista));
  desenha();
