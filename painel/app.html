@@ -233,6 +233,17 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:13.5px;font-weight:600}
 .chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+/* ---------- pedidos em cartões ---------- */
+.chips.rolar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -4px;padding:2px 4px 4px}.chips.rolar::-webkit-scrollbar{display:none}.chips.rolar .chip{flex:none}
+.chip .ct{display:inline-block;min-width:20px;margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--bg);font-size:12px}.chip.on .ct{background:rgba(255,255,255,.2)}
+.peds{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));margin-top:12px}
+.ped{display:flex;flex-direction:column;gap:6px;text-align:left;background:#fff;border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:12px;padding:12px 14px;font-family:inherit;cursor:pointer;box-shadow:var(--sh);width:100%}
+.ped:hover{border-color:var(--blue-2)}.ped.sem{border-left-color:var(--red)}.ped.ok{border-left-color:var(--green)}.ped.cx{border-left-color:#98A2B3;opacity:.75}
+.ped-1{display:flex;align-items:flex-start;gap:8px}.ped-1 b{font-size:16px;color:var(--navy);line-height:1.25;flex:1;min-width:0}
+.ped-2{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--mut);font-size:13.5px}.ped-2 span{display:inline-flex;align-items:center;gap:4px}.ped-2 svg.i{width:15px;height:15px}
+.ped-urg{background:var(--red-s);color:#B42318;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:700}
+.ped-3{font-size:13px;color:var(--mut);border-top:1px dashed var(--line);padding-top:6px;margin-top:2px}.ped-3 b{color:var(--tx);font-weight:600}.ped-3.nada{color:#B42318;font-weight:600}
+@media (max-width:560px){.mod-h h1{font-size:24px}.peds{grid-template-columns:1fr}}
 .funil{display:grid;gap:8px}
 .funil .fb{display:grid;grid-template-columns:200px 1fr 70px;gap:10px;align-items:center;font-size:14px}
 .funil .bar{height:12px;border-radius:6px;background:var(--blue-s);overflow:hidden}
@@ -452,6 +463,7 @@ const IC = {
  home:"M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z",
  clip:"M9 3h6v3H9z M7 4.5H5V21h14V4.5h-2 M8 11h8 M8 15h6",
  ucheck:"M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M16 11l2 2 4-4",
+ pin:"M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
  user:"M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
  cart:"M3 3h2l2.4 12.2a2 2 0 0 0 2 1.8h8.2a2 2 0 0 0 2-1.6L21 8H6 M10 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2z M18 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2z",
  msg:"M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5z",
@@ -1386,9 +1398,22 @@ TELAS.pedidos = async (c) => {
   andamento: ["Em andamento", (p) => ["avisado", "avisados", "enviado", "orcamento", "aceito"].includes(p.etapa)], concluidos: ["Concluídos", (p) => ["feito", "avaliado"].includes(p.etapa)], cancelado: ["Cancelados", (p) => p.etapa === "cancelado"], todos: ["Todos", () => true] };
  const ENC = await encaminhamentos(ps.map((p) => p.id));
  const encTxt = (p) => { const e = ENC[p.id]; if (!e || !e.prest.length) return "—"; return e.prest.map((m) => m.nome.split(" ")[0]).join(", ") + (e.cli.length ? " · cliente avisado ✓" : ""); };
- cab(c, "Pedidos e solicitações", "Pedidos de serviço feitos pelos clientes no site.", h("a", { class: "btn sm", href: "/pedir/", target: "_blank", rel: "noopener" }, ic("plus"), "Nova solicitação"));
- c.append(h("div", { class: "card" }, h("div", { class: "chips" }, Object.entries(G).map(([k, [t, fn]]) => h("button", { class: "chip" + (k === f ? " on" : ""), type: "button", onclick: () => { FILTRO.pedidos = k; abrir("pedidos"); } }, t + " (" + ps.filter(fn).length + ")"))),
-  h("div", { style: "height:12px" }), tabela([["Recebido", (p) => DT(p.criado)], ["Cliente", (p) => (p.dados || {}).Nome], ["Serviço", (p) => (p.dados || {})["Serviço"]], ["Bairro", (p) => (p.dados || {}).Bairro], ["Para quando", (p) => (p.dados || {})["Para quando"]], ["Etapa", (p) => etPill(p.etapa)], ["Encaminhado para", encTxt]], ps.filter(G[f][1]), (p) => detEnvio(p.id))));
+ cab(c, "Pedidos", "Pedidos de serviço feitos pelos clientes.", h("a", { class: "btn sm", href: "/pedir/", target: "_blank", rel: "noopener" }, ic("plus"), "Novo pedido"));
+ const ORD = ["abertos", "sem", "andamento", "concluidos", "cancelado", "todos"];
+ const quando = (iso) => { const d = new Date(iso), hj = new Date(), on = new Date(Date.now() - 864e5), hr = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const mesmo = (a, b) => a.toDateString() === b.toDateString();
+  return mesmo(d, hj) ? "Hoje, " + hr : mesmo(d, on) ? "Ontem, " + hr : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + ", " + hr; };
+ const cartao = (p) => { const d = p.dados || {}, e = ENC[p.id], urg = /urgente|quanto antes/i.test(d["Para quando"] || "");
+  const tipo = G.sem[1](p) ? " sem" : G.concluidos[1](p) ? " ok" : p.etapa === "cancelado" ? " cx" : "";
+  return h("button", { class: "ped" + tipo, type: "button", onclick: () => detEnvio(p.id) },
+   h("div", { class: "ped-1" }, h("b", { text: d["Serviço"] || "Serviço" }), etPill(p.etapa)),
+   h("div", { class: "ped-2" }, d.Bairro ? h("span", null, ic("pin"), fmtNome(d.Bairro)) : null, h("span", null, ic("user"), fmtNome(d.Nome) || "Cliente"), h("span", { text: quando(p.criado) }), urg ? h("span", { class: "ped-urg", text: "Urgente" }) : (d["Para quando"] ? h("span", { text: d["Para quando"] }) : null)),
+   d["Descrição"] ? h("div", { class: "ped-2", style: "color:var(--tx)", text: String(d["Descrição"]).slice(0, 140) }) : null,
+   e && e.prest.length ? h("div", { class: "ped-3" }, "Enviado para ", h("b", { text: e.prest.map((m) => m.nome.split(" ")[0]).join(", ") }), e.cli.length ? " · cliente avisado ✓" : " · cliente não avisado")
+    : (G.abertos[1](p) ? h("div", { class: "ped-3 nada", text: "Nenhum prestador avisado ainda" }) : null)); };
+ const lista = ps.filter(G[f][1]);
+ c.append(h("div", { class: "card" }, h("div", { class: "chips rolar" }, ORD.map((k) => { const [t, fn] = G[k]; return h("button", { class: "chip" + (k === f ? " on" : ""), type: "button", onclick: () => { FILTRO.pedidos = k; abrir("pedidos"); } }, t, h("span", { class: "ct", text: String(ps.filter(fn).length) })); })),
+  lista.length ? h("div", { class: "peds" }, lista.map(cartao)) : h("div", { style: "margin-top:12px" }, vazio("Nenhum pedido aqui.", "Quando chegar um pedido nesta etapa, ele aparece aqui."))));
  c.append(await blocoDemanda(ps.filter(G.abertos[1])));
 };
 /* Demanda sem prestador: serviços com pedido em aberto que nenhum prestador pago faz. Mensagem pronta para recrutar. */
