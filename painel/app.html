@@ -736,6 +736,16 @@ function abrirItem(tipo, id) { if (tipo === "contato") detLead(id); else detEnvi
 /* ---------- roteamento ---------- */
 const TELAS = {};
 window.addEventListener("hashchange", () => abrir(location.hash.slice(2)));
+/* depois de excluir, restaurar etc.: recarrega a tela no mesmo filtro, busca, página e altura */
+const LUGAR = {}; let VOLTA = "";
+async function reabrir() {
+ const id = atual(), y = window.scrollY, l = document.querySelector(".wal-list"), w = l ? l.scrollTop : 0;
+ VOLTA = id; if (id === "whatsapp" && LUGAR.whatsapp) FILTRO.whatsapp = LUGAR.whatsapp.f;
+ try { await abrir(id); } finally { VOLTA = ""; }
+ if (atual() !== id) return;
+ window.scrollTo(0, y); const n = document.querySelector(".wal-list"); if (n) n.scrollTop = w;
+}
+const lugar = (id) => VOLTA === id && LUGAR[id] || null;
 async function abrir(id) {
  if (!TELAS[id] || !pode(id)) id = admin() ? "visao" : "prospeccao";
  if (location.hash !== "#/" + id) history.replaceState(null, "", "#/" + id);
@@ -1062,13 +1072,13 @@ async function paraLixeira(L) {
  const anot = (L.anotacao ? L.anotacao + " | " : "") + "Excluído no painel em " + new Date().toLocaleDateString("pt-BR") + (mot.trim() ? ": " + mot.trim() : "");
  try { if (!L.id) { L.id = await q(sb.rpc("marcar_tipo_contato", { p_tel: soDig(L.tel).slice(-11), p_tipo: "cliente", p_nome: L.nome || null })); L.status = "respondeu"; }
   await q(sb.from("leads").update({ status_antes: L.status, status: "lixeira", apagado_em: new Date().toISOString(), anotacao: anot.slice(-2000) }).eq("id", L.id));
-  toast("Foi para a lixeira."); document.querySelectorAll(".ovl").forEach((x) => x.remove()); abrir(atual()); } catch (e) { erro(e); }
+  toast("Foi para a lixeira."); document.querySelectorAll(".ovl").forEach((x) => x.remove()); reabrir(); } catch (e) { erro(e); }
 }
 async function restaurar(L) {
  const volta = L.status_antes && L.status_antes !== "lixeira" && L.status_antes !== "sem-whatsapp" ? L.status_antes : "novo";
  if (!confirm("Restaurar " + (L.nome || "este contato") + "? Ele volta como “" + (STATUS[volta] || volta) + "”.")) return;
  try { await q(sb.from("leads").update({ status: volta, apagado_em: null }).eq("id", L.id));
-  toast("Restaurado."); document.querySelectorAll(".ovl").forEach((x) => x.remove()); abrir(atual()); } catch (e) { erro(e); }
+  toast("Restaurado."); document.querySelectorAll(".ovl").forEach((x) => x.remove()); reabrir(); } catch (e) { erro(e); }
 }
 /* Editar o cadastro no próprio painel */
 function editLead(L, pf) {
@@ -1182,7 +1192,7 @@ function confirmarPix(L) {
   try {
    await q(sb.from("pagamentos").insert({ id: "pix:" + L.id + ":" + data.value + ":" + Math.round(v * 100), lead_id: L.id, nome: L.nome, email: L.email || null, valor: v, status: "pix_confirmado", metodo: "pix", pago_em: new Date(data.value + "T12:00:00-03:00").toISOString(), dados: { confirmado_por: EU.email, origem: "painel v2" } }));
    await q(sb.from("leads").update({ status: "assinou" }).eq("id", L.id));
-   toast("Pagamento registrado. " + (L.nome || "") + " agora é pagante."); o.remove(); document.querySelectorAll(".ovl").forEach((x) => x.remove()); abrir(atual());
+   toast("Pagamento registrado. " + (L.nome || "") + " agora é pagante."); o.remove(); document.querySelectorAll(".ovl").forEach((x) => x.remove()); reabrir();
   } catch (er) { ok.disabled = false; msg.className = "msg err"; msg.textContent = /duplicate|23505/.test(er.message || "") ? "Esse pagamento já foi registrado." : er.message; }
  };
 }
@@ -1229,13 +1239,13 @@ async function blocoEncaminhar(E) {
     const j = await r.json().catch(() => ({})); if (!r.ok || j.erro) throw new Error(j.erro || ("Erro " + r.status));
     if (!j.ok) throw new Error("Nenhuma mensagem saiu" + (j.falhas && j.falhas.length ? ": " + j.falhas.join(", ") : "."));
     toast("Enviado pelo robô para " + j.enviados.join(", ") + (j.cliente ? ". Cliente avisado ✓" : ". Cliente NÃO avisado" + (j.cliente_motivo ? " (" + j.cliente_motivo + ")" : "")) + (j.falhas && j.falhas.length ? ". Falhou: " + j.falhas.join(", ") : ""));
-    document.querySelectorAll(".ovl").forEach((o) => o.remove()); abrir(atual());
+    document.querySelectorAll(".ovl").forEach((o) => o.remove()); reabrir();
    } catch (e) { bt.disabled = false; bt.textContent = t0; erro(e); } } }, ic("wa"), "Enviar pelo robô"));
   msgs.append(h("button", { class: "btn sec", type: "button", onclick: async () => {
    try { const nomes = sel.map(nomeP).join(", ");
     await q(sb.from("envios").update({ etapa: "avisado", etapa_quando: new Date().toISOString(), prestador_id: sel.length === 1 ? sel[0].l.id : E.prestador_id,
      obs: ((E.obs ? E.obs + " | " : "") + "Encaminhado em " + new Date().toLocaleDateString("pt-BR") + " para: " + nomes).slice(-2000) }).eq("id", E.id));
-    toast("Pedido marcado como encaminhado."); document.querySelectorAll(".ovl").forEach((o) => o.remove()); abrir(atual()); } catch (e) { erro(e); } } }, ic("check"), "Marcar como encaminhado"));
+    toast("Pedido marcado como encaminhado."); document.querySelectorAll(".ovl").forEach((o) => o.remove()); reabrir(); } catch (e) { erro(e); } } }, ic("check"), "Marcar como encaminhado"));
  };
  redesenha();
  return h("div", { class: "card" }, h("h3", { text: "Encaminhar para prestadores" }), h("p", { class: "msg", style: "margin:0 0 8px", text: "Só aparecem prestadores que pagaram. Já vêm marcados os que fazem \"" + serv + "\"." }), aviso, lista, msgs);
@@ -1348,7 +1358,7 @@ async function detEnvio(id) {
  if (E.tipo === "pedido" && admin()) {
   const s = h("select", { class: "sel" }, ["novo", "sem_prestador", "avisado", "orcamento", "aceito", "feito", "avaliado", "cancelado"].map((k) => h("option", { value: k, text: ETAPA[k][0], selected: (E.etapa || "novo") === k })));
   corpo.push(h("div", { class: "card" }, h("h3", { text: "Mudar a etapa do pedido" }), h("div", { class: "filtros" }, s, h("button", { class: "btn sm", type: "button", onclick: async () => {
-   try { await q(sb.from("envios").update({ etapa: s.value, etapa_quando: new Date().toISOString() }).eq("id", id)); toast("Etapa atualizada."); o.remove(); abrir(atual()); } catch (e) { erro(e); } } }, "Salvar"))));
+   try { await q(sb.from("envios").update({ etapa: s.value, etapa_quando: new Date().toISOString() }).eq("id", id)); toast("Etapa atualizada."); o.remove(); reabrir(); } catch (e) { erro(e); } } }, "Salvar"))));
  }
  if (E.tipo === "pedido" && admin()) { /* fotos que o cliente mandou pelo WhatsApp */
   const fs = await q(sb.rpc("fotos_do_pedido", { p_id: E.id })).catch(() => []);
@@ -1358,14 +1368,14 @@ async function detEnvio(id) {
   }
  }
  if (E.tipo === "pedido" && admin()) { const enc = (await encaminhamentos([E.id]))[E.id];
-  corpo.push(cardResultado(E, (enc && enc.prest) || [], () => { o.remove(); abrir(atual()); }), cardEncaminhamentos(enc)); }
+  corpo.push(cardResultado(E, (enc && enc.prest) || [], () => { o.remove(); reabrir(); }), cardEncaminhamentos(enc)); }
  if (E.tipo === "pedido" && admin()) corpo.push(await blocoEncaminhar(E));
  if (E.tipo === "pedido" && admin() && !["feito", "avaliado", "cancelado"].includes(E.etapa)) corpo.push(await blocoLista(E));
  if (E.tipo !== "pedido" && admin()) {
-  const muda = (sit) => async () => { try { await q(sb.from("envios").update({ situacao: sit }).eq("id", id)); toast("Cadastro marcado como " + sit + "."); o.remove(); abrir(atual()); } catch (e) { erro(e); } };
+  const muda = (sit) => async () => { try { await q(sb.from("envios").update({ situacao: sit }).eq("id", id)); toast("Cadastro marcado como " + sit + "."); o.remove(); reabrir(); } catch (e) { erro(e); } };
   const lixeira = async () => {
    if (!confirm("Mover esta ficha para a Lixeira? Ela deixará de aparecer em Cadastros recebidos, mas poderá ser recuperada.")) return;
-   try { await q(sb.from("envios").update({ apagado_em: new Date().toISOString(), apagado_motivo: "Removido pela administradora" }).eq("id", id)); toast("Ficha movida para a Lixeira."); o.remove(); abrir(atual()); } catch (e) { erro(e); }
+   try { await q(sb.from("envios").update({ apagado_em: new Date().toISOString(), apagado_motivo: "Removido pela administradora" }).eq("id", id)); toast("Ficha movida para a Lixeira."); o.remove(); reabrir(); } catch (e) { erro(e); }
   };
   corpo.push(h("div", { class: "chips" }, h("button", { class: "btn sm green", type: "button", onclick: muda("aprovada") }, ic("check"), "Aprovado"), h("button", { class: "btn sm sec", type: "button", onclick: muda("vista") }, "Marcar como visto"), h("button", { class: "btn sm red", type: "button", onclick: muda("recusada") }, ic("x"), "Recusar"), h("button", { class: "btn sm red", type: "button", onclick: lixeira }, ic("trash"), "Mover para a Lixeira")));
  }
@@ -1388,7 +1398,7 @@ TELAS.cadastros = async (c) => {
 
 /* ---------- 3. Prestadores ---------- */
 TELAS.prestadores = async (c) => {
- const f = FILTRO.prestadores || "todos"; delete FILTRO.prestadores;
+ const vl = lugar("prestadores"), f = vl ? vl.f : FILTRO.prestadores || "todos"; delete FILTRO.prestadores;
  const ls = await q(sb.from("leads").select("id,nome,categoria,sub,status,tel,bairro,atualizado,vinculo,cortesia_ate,situacao_cadastral,situacao_operacional").in("status", CADASTRADOS).is("apagado_em", null).order("atualizado", { ascending: false, nullsFirst: false }).limit(500));
  // Busca os serviços específicos cadastrados no perfil público, sem depender do resumo genérico do lead.
  const ids = ls.map((l) => l.id);
@@ -1413,12 +1423,12 @@ TELAS.prestadores = async (c) => {
   return unicos.slice(0, 2).join(", ") || "Serviço não informado";
  };
  const grupos = { todos: ["Todos", () => true], ativos: ["Ativos", (l) => ATIVOS.includes(l.status)], gratis: ["Gratuitos e cortesias", (l) => ["gratuito", "cortesia"].includes(l.vinculo)], recebem: ["Recebem pedidos", (l) => elegivel(l)[0]], aprovado: ["Aguardando pagamento", (l) => l.status === "aprovado"], analise: ["Aguardando aprovação", (l) => ["cadastro", "ficha"].includes(l.status)], nosite: ["Publicados", (l) => l.status === "nosite"] };
- let txt = "";
+ let txt = vl ? vl.t : "";
  cab(c, "Prestadores", "Profissionais que fizeram cadastro, foram aprovados ou estão ativos.", h("button", { class: "btn sm", type: "button", onclick: novoPrestador }, ic("plus"), "Novo prestador"));
  const lista = h("div");
- const desenha = () => { const fil = ls.filter(grupos[f][1]).filter((l) => !txt || (l.nome + " " + servicoExibicao(l) + " " + l.bairro + " " + l.tel).toLowerCase().includes(txt));
+ const desenha = () => { LUGAR.prestadores = { f, t: txt }; const fil = ls.filter(grupos[f][1]).filter((l) => !txt || (l.nome + " " + servicoExibicao(l) + " " + l.bairro + " " + l.tel).toLowerCase().includes(txt));
   lista.replaceChildren(tabela([["Nome", (l) => l.nome], ["Profissão / serviços", (l) => servicoExibicao(l)], ["Bairro", (l) => l.bairro], ["Situação", (l) => stPill(l.status)], ["Pedidos recebidos", (l) => pedPill(l)], ["Última mudança", (l) => DIA(l.atualizado)]], fil, (l) => detLead(l.id))); };
- const busca = h("input", { class: "inp", type: "search", placeholder: "Filtrar por nome, serviço, bairro…", oninput: (e) => { txt = e.target.value.toLowerCase(); desenha(); } });
+ const busca = h("input", { class: "inp", type: "search", placeholder: "Filtrar por nome, serviço, bairro…", value: txt, oninput: (e) => { txt = e.target.value.toLowerCase(); desenha(); } });
  c.append(h("div", { class: "card" }, h("div", { class: "filtros" }, busca, h("div", { class: "chips" }, Object.entries(grupos).map(([k, [t, fn]]) => h("button", { class: "chip" + (k === f ? " on" : ""), type: "button", onclick: () => { FILTRO.prestadores = k; abrir("prestadores"); } }, t + " (" + ls.filter(fn).length + ")")))), h("div", { style: "height:12px" }), lista));
  desenha();
 };
@@ -1440,7 +1450,7 @@ async function novoPrestador() {
   const ja = await q(sb.from("leads").select("id,nome").eq("tel", tel).limit(1)).catch(() => []);
   if (ja && ja.length) { msg.className = "msg err"; msg.textContent = "Esse WhatsApp já está cadastrado: " + ja[0].nome + "."; return; }
   try { await q(sb.from("leads").insert({ id: "m-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nome: f.nome.value.trim(), primeiro: f.nome.value.trim().split(/\s+/)[0], tel, categoria: f.categoria.value.trim() || "Não informado", sub: f.sub.value.trim(), bairro: f.bairro.value.trim(), email: f.email.value.trim().toLowerCase(), status: ["gratuito", "cortesia"].includes(vinc.value) ? "liberado" : (vinc.value ? "aprovado" : "cadastro"), ...(vinc.value ? { vinculo: vinc.value, cortesia_ate: vinc.value === "cortesia" ? cort.value || null : null } : {}), manual: true, origem: "Cadastro à mão", responsavel: EU.id }));
-   toast("Prestador cadastrado."); o.remove(); if (atual() === "prestadores" || atual() === "visao") abrir(atual()); } catch (er) { msg.className = "msg err"; msg.textContent = er.message; } };
+   toast("Prestador cadastrado."); o.remove(); if (atual() === "prestadores" || atual() === "visao") reabrir(); } catch (er) { msg.className = "msg err"; msg.textContent = er.message; } };
 }
 
 /* ---------- 4. Clientes ---------- */
@@ -1552,7 +1562,7 @@ const waCheio = (m) => String(m.texto_enviado || m.texto || "").replace(/\n(\[[^
 const WA_CORES = ["#F79009", "#7A5AF8", "#EE46BC", "#2E90FA", "#12B76A", "#F04438", "#0BA5EC", "#875BF7"];
 const WA_AUTO = /(agrade(c|ç)(e|o|emos) (o |seu |pelo |pela )?(seu )?contato|agrade(c|ç)emos (a |sua |pela )?mensagem|retorn(o|arei|aremos|ando) (sua mensagem|seu contato|o contato|assim que|o mais breve|em breve)|responde(rei|remos) (o mais breve|assim que|em breve)|n[aã]o (estou|estamos) dispon[ií]ve(l|is)|no momento n[aã]o (estamos|estou|podemos|posso) (atender|responder)|(estou|estamos) ausente|hor[aá]rio de (funcionamento|atendimento)|mensagem autom[aá]tica|assistente virtual|nosso atendimento (e|é) de|bem[- ]vind[oa])/i;
 TELAS.whatsapp = async (c) => {
- const f = FILTRO.whatsapp || "todas"; delete FILTRO.whatsapp;
+ const f = FILTRO.whatsapp || "todas"; delete FILTRO.whatsapp; LUGAR.whatsapp = { f };
  const ms = await q(sb.from("mensagens").select("id,lead_id,telefone,direcao,tipo,texto,situacao,erro,criado,texto_enviado").order("criado", { ascending: false }).limit(800));
  const conv = {}; for (const m of ms) { const k = m.telefone || "?"; if (!conv[k]) conv[k] = { tel: k, lead_id: m.lead_id, ultima: m, n: 0, rec: 0, novas: 0, fechou: false }; const x = conv[k]; x.n++;
   if (m.direcao === "recebida") { x.rec++; if (!x.fechou && !WA_AUTO.test(m.texto || "")) x.novas++; } else x.fechou = true; if (!x.lead_id && m.lead_id) x.lead_id = m.lead_id; }
@@ -1676,7 +1686,7 @@ async function excluirConversa(x, nome) {
  try { const atualOc = String((await q(sb.from("config").select("valor").eq("chave", "conversas_ocultas").maybeSingle()).catch(() => null))?.valor || "");
   const t = soDig(x.tel).slice(-11); const novo = atualOc.split(",").filter((p) => p && p.split(":")[0] !== t).concat(t + ":" + Date.now()).join(",");
   await q(sb.from("config").upsert({ chave: "conversas_ocultas", valor: novo }, { onConflict: "chave" }));
-  toast("Conversa excluída."); document.querySelectorAll(".ovl").forEach((o) => o.remove()); abrir(atual()); } catch (e) { erro(e); }
+  toast("Conversa excluída."); document.querySelectorAll(".ovl").forEach((o) => o.remove()); reabrir(); } catch (e) { erro(e); }
 }
 /* ---------- conversa no estilo WhatsApp ---------- */
 const WA_HORA = (s) => new Date(s).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
@@ -1765,7 +1775,7 @@ async function conversa(x, nome) {
  const menu = h("div", { class: "wa-menu", hidden: true });
  let timer = null;
  let mudouTipo = false;
- const fechar = () => { clearInterval(timer); o.remove(); document.removeEventListener("keydown", tecla); if (mudouTipo) { document.querySelectorAll(".ovl").forEach((e) => e.remove()); abrir(atual()); return; } if (anterior && anterior.isConnected) anterior.focus(); };
+ const fechar = () => { clearInterval(timer); o.remove(); document.removeEventListener("keydown", tecla); if (mudouTipo) { document.querySelectorAll(".ovl").forEach((e) => e.remove()); reabrir(); return; } if (anterior && anterior.isConnected) anterior.focus(); };
  const tecla = (e) => { if (e.key === "Escape") { if (!menu.hidden) menu.hidden = true; else fechar(); } };
  const btMenu = h("button", { class: "wa-ib", type: "button", "aria-label": "Mais opções", onclick: (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; } }, ic("more"));
  const o = h("div", { class: "ovl wa-ovl", onclick: (e) => { if (e.target === o) fechar(); if (!menu.contains(e.target)) menu.hidden = true; } },
@@ -2095,7 +2105,7 @@ TELAS.prospeccao = async (c) => {
  const st = await q(sb.rpc("resumo_status")); const cont = {}; st.filter((r) => r.categoria !== "Cliente (pedido de serviço)").forEach((r) => cont[r.status] = (cont[r.status] || 0) + Number(r.n));
  const ordem = ["novo", "enviada", "follow-up", "respondeu", "interessado", "negociando", "quase-fechado", "cadastro", "ficha", "aprovado", "assinou", "nosite", "sem-interesse", "numero-errado", "sem-whatsapp", "nao-contatar", "fora-do-perfil"];
  const max = Math.max(1, ...ordem.filter((k) => k !== "novo").map((k) => cont[k] || 0));
- let filtro = FILTRO.prospeccao || ""; delete FILTRO.prospeccao; let txt = "", pg = 0; const POR = 50;
+ const vl = lugar("prospeccao"); let filtro = vl ? vl.f : FILTRO.prospeccao || ""; delete FILTRO.prospeccao; let txt = vl ? vl.t : "", pg = vl ? vl.p : 0; const POR = 50;
  cab(c, "Funil de prestadores", admin() ? "Acompanhe os prestadores desde a primeira abordagem até a ativação. Cada mensagem enviada com sucesso movimenta o contato automaticamente." : "Os contatos que estão com você.");
  if (admin()) c.append(await cardSegmento());
  c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("target"), "Funil"), h("span", { class: "msg", text: N(cont.novo || 0) + " contatos ainda sem abordagem" })),
@@ -2103,22 +2113,23 @@ TELAS.prospeccao = async (c) => {
    h("span", { text: STATUS[k] || k }), h("span", { class: "bar" }, h("span", { style: "width:" + Math.max(2, (cont[k] || 0) / max * 100) + "%" })), h("b", { text: N(cont[k]) }))))));
  const sel = h("select", { class: "sel" }, h("option", { value: "", text: "Todas as situações (menos novos)" }), ordem.map((k) => h("option", { value: k, text: (STATUS[k] || k) + " (" + N(cont[k] || 0) + ")", selected: k === filtro })));
  const busca = h("input", { class: "inp", type: "search", placeholder: "Nome, telefone ou serviço" });
- const lista = h("div"), pag = h("div", { class: "pag" });
+ busca.value = txt; const lista = h("div"), pag = h("div", { class: "pag" });
  c.append(h("div", { class: "card" }, h("div", { class: "filtros" }, busca, sel), h("div", { style: "height:12px" }), lista, pag));
  sel.onchange = () => { filtro = sel.value; pg = 0; carregar(); };
  let t; busca.oninput = () => { clearTimeout(t); t = setTimeout(() => { txt = busca.value.trim(); pg = 0; carregar(); }, 300); };
  async function carregar() {
-  sel.value = filtro; lista.replaceChildren(h("div", { class: "load", text: "Carregando…" }));
+  LUGAR.prospeccao = { f: filtro, t: txt, p: pg }; sel.value = filtro; lista.replaceChildren(h("div", { class: "load", text: "Carregando…" }));
   let qq = sb.from("leads").select("id,nome,categoria,sub,status,tel,bairro,atualizado,temperatura", { count: "exact" }).is("apagado_em", null).not("id", "like", "cli-%");
   if (filtro) qq = qq.eq("status", filtro); else qq = qq.neq("status", "novo").neq("status", "lixeira");
   if (txt) { const d = soDig(txt); qq = d.length >= 6 ? qq.like("tel", "%" + d + "%") : qq.or(`nome.ilike.%${txt.replace(/[%,()]/g, "")}%,sub.ilike.%${txt.replace(/[%,()]/g, "")}%`); }
   const { data, error, count } = await qq.order("atualizado", { ascending: false, nullsFirst: false }).range(pg * POR, pg * POR + POR - 1);
+  if (pg > 0 && (error ? error.code === "PGRST103" : !data.length)) { pg--; return carregar(); }
   if (error) { lista.replaceChildren(vazio("Erro ao carregar.", error.message)); return; }
   lista.replaceChildren(tabela([["Nome", (l) => l.nome], ["Serviço", (l) => l.sub || l.categoria], ["Bairro", (l) => l.bairro], ["Situação", (l) => stPill(l.status)], ["Temperatura", (l) => l.temperatura == null ? "" : l.temperatura + "°"], ["Última mudança", (l) => DIA(l.atualizado)]], data, (l) => detLead(l.id)));
   const tot = count || 0; pag.replaceChildren(h("span", { text: N(Math.min(tot, pg * POR + 1)) + "–" + N(Math.min(tot, (pg + 1) * POR)) + " de " + N(tot) }),
    h("button", { class: "btn sm sec", type: "button", disabled: pg === 0, onclick: () => { pg--; carregar(); } }, "Anterior"), h("button", { class: "btn sm sec", type: "button", disabled: (pg + 1) * POR >= tot, onclick: () => { pg++; carregar(); } }, "Próxima"));
  }
- carregar();
+ await carregar();
 };
 
 
@@ -2179,14 +2190,14 @@ TELAS.funil_clientes = async (c) => {
   .concat(apr.filter((a) => !tem.has(chave(a.tel)) && !lixo(a.tel) && !prest(a.tel)).map((a) => ({ tel: a.tel, nome: nomeDe(a.tel, a.nome), serv: "", bairro: "", et: "apresentacao", msgs: 1, quando: a.enviado_em })))
   .sort((a, b) => new Date(b.quando || 0) - new Date(a.quando || 0));
  const cont = {}; todos.forEach((t) => cont[t.et] = (cont[t.et] || 0) + 1); const max = Math.max(1, ...Object.values(cont));
- let filtro = "", txt = "", pg = 0; const POR = 50;
+ const vl = lugar("funil_clientes"); let filtro = vl ? vl.f : "", txt = vl ? vl.t : "", pg = vl ? vl.p : 0; const POR = 50;
  if (card) c.append(card);
  c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("target"), "Funil"), h("span", { class: "msg", text: N(todos.length) + " contatos no funil" + (admin() ? " · " + N(nAg.fila) + " ainda não contatados" : "") }), admin() ? h("button", { class: "btn sm sec", type: "button", style: "margin-left:auto", onclick: () => { filtro = "fila"; pg = 0; carregar(); lista.scrollIntoView({ block: "center" }); } }, "Ver não contatados") : null),
   h("div", { class: "funil" }, etapas.filter(([k]) => cont[k]).map(([k, l]) => h("button", { class: "fb", type: "button", style: "border:0;background:transparent;text-align:left;padding:0", onclick: () => { filtro = k; pg = 0; carregar(); } },
    h("span", { text: l }), h("span", { class: "bar" }, h("span", { style: "width:" + Math.max(2, cont[k] / max * 100) + "%" })), h("b", { text: N(cont[k]) }))))));
  const sel = h("select", { class: "sel" }, h("option", { value: "", text: "Todas as situações (já contatados)" }), admin() ? [h("option", { value: "fila", text: "Ainda não contatados (" + N(nAg.fila) + ")" }), h("option", { value: "fora", text: "Fora da fila de envio (" + N(nAg.fora) + ")" })] : null, etapas.map(([k, l]) => h("option", { value: k, text: l + " (" + N(cont[k] || 0) + ")" })));
  const busca = h("input", { class: "inp", type: "search", placeholder: "Nome, telefone ou serviço" });
- const lista = h("div"), pag = h("div", { class: "pag" });
+ busca.value = txt; const lista = h("div"), pag = h("div", { class: "pag" });
  c.append(h("div", { class: "card" }, h("div", { class: "filtros" }, busca, sel), h("div", { style: "height:12px" }), lista, pag));
  sel.onchange = () => { filtro = sel.value; pg = 0; carregar(); };
  let tb; busca.oninput = () => { clearTimeout(tb); tb = setTimeout(() => { txt = busca.value.trim().toLowerCase(); pg = 0; carregar(); }, 250); };
@@ -2203,19 +2214,21 @@ TELAS.funil_clientes = async (c) => {
  }
  let vez = 0;
  async function carregar() {
-  sel.value = filtro; const dg = soDig(txt), eu = ++vez;
+  LUGAR.funil_clientes = { f: filtro, t: txt, p: pg }; sel.value = filtro; const dg = soDig(txt), eu = ++vez;
   if (AG[filtro]) {
    lista.replaceChildren(h("div", { class: "load", text: "Carregando…" }));
    let z = agendaQ(filtro, "tel,nome,criado,pulado", { count: "exact" });
    if (txt) z = dg.length >= 6 ? z.like("tel", "%" + dg + "%") : z.ilike("nome", "%" + txt.replace(/[%_,()]/g, "") + "%");
    const { data, error, count } = await z.order("tel").range(pg * POR, pg * POR + POR - 1);
    if (eu !== vez) return;
+   if (pg > 0 && (error ? error.code === "PGRST103" : !data.length)) { pg--; return carregar(); }
    if (error) { lista.replaceChildren(vazio("Erro ao carregar.", error.message)); return; }
    mostra([["Nome", (t) => t.nome], ["Telefone", (t) => fmtTel(t.tel)], ["Situação", (t) => pill(E[t.et][1], E[t.et][2])], filtro === "fora" ? ["Motivo", (t) => t.motivo] : ["Entrou na lista", (t) => DIA(t.quando)]],
     data.map((a) => ({ tel: a.tel, nome: nomeBom(a.nome) || "Sem nome", serv: "", bairro: "", et: filtro, msgs: 0, quando: a.criado, motivo: String(a.pulado || "").replace(/^espera: /, "") })), count || 0);
    return;
   }
   const l = todos.filter((t) => (!filtro || t.et === filtro) && (!txt || (dg.length >= 6 ? soDig(t.tel).includes(dg) : (t.nome + " " + t.serv).toLowerCase().includes(txt)))), tot = l.length;
+  if (pg > 0 && pg * POR >= tot) { pg--; return carregar(); }
   mostra([["Nome", (t) => t.nome], ["Serviço", (t) => t.serv || "—"], ["Bairro", (t) => t.bairro || "—"], ["Situação", (t) => pill(E[t.et][1], E[t.et][2])], ["Mensagens", (t) => N(t.msgs)], ["Última mudança", (t) => DIA(t.quando)]], l.slice(pg * POR, pg * POR + POR), tot);
  }
  function mostra(cols, linhas, tot) {
@@ -2223,7 +2236,7 @@ TELAS.funil_clientes = async (c) => {
   pag.replaceChildren(h("span", { text: N(Math.min(tot, pg * POR + 1)) + "–" + N(Math.min(tot, (pg + 1) * POR)) + " de " + N(tot) }),
    h("button", { class: "btn sm sec", type: "button", disabled: pg === 0, onclick: () => { pg--; carregar(); } }, "Anterior"), h("button", { class: "btn sm sec", type: "button", disabled: (pg + 1) * POR >= tot, onclick: () => { pg++; carregar(); } }, "Próxima"));
  }
- carregar();
+ await carregar();
 };
 
 /* ---------- 10. Relatórios ---------- */
@@ -2324,11 +2337,11 @@ function motivoLixeira(l) {
 }
 TELAS.lixeira = async (c) => {
  cab(c, "Lixeira", "Contatos excluídos. Nada é apagado de vez: toque em um contato para ver e restaurar.");
- const busca = h("input", { class: "inp", type: "search", placeholder: "Nome, telefone ou serviço" }), lista = h("div");
+ const busca = h("input", { class: "inp", type: "search", placeholder: "Nome, telefone ou serviço", value: (lugar("lixeira") || {}).t || "" }), lista = h("div");
  c.append(h("div", { class: "card" }, h("div", { class: "filtros" }, busca), h("div", { style: "height:12px" }), lista));
  const carregar = async () => {
   let qq = sb.from("leads").select("id,nome,tel,sub,status_antes,apagado_em,anotacao", { count: "exact" }).eq("status", "lixeira").order("apagado_em", { ascending: false, nullsFirst: false }).limit(200);
-  const t = busca.value.trim(); if (t) qq = qq.or("nome.ilike.%" + t.replace(/[%,()]/g, "") + "%,tel.ilike.%" + soDig(t) + "%,sub.ilike.%" + t.replace(/[%,()]/g, "") + "%");
+  const t = busca.value.trim(); LUGAR.lixeira = { t }; if (t) qq = qq.or("nome.ilike.%" + t.replace(/[%,()]/g, "") + "%,tel.ilike.%" + soDig(t) + "%,sub.ilike.%" + t.replace(/[%,()]/g, "") + "%");
   const { data, error, count } = await qq; if (error) return erro(error);
   lista.replaceChildren(h("p", { class: "msg", text: N(count || 0) + " na lixeira" + (count > 200 ? " (mostrando 200)" : "") }),
    tabela([["Nome", (l) => l.nome], ["Motivo", (l) => pill(motivoLixeira(l), "vermelho")], ["Serviço", (l) => l.sub], ["Telefone", (l) => l.tel], ["Era", (l) => l.status_antes ? stPill(l.status_antes) : "—"], ["Excluído em", (l) => DT(l.apagado_em)]], data || [], (l) => detLead(l.id)));
