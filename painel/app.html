@@ -1561,7 +1561,11 @@ TELAS.whatsapp = async (c) => {
  const ehInteressado = (x) => ehPrestador(x) && !ehPagante(x) && ["respondeu", "interessado", "cadastro", "ficha", "aprovado"].includes(stl[x.lead_id]);
  const precisa = (x) => { const k = cli[chave(x)]; if (!k || ehPrestador(x) || k.nao_contatar || /cancel/.test(k.etapa || "") || /cancel/.test(k.funil_etapa || "")) return false;
   return !!k.dados?.envio_id && Date.now() - new Date(k.atualizado || k.criado || 0).getTime() < 15 * 864e5; };
- const nomeDe = (x) => fmtNome(nomes[x.lead_id]) || (cli[chave(x)]?.dados?.nome || "") || fmtTel(x.tel);
+ /* nome salvo na agenda da Jessica, para quem ainda não tem cadastro */
+ const agenda = {}; if (admin()) (await q(sb.from("contatos_divulgacao").select("tel,nome").neq("nome", "").limit(1000)).catch(() => [])).forEach((a) => { if (String(a.nome || "").trim()) agenda[soDig(a.tel).slice(-11)] = String(a.nome).trim(); });
+ const nomeOk = (n) => { const t = String(n || "").trim(); return /\p{L}{2}/u.test(t) && t !== "Cliente" ? t : ""; };
+ const nomeSalvo = (x) => nomeOk(nomes[x.lead_id]) || nomeOk(cli[chave(x)]?.dados?.nome) || agenda[chave(x)] || nomes[x.lead_id] || cli[chave(x)]?.dados?.nome || "";
+ const nomeDe = (x) => fmtNome(nomeSalvo(x)) || fmtTel(x.tel);
  const G = { todas: ["Todas", () => true], aguardando: ["Não respondidas", (x) => x.novas > 0], pagantes: ["⭐ Pagantes", ehPagante], clientes: ["Clientes", ehCliente], precisando: ["Precisando de serviço", precisa], interessados: ["Interessados", ehInteressado], prestadores: ["Prospecção", (x) => ehPrestador(x) && !ehPagante(x) && !ehInteressado(x)], falhas: ["Com falha", falhou] };
  // pagante esperando resposta sobe para o topo
  lista.sort((a, b) => ((ehPagante(b) && b.novas > 0) - (ehPagante(a) && a.novas > 0)) || (new Date(b.ultima.criado) - new Date(a.ultima.criado)));
@@ -1613,7 +1617,7 @@ TELAS.whatsapp = async (c) => {
    if (auto) tags.push(h("span", { class: "wal-tag auto", text: "Resposta automática" }));
    if (precisa(x)) tags.push(h("span", { class: "wal-tag ps" }, "Precisando de serviço", k?.dados?.bairro ? " · " + k.dados.bairro : ""));
    const prev = hit ? trecho(u.texto, t) : falhou(x) ? "Falhou: " + motivoFalha(u.erro)[0] : String(u.texto || "[" + (u.tipo || "mensagem") + "]").replace(/\*/g, "").replace(/\s+/g, " ").slice(0, 120);
-   return h("button", { class: "wal-row" + (ehPagante(x) ? " pg" : ehCliente(x) ? " cl" : ""), type: "button", onclick: () => conversa(x, nomes[x.lead_id] || k?.dados?.nome) },
+   return h("button", { class: "wal-row" + (ehPagante(x) ? " pg" : ehCliente(x) ? " cl" : ""), type: "button", onclick: () => conversa(x, nomeSalvo(x)) },
     h("span", { class: "wal-av", style: ini ? "background:" + cor : "" }, ini || ic("user")),
     h("span", { class: "wal-mid" },
      h("span", { class: "wal-l1" }, h("b", { text: nome }), h("small", { class: aguard ? "verde" : "", text: WA_QUANDO(u.criado) })),
