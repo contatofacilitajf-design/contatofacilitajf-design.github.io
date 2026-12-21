@@ -1539,11 +1539,13 @@ async function tentarReenvio131042() {
 }
 let BUSCA_WA = "";
 const WA_QUANDO = (s) => { const d = WA_DIA(s); return d === WA_DIA(Date.now()) ? WA_HORA(s) : d === WA_DIA(Date.now() - 864e5) ? "Ontem" : d.slice(0, 6) + d.slice(8); };
+/* texto que a pessoa recebeu (sem a linha dos botões), no lugar do código interno do modelo */
+const waCheio = (m) => String(m.texto_enviado || m.texto || "").replace(/\n(\[[^\]]+\]\s*)+$/, "");
 const WA_CORES = ["#F79009", "#7A5AF8", "#EE46BC", "#2E90FA", "#12B76A", "#F04438", "#0BA5EC", "#875BF7"];
 const WA_AUTO = /(agrade(c|ç)(e|o|emos) (o |seu |pelo |pela )?(seu )?contato|agrade(c|ç)emos (a |sua |pela )?mensagem|retorn(o|arei|aremos|ando) (sua mensagem|seu contato|o contato|assim que|o mais breve|em breve)|responde(rei|remos) (o mais breve|assim que|em breve)|n[aã]o (estou|estamos) dispon[ií]ve(l|is)|no momento n[aã]o (estamos|estou|podemos|posso) (atender|responder)|(estou|estamos) ausente|hor[aá]rio de (funcionamento|atendimento)|mensagem autom[aá]tica|assistente virtual|nosso atendimento (e|é) de|bem[- ]vind[oa])/i;
 TELAS.whatsapp = async (c) => {
  const f = FILTRO.whatsapp || "todas"; delete FILTRO.whatsapp;
- const ms = await q(sb.from("mensagens").select("id,lead_id,telefone,direcao,tipo,texto,situacao,erro,criado").order("criado", { ascending: false }).limit(800));
+ const ms = await q(sb.from("mensagens").select("id,lead_id,telefone,direcao,tipo,texto,situacao,erro,criado,texto_enviado").order("criado", { ascending: false }).limit(800));
  const conv = {}; for (const m of ms) { const k = m.telefone || "?"; if (!conv[k]) conv[k] = { tel: k, lead_id: m.lead_id, ultima: m, n: 0, rec: 0, novas: 0, fechou: false }; const x = conv[k]; x.n++;
   if (m.direcao === "recebida") { x.rec++; if (!x.fechou && !WA_AUTO.test(m.texto || "")) x.novas++; } else x.fechou = true; if (!x.lead_id && m.lead_id) x.lead_id = m.lead_id; }
  const ids = [...new Set(Object.values(conv).map((x) => x.lead_id).filter(Boolean))];
@@ -1616,7 +1618,7 @@ TELAS.whatsapp = async (c) => {
    if (ehCliente(x)) tags.push(h("span", { class: "wal-tag cl" }, "Cliente", (k?.dados?.servico || srv[x.lead_id]) ? " · " + (k?.dados?.servico || srv[x.lead_id]) : ""));
    if (auto) tags.push(h("span", { class: "wal-tag auto", text: "Resposta automática" }));
    if (precisa(x)) tags.push(h("span", { class: "wal-tag ps" }, "Precisando de serviço", k?.dados?.bairro ? " · " + k.dados.bairro : ""));
-   const prev = hit ? trecho(u.texto, t) : falhou(x) ? "Falhou: " + motivoFalha(u.erro)[0] : String(u.texto || "[" + (u.tipo || "mensagem") + "]").replace(/\*/g, "").replace(/\s+/g, " ").slice(0, 120);
+   const prev = hit ? trecho(waCheio(u), t) : falhou(x) ? "Falhou: " + motivoFalha(u.erro)[0] : String(waCheio(u) || "[" + (u.tipo || "mensagem") + "]").replace(/\*/g, "").replace(/\s+/g, " ").slice(0, 120);
    return h("button", { class: "wal-row" + (ehPagante(x) ? " pg" : ehCliente(x) ? " cl" : ""), type: "button", onclick: () => conversa(x, nomeSalvo(x)) },
     h("span", { class: "wal-av", style: ini ? "background:" + cor : "" }, ini || ic("user")),
     h("span", { class: "wal-mid" },
@@ -1693,15 +1695,17 @@ function waTicks(sit) {
 }
 function waBolha(m, primeiro) {
  const sai = m.direcao !== "recebida";
- let texto = m.texto || "[" + (m.tipo || "mensagem") + "]";
+ let texto = m.texto_enviado || m.texto || "[" + (m.tipo || "mensagem") + "]";
  let botoes = [];
  const linhas = texto.split("\n"); const ult = (linhas[linhas.length - 1] || "").trim();
  if (/^(\[[^\]]+\]\s*)+$/.test(ult)) { botoes = [...ult.matchAll(/\[([^\]]+)\]/g)].map((x) => x[1]); linhas.pop(); texto = linhas.join("\n").replace(/\s+$/, ""); }
  const corpo = h("div", { class: "wa-tx" }); corpo.innerHTML = waFormata(texto);
  const meta = h("span", { class: "wa-meta" }, WA_HORA(m.criado), sai ? waTicks(m.situacao) : null);
  const falha = /fail|falhou/.test(m.situacao || "") ? h("div", { class: "wa-falha", text: "Não entregue: " + motivoFalha(m.erro).join(": ") }) : null;
+ const et = m.texto_enviado ? (String(m.texto || "").match(/^\[([^\]]*)\]/) || [])[1] || "" : "", rot = /^(fj_|modelo|reenvio|teste)/.test(et) ? "" : et;
+ const auto = m.texto_enviado ? h("div", { style: "font-size:11.5px;color:#667781;margin-bottom:3px", text: "Mensagem automática" + (rot ? " · " + rot : "") }) : null;
  return h("div", { class: "wa-l " + (sai ? "out" : "in") },
-  h("div", { class: "wa-b" + (primeiro ? " cauda" : "") }, corpo, meta, falha,
+  h("div", { class: "wa-b" + (primeiro ? " cauda" : "") }, auto, corpo, meta, falha,
    botoes.length ? h("div", { class: "wa-bts" }, botoes.map((b) => h("div", { class: "wa-bt", text: b }))) : null));
 }
 async function conversa(x, nome) {
@@ -1766,7 +1770,7 @@ async function conversa(x, nome) {
  async function carregar(forcar) {
   const [L, M] = await Promise.all([
    x.lead_id ? q(sb.from("leads").select("id,assumir,assumir_motivo").eq("id", x.lead_id).maybeSingle()).catch(() => null) : null,
-   q(sb.from("mensagens").select("direcao,texto,situacao,erro,criado,tipo").eq("telefone", x.tel).order("criado").limit(300)).catch((e) => { if (forcar) erro(e); return null; })]);
+   q(sb.from("mensagens").select("direcao,texto,situacao,erro,criado,tipo,texto_enviado").eq("telefone", x.tel).order("criado").limit(300)).catch((e) => { if (forcar) erro(e); return null; })]);
   if (!M) return;
   const nova = JSON.stringify([L && L.assumir, M.length, M.map((m) => m.situacao).join(","), M.length && M[M.length - 1].criado]);
   if (!forcar && nova === assinatura) return;
@@ -2087,12 +2091,12 @@ TELAS.funil_clientes = async (c) => {
   for(const x of itens){
    const d=x.dados||{}, nome=d.nome||"Cliente sem nome", serv=d.servico||d.tipo||"Serviço não informado";
    const bt=h("button",{class:"row",type:"button",style:"width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left",onclick:async()=>{
-    const hist=await q(sb.from("mensagens").select("direcao,texto,situacao,criado,enviado").eq("telefone",x.tel).order("criado",{ascending:false}).limit(12)).catch(()=>[]);
+    const hist=await q(sb.from("mensagens").select("direcao,texto,situacao,criado,enviado,texto_enviado").eq("telefone",x.tel).order("criado",{ascending:false}).limit(12)).catch(()=>[]);
     gaveta(nome,
      kv([["Telefone",x.tel],["Serviço",serv],["Descrição",d.descricao||"—"],["Bairro",d.bairro||"—"],["Etapa do atendimento",x.etapa],["Mensagens enviadas",N(x.mensagens_enviadas||0)],["Última mensagem",x.ultima_mensagem_enviada_em?DT(x.ultima_mensagem_enviada_em):"—"],["Criado em",DT(x.criado)]]),
      h("div",{class:"chips",style:"margin:12px 0"},h("a",{class:"btn sm green",href:"https://wa.me/55"+x.tel,target:"_blank",rel:"noopener"},"Abrir WhatsApp")),
      h("h3",{text:"Histórico recente"}),
-     hist.length?h("div",{class:"thread"},hist.reverse().map(m=>h("div",{class:"bub "+(m.direcao==="enviada"?"out":"in")},m.texto||"Mensagem sem texto",h("small",{text:(m.direcao==="enviada"?"Enviada":"Recebida")+" · "+DT(m.enviado||m.criado)})))):vazio("Nenhuma mensagem registrada.")
+     hist.length?h("div",{class:"thread"},hist.reverse().map(m=>h("div",{class:"bub "+(m.direcao==="enviada"?"out":"in")},m.texto_enviado||m.texto||"Mensagem sem texto",h("small",{text:(m.direcao==="enviada"?"Enviada":"Recebida")+" · "+DT(m.enviado||m.criado)})))):vazio("Nenhuma mensagem registrada.")
     );
    }});
    bt.append(h("div",{class:"rt"},h("b",{text:nome}),h("small",{text:serv+" · "+x.tel}),h("small",{text:N(x.mensagens_enviadas||0)+" mensagens enviadas"})));
