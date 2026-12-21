@@ -1565,7 +1565,7 @@ TELAS.whatsapp = async (c) => {
  const G = { todas: ["Todas", () => true], aguardando: ["Não respondidas", (x) => x.novas > 0], pagantes: ["⭐ Pagantes", ehPagante], clientes: ["Clientes", ehCliente], precisando: ["Precisando de serviço", precisa], interessados: ["Interessados", ehInteressado], prestadores: ["Prospecção", (x) => ehPrestador(x) && !ehPagante(x) && !ehInteressado(x)], falhas: ["Com falha", falhou] };
  // pagante esperando resposta sobe para o topo
  lista.sort((a, b) => ((ehPagante(b) && b.novas > 0) - (ehPagante(a) && a.novas > 0)) || (new Date(b.ultima.criado) - new Date(a.ultima.criado)));
- const busca = h("input", { class: "wal-q", type: "search", placeholder: "Pesquisar nome ou telefone" }); busca.value = BUSCA_WA;
+ const busca = h("input", { class: "wal-q", type: "search", placeholder: "Pesquisar nome, telefone ou mensagem" }); busca.value = BUSCA_WA;
  const caixa = h("div", { class: "wal-list" });
  const menu = h("div", { class: "wa-menu", hidden: true }, h("button", { type: "button", onclick: () => { menu.hidden = true; novaConversa(); } }, ic("send"), "Nova conversa"),
   h("button", { id: "btnReenvio131042", type: "button", onclick: () => { menu.hidden = true; tentarReenvio131042(); } }, ic("refresh"), "Reenviar até 10 contatos com falha"),
@@ -1580,10 +1580,28 @@ TELAS.whatsapp = async (c) => {
    return h("div", { class: "wa-sis", style: "margin:8px 12px;align-self:auto;text-align:left" }, h("b", { text: "Por que falharam: " }), Object.entries(cont).sort((a, b) => b[1] - a[1]).map(([t, n]) => t + " (" + n + ")").join(" · "), ". Quem não tem WhatsApp vai para a lixeira sozinho."); })() : null,
   caixa));
  const semAc = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
- const pinta = () => { const t = semAc(busca.value.trim()), d = soDig(busca.value); BUSCA_WA = busca.value;
-  const l = lista.filter(G[f][1]).filter((x) => !t || semAc(nomeDe(x)).includes(t) || (d.length >= 3 && soDig(x.tel).includes(d)));
+ /* busca dentro das mensagens (todas, não só as mais recentes da lista) */
+ let achTxt = "", achados = {}, procurando = false, relogio = null;
+ const normB = (t) => semAc(String(t || "").replace(/\*/g, "")).replace(/’/g, "'").replace(/\s+/g, " ");
+ const trecho = (txt, t) => { const o = String(txt || "").replace(/\*/g, "").replace(/\s+/g, " ").normalize("NFC"), i = normB(o).indexOf(t); if (i < 0) return o.slice(0, 120);
+  const a = Math.max(0, i - 25); return [(a ? "…" : "") + o.slice(a, i), h("mark", { style: "background:#FFE58A;color:inherit;border-radius:3px", text: o.slice(i, i + t.length) }), o.slice(i + t.length, i + t.length + 90)]; };
+ const procura = async (txt) => { const t = normB(txt.trim());
+  try { const rs = await q(sb.rpc("buscar_mensagens", { p_texto: txt.trim() }));
+   const falta = [...new Set(rs.map((m) => m.lead_id).filter((i) => i && !(i in nomes)))];
+   if (falta.length) (await q(sb.from("leads").select("id,nome,status,sub,categoria,vinculo").in("id", falta))).forEach((l) => { nomes[l.id] = l.nome; stl[l.id] = l.status; srv[l.id] = l.sub || l.categoria || ""; vin[l.id] = l.vinculo || ""; });
+   if (normB(busca.value.trim()) !== t) return; // já digitou outra coisa
+   achados = {}; rs.forEach((m) => { achados[m.telefone] = m; }); achTxt = t;
+  } catch (e) { if (normB(busca.value.trim()) !== t) return; achados = {}; achTxt = t; erro(e); }
+  procurando = false; pinta(); };
+ const digitou = () => { clearTimeout(relogio); const t = normB(busca.value.trim()); procurando = t.length >= 3 && t !== achTxt; if (procurando) relogio = setTimeout(() => procura(busca.value), 350); pinta(); };
+ const pinta = () => { const t = normB(busca.value.trim()), d = soDig(busca.value); BUSCA_WA = busca.value;
+  const ach = t.length >= 3 && t === achTxt ? achados : {};
+  const porNome = (x) => normB(nomeDe(x)).includes(t) || (d.length >= 3 && soDig(x.tel).includes(d) && !/[a-z]/.test(t));
+  const naLista = new Set(lista.map((x) => x.tel));
+  const extras = Object.values(ach).filter((m) => !naLista.has(m.telefone)).map((m) => ({ tel: m.telefone, lead_id: m.lead_id, ultima: m, n: 1, rec: 0, novas: 0 })).filter((x) => chave(x) !== "32988062217" && stl[x.lead_id] !== "lixeira" && !lixo.has(chave(x)));
+  const l = lista.concat(extras).filter(G[f][1]).filter((x) => !t || porNome(x) || ach[x.tel]);
   caixa.replaceChildren(...(l.length ? l.map((x) => {
-   const nome = nomeDe(x), k = cli[chave(x)], u = x.ultima, sai = u.direcao !== "recebida", aguard = !sai && x.novas > 0, auto = !sai && WA_AUTO.test(u.texto || "");
+   const nome = nomeDe(x), k = cli[chave(x)], hit = t && !porNome(x) ? ach[x.tel] : null, u = hit || x.ultima, sai = u.direcao !== "recebida", aguard = !sai && x.novas > 0, auto = !sai && WA_AUTO.test(u.texto || "");
    const ini = String(nome).replace(/[()\d\s-]/g, "") ? String(nome).trim().split(/\s+/).slice(0, 2).map((p) => p[0].toUpperCase()).join("") : "";
    const cor = WA_CORES[[...chave(x)].reduce((a, ch) => a + Number(ch), 0) % WA_CORES.length];
    const tags = [];
@@ -1594,15 +1612,15 @@ TELAS.whatsapp = async (c) => {
    if (ehCliente(x)) tags.push(h("span", { class: "wal-tag cl" }, "Cliente", (k?.dados?.servico || srv[x.lead_id]) ? " · " + (k?.dados?.servico || srv[x.lead_id]) : ""));
    if (auto) tags.push(h("span", { class: "wal-tag auto", text: "Resposta automática" }));
    if (precisa(x)) tags.push(h("span", { class: "wal-tag ps" }, "Precisando de serviço", k?.dados?.bairro ? " · " + k.dados.bairro : ""));
-   const prev = falhou(x) ? "Falhou: " + motivoFalha(u.erro)[0] : String(u.texto || "[" + (u.tipo || "mensagem") + "]").replace(/\*/g, "").replace(/\s+/g, " ").slice(0, 120);
+   const prev = hit ? trecho(u.texto, t) : falhou(x) ? "Falhou: " + motivoFalha(u.erro)[0] : String(u.texto || "[" + (u.tipo || "mensagem") + "]").replace(/\*/g, "").replace(/\s+/g, " ").slice(0, 120);
    return h("button", { class: "wal-row" + (ehPagante(x) ? " pg" : ehCliente(x) ? " cl" : ""), type: "button", onclick: () => conversa(x, nomes[x.lead_id] || k?.dados?.nome) },
     h("span", { class: "wal-av", style: ini ? "background:" + cor : "" }, ini || ic("user")),
     h("span", { class: "wal-mid" },
      h("span", { class: "wal-l1" }, h("b", { text: nome }), h("small", { class: aguard ? "verde" : "", text: WA_QUANDO(u.criado) })),
-     h("span", { class: "wal-l2" }, h("span", { class: "wal-pv" + (falhou(x) ? " err" : "") }, sai && !falhou(x) ? waTicks(u.situacao) : null, prev), aguard ? h("span", { class: "wal-badge", text: String(x.novas) }) : null),
+     h("span", { class: "wal-l2" }, h("span", { class: "wal-pv" + (falhou(x) && !hit ? " err" : "") }, sai && !falhou(x) ? waTicks(u.situacao) : null, prev), aguard ? h("span", { class: "wal-badge", text: String(x.novas) }) : null),
      tags.length ? h("span", { class: "wal-tags" }, tags) : null));
-  }) : [h("div", { class: "wa-sis", style: "margin:30px auto", text: t ? "Nenhuma conversa encontrada com essa busca." : "Nenhuma conversa nesta etiqueta." })])); };
- busca.oninput = pinta; pinta();
+  }) : [h("div", { class: "wa-sis", style: "margin:30px auto", text: procurando ? "Procurando nas mensagens…" : t ? "Nenhuma conversa encontrada com essa busca." : "Nenhuma conversa nesta etiqueta." })])); };
+ busca.oninput = digitou; digitou();
 };
 const MODELOS_WA = {
  fj_indicacao: { t: "Indicação", campos: ["Nome da pessoa", "Quem indicou", "Serviço com demanda"], texto: "Oi, {1}! O {2} te indicou para a Facilita JF. Somos uma plataforma que indica profissionais para clientes de Juiz de Fora. Quer fazer parte da nossa equipe? Temos pedidos de {3} e passamos a demanda para você." },
