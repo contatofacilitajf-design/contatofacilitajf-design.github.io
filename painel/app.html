@@ -2131,11 +2131,12 @@ async function cardClientesDia() {
  const [cf, fila, fora, env] = await Promise.all([
   q(sb.from("config").select("chave,valor").in("chave", ["divulgacao_contatos_ligada", "divulgacao_limite_dia"])),
   conta((x) => x.is("enviado_em", null).is("pulado", null)), conta((x) => x.is("enviado_em", null).not("pulado", "is", null)),
-  q(sb.from("contatos_divulgacao").select("enviado_em,situacao").gte("enviado_em", new Date(Date.now() - 7 * 864e5).toISOString()).order("enviado_em", { ascending: false }).limit(1000))]);
+  /* pela mensagem, não pela agenda: a Meta avisa a falha depois do envio */
+  q(sb.from("mensagens").select("criado,situacao").eq("modelo", "fj_apresentacao_contatos").eq("direcao", "enviada").gte("criado", new Date(Date.now() - 7 * 864e5).toISOString()).order("criado", { ascending: false }).limit(1000))]);
  const C = Object.fromEntries(cf.map((x) => [x.chave, x.valor])), lim = C.divulgacao_limite_dia;
  let ligada = (C.divulgacao_contatos_ligada || "sim") === "sim", max = lim == null || lim === "" ? DIV_CLIENTES.teto : Math.min(DIV_CLIENTES.teto, Number(lim) || 0);
  const dias = Array.from({ length: 7 }, (_, i) => DIA_SP(Date.now() - i * 864e5)); const D = Object.fromEntries(dias.map((d) => [d, { ok: 0, falhou: 0 }]));
- env.forEach((x) => { const d = D[DIA_SP(x.enviado_em)]; if (d) d[x.situacao === "falhou" ? "falhou" : "ok"]++; });
+ env.forEach((x) => { const d = D[DIA_SP(x.criado)]; if (d) d[/fail|falhou/.test(x.situacao || "") ? "falhou" : "ok"]++; });
  const hoje = D[dias[0]], st = h("div", { class: "msg" }), maxV = h("div", { class: "v" }), pausa = h("button", { class: "btn sm sec", type: "button" }), bt = h("button", { class: "btn sm", type: "button" }, ic("check"), "Salvar");
  const qtd = h("input", { class: "inp", type: "number", min: "0", max: String(DIV_CLIENTES.teto), inputmode: "numeric", value: String(max), id: "qtdClientes" });
  const pinta = () => { st.textContent = ligada ? "WhatsApp ligado: até " + max + " por dia, divididas entre " + DIV_CLIENTES.horas.join(", ") + "." : "WhatsApp pausado. Ao salvar, ele liga de novo."; pausa.hidden = !ligada; pausa.textContent = "Pausar"; maxV.textContent = N(ligada ? max : 0); };
