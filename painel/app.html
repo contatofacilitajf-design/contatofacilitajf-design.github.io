@@ -1680,17 +1680,21 @@ async function conversa(x, nome) {
    corpo, pe));
  document.body.append(o); document.addEventListener("keydown", tecla);
 
- const txt = h("textarea", { class: "wa-in", rows: 1, placeholder: "Mensagem" });
+ const txt = h("textarea", { class: "wa-in", rows: 1, placeholder: "Mensagem", title: "Enter envia, Shift+Enter pula linha" });
  const enviar = h("button", { class: "wa-send", type: "button", "aria-label": "Enviar" }, ic("send"));
  const aviso = h("div", { class: "wa-aviso", hidden: true });
  txt.addEventListener("input", () => { txt.style.height = "auto"; txt.style.height = Math.min(txt.scrollHeight, 140) + "px"; });
- enviar.onclick = async () => { const t = txt.value.trim(); if (!t || !x.lead_id) return; enviar.disabled = true; aviso.hidden = true;
-  const prov = waBolha({ direcao: "enviada", texto: t, criado: new Date().toISOString(), situacao: "" }, false); prov.classList.add("pend"); corpo.append(prov); corpo.scrollTop = corpo.scrollHeight;
+ // No computador: Enter envia e Shift+Enter pula linha. No celular o Enter continua pulando linha.
+ const comTeclado = () => matchMedia("(hover:hover) and (pointer:fine)").matches;
+ txt.addEventListener("keydown", (e) => { if (e.key !== "Enter" || e.shiftKey || e.isComposing || !comTeclado()) return; e.preventDefault(); if (!e.repeat && !enviar.disabled) enviar.click(); });
+ enviar.onclick = async () => { const t = txt.value.trim(); if (!t || !x.lead_id || enviar.disabled) return; enviar.disabled = true; aviso.hidden = true;
+  txt.value = ""; txt.style.height = "auto";
+  const prov = waBolha({ direcao: "enviada", texto: t, criado: new Date().toISOString(), situacao: "" }, false); prov.classList.add("pend"); corpo.append(prov); corpo.scrollTop = corpo.scrollHeight; let enviado = false;
   try { const { data: { session } } = await sb.auth.getSession();
    const r = await fetch("https://xykztgmsdsztlljkruqx.supabase.co/functions/v1/robo-whatsapp?acao=responder", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ lead_id: x.lead_id, texto: t }) });
    const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.erro || "não enviou");
-   txt.value = ""; txt.style.height = "auto"; await carregar(true);
-  } catch (e) { prov.remove(); aviso.hidden = false; aviso.textContent = "Não enviou: " + e.message; } finally { enviar.disabled = false; } };
+   enviado = true; await carregar(true);
+  } catch (e) { if (!enviado) { prov.remove(); txt.value = txt.value ? t + "\n" + txt.value : t; txt.dispatchEvent(new Event("input")); aviso.hidden = false; aviso.textContent = "Não enviou: " + e.message; } } finally { enviar.disabled = false; if (comTeclado() && txt.isConnected) txt.focus(); } };
 
  function montaMenu() {
   menu.replaceChildren();
