@@ -948,7 +948,7 @@ TELAS.visao = async (c) => {
  c.append(h("div", { class: "grid2" }, evol, sit));
 
  // pedidos em andamento + atividades
- const peds = await q(sb.from("envios").select("id,criado,dados,etapa").eq("tipo", "pedido").not("etapa", "in", "(feito,avaliado,cancelado)").order("criado", { ascending: false }).limit(5));
+ const peds = await q(sb.from("envios").select("id,criado,dados,etapa").eq("tipo", "pedido").is("apagado_em", null).not("etapa", "in", "(feito,avaliado,cancelado)").order("criado", { ascending: false }).limit(5));
  const corIco = ["#FFE9D6:#E8590C", "#EFE7FE:#7A3FF2", "#E3F7EC:#12B76A", "#FDE7EF:#D6336C", "#E6EEFF:#1652F0"];
  const cPed = h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Pedidos em andamento" }), h("button", { class: "lk", type: "button", onclick: () => abrir("pedidos") }, "Ver todos", ic("arrow"))),
   peds.length ? h("div", { class: "rows" }, peds.map((p, i) => { const d = p.dados || {}; const [bg, fg] = corIco[i % 5].split(":");
@@ -1437,7 +1437,7 @@ async function novoPrestador() {
 
 /* ---------- 4. Clientes ---------- */
 TELAS.clientes = async (c) => {
- const ps = await q(sb.from("envios").select("id,criado,dados,etapa").eq("tipo", "pedido").order("criado", { ascending: false }).limit(1000));
+ const ps = await q(sb.from("envios").select("id,criado,dados,etapa").eq("tipo", "pedido").is("apagado_em", null).order("criado", { ascending: false }).limit(1000));
  const M = {}; for (const p of ps) { const d = p.dados || {}; const k = soDig(d.WhatsApp) || ("sem-" + p.id); (M[k] = M[k] || { nome: d.Nome, tel: d.WhatsApp, bairro: d.Bairro, pedidos: [], ultimo: p.criado }).pedidos.push(p); }
  const cl = Object.values(M);
  cab(c, "Clientes", "Quem pediu serviço pelo site. Cada cliente é contado uma vez pelo WhatsApp.", h("button", { class: "btn sm sec", type: "button", onclick: () => csv("clientes", COLS, cl) }, ic("dl"), "Baixar CSV"));
