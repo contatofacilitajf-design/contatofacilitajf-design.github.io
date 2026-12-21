@@ -1310,6 +1310,28 @@ function cardEncaminhamentos(e) {
   h("p", { class: "msg", style: "margin:10px 0 0" }, h("b", { text: "Cliente: " }),
    cli.length ? "recebeu os contatos em " + cli.map((m) => DT(m.criado) + " (" + (SIT_MSG[m.situacao] || [m.situacao])[0].toLowerCase() + ")").join(", ") : "ainda não recebeu contatos de profissionais."));
 }
+/* Resultado do atendimento: foi pela Facilita, quem fez e a nota (1 a 5) que o cliente deu para a plataforma */
+const NOTA = (n) => "★".repeat(n) + "☆".repeat(5 - n) + " " + n + "/5";
+function cardResultado(E, prest, feito) {
+ const op = (v, t, sel) => h("option", { value: v, text: t, selected: sel });
+ const fac = h("select", { class: "sel", "aria-label": "O serviço foi pela Facilita?" }, op("", "Ainda não sei", E.pela_facilita == null), op("sim", "Sim, foi pela Facilita", E.pela_facilita === true), op("nao", "Não foi pela Facilita", E.pela_facilita === false));
+ const vistos = new Map(); prest.forEach((m) => { if (m.lead_id && !vistos.has(m.lead_id)) vistos.set(m.lead_id, m.nome); });
+ if (E.prestador_id && !vistos.has(E.prestador_id)) vistos.set(E.prestador_id, "Prestador já registrado");
+ const quem = h("select", { class: "sel", "aria-label": "Quem fez o serviço?" }, op("", "Não informado", !E.prestador_id), [...vistos].map(([k, t]) => op(k, t, E.prestador_id === k)));
+ const nota = h("select", { class: "sel", "aria-label": "Nota do cliente para a Facilita" }, op("", "Sem nota ainda", !E.avaliacao), [5, 4, 3, 2, 1].map((n) => op(String(n), NOTA(n), E.avaliacao === n)));
+ const txt = h("textarea", { class: "inp", rows: 2, placeholder: "O que o cliente falou (opcional)" }); txt.value = E.avaliacao_texto || "";
+ const nome = fmtNome((E.dados || {}).Nome || "").split(" ")[0];
+ const perg = "Oi" + (nome ? ", " + nome : "") + "! Que bom que deu certo 😊 Me ajuda com duas perguntas rápidas?\n\n1. O serviço foi feito por um profissional que a Facilita indicou? Qual o nome dele?\n2. De 1 a 5, que nota você dá para a Facilita JF?\n\nSe quiser, conta também o que podemos melhorar.";
+ const salvar = h("button", { class: "btn sm", type: "button", onclick: async () => { salvar.disabled = true;
+  try { const n = nota.value ? Number(nota.value) : null, pf = fac.value === "sim" ? true : fac.value === "nao" ? false : null;
+   const u = { pela_facilita: pf, prestador_id: quem.value || null, avaliacao: n, avaliacao_texto: txt.value.trim() || null };
+   const et = n ? "avaliado" : E.etapa === "avaliado" ? "feito" : pf === true && !["feito", "cancelado"].includes(E.etapa) ? "feito" : null;
+   if (et && et !== E.etapa) { u.etapa = et; u.etapa_quando = new Date().toISOString(); }
+   await q(sb.from("envios").update(u).eq("id", E.id)); toast("Resultado salvo."); feito(); } catch (e) { erro(e); } finally { salvar.disabled = false; } } }, "Salvar resultado");
+ const fld = (t, x) => h("div", { class: "fld" }, h("label", { text: t }), x);
+ return h("div", { class: "card" }, h("h3", { text: "Resultado do atendimento" }), fld("O serviço foi pela Facilita?", fac), fld("Quem fez o serviço?", quem), fld("Nota do cliente para a Facilita", nota), fld("Comentário do cliente", txt),
+  h("div", { class: "chips" }, salvar, h("button", { class: "btn sm sec", type: "button", onclick: () => { navigator.clipboard && navigator.clipboard.writeText(perg).then(() => toast("Pergunta copiada. Cole na conversa do cliente."), () => toast("Não consegui copiar.")); } }, "Copiar pergunta da nota")));
+}
 async function detEnvio(id) {
  const E = await q(sb.from("envios").select("*").eq("id", id).maybeSingle()).catch(erro); if (!E) return toast("Registro não encontrado.");
  const d = E.dados || {}; const tel = soDig(d.WhatsApp);
@@ -1327,7 +1349,8 @@ async function detEnvio(id) {
     h("div", { style: "display:grid;grid-template-columns:repeat(3,1fr);gap:8px" }, fs.map((k) => h("a", { href: url(k), target: "_blank", rel: "noopener" }, h("img", { src: url(k), alt: "Foto do cliente", loading: "lazy", style: "width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--line)" }))))));
   }
  }
- if (E.tipo === "pedido" && admin()) corpo.push(cardEncaminhamentos((await encaminhamentos([E.id]))[E.id]));
+ if (E.tipo === "pedido" && admin()) { const enc = (await encaminhamentos([E.id]))[E.id];
+  corpo.push(cardResultado(E, (enc && enc.prest) || [], () => { o.remove(); abrir(atual()); }), cardEncaminhamentos(enc)); }
  if (E.tipo === "pedido" && admin()) corpo.push(await blocoEncaminhar(E));
  if (E.tipo === "pedido" && admin() && !["feito", "avaliado", "cancelado"].includes(E.etapa)) corpo.push(await blocoLista(E));
  if (E.tipo !== "pedido" && admin()) {
@@ -1426,7 +1449,7 @@ TELAS.clientes = async (c) => {
 /* ---------- 5. Pedidos ---------- */
 TELAS.pedidos = async (c) => {
  const f = FILTRO.pedidos || "abertos"; delete FILTRO.pedidos;
- const ps = await q(sb.from("envios").select("id,criado,dados,etapa,prestador_id,etapa_quando").eq("tipo", "pedido").order("criado", { ascending: false }).limit(500));
+ const ps = await q(sb.from("envios").select("id,criado,dados,etapa,prestador_id,etapa_quando,pela_facilita,avaliacao").eq("tipo", "pedido").is("apagado_em", null).order("criado", { ascending: false }).limit(500));
  const G = { abertos: ["Em aberto", (p) => !["feito", "avaliado", "cancelado"].includes(p.etapa)], sem: ["Sem profissional", (p) => ["novo", "sem_prestador", null, undefined].includes(p.etapa) && !p.prestador_id],
   andamento: ["Em andamento", (p) => ["avisado", "avisados", "enviado", "orcamento", "aceito"].includes(p.etapa)], concluidos: ["Concluídos", (p) => ["feito", "avaliado"].includes(p.etapa)], cancelado: ["Cancelados", (p) => p.etapa === "cancelado"], todos: ["Todos", () => true] };
  const ENC = await encaminhamentos(ps.map((p) => p.id));
@@ -1443,8 +1466,12 @@ TELAS.pedidos = async (c) => {
    h("div", { class: "ped-2" }, d.Bairro ? h("span", null, ic("pin"), fmtNome(d.Bairro)) : null, h("span", null, ic("user"), fmtNome(d.Nome) || "Cliente"), h("span", { text: quando(p.criado) }), urg ? h("span", { class: "ped-urg", text: "Urgente" }) : (d["Para quando"] ? h("span", { text: d["Para quando"] }) : null)),
    d["Descrição"] ? h("div", { class: "ped-2", style: "color:var(--tx)", text: String(d["Descrição"]).slice(0, 140) }) : null,
    e && e.prest.length ? h("div", { class: "ped-3" }, "Enviado para ", h("b", { text: e.prest.map((m) => m.nome.split(" ")[0]).join(", ") }), e.cli.length ? " · cliente avisado ✓" : " · cliente não avisado")
-    : (G.abertos[1](p) ? h("div", { class: "ped-3 nada", text: "Nenhum prestador avisado ainda" }) : null)); };
+    : (G.abertos[1](p) ? h("div", { class: "ped-3 nada", text: "Nenhum prestador avisado ainda" }) : null),
+   G.concluidos[1](p) ? h("div", { class: "ped-3" }, p.pela_facilita === true ? "Feito pela Facilita ✓" : p.pela_facilita === false ? "Não foi pela Facilita" : "Falta saber se foi pela Facilita", " · ", h("b", { text: p.avaliacao ? NOTA(p.avaliacao) : "sem nota" })) : null); };
  const lista = ps.filter(G[f][1]);
+ const conc = ps.filter(G.concluidos[1]), notas = conc.filter((p) => p.avaliacao).map((p) => p.avaliacao);
+ if (conc.length) c.append(h("div", { class: "card" }, h("h3", { text: "Resultado dos pedidos" }), h("div", { class: "chips" }, pill("Concluídos: " + conc.length, "cinza"), pill("Feitos pela Facilita: " + conc.filter((p) => p.pela_facilita === true).length, "verde"),
+  pill(notas.length ? "Nota média: " + (notas.reduce((a, b) => a + b, 0) / notas.length).toFixed(1).replace(".", ",") + " de 5 (" + notas.length + (notas.length > 1 ? " notas)" : " nota)") : "Nenhuma nota ainda", "azul"), pill("Falta nota: " + (conc.length - notas.length), "amarelo"))));
  c.append(h("div", { class: "card" }, h("div", { class: "chips rolar" }, ORD.map((k) => { const [t, fn] = G[k]; return h("button", { class: "chip" + (k === f ? " on" : ""), type: "button", onclick: () => { FILTRO.pedidos = k; abrir("pedidos"); } }, t, h("span", { class: "ct", text: String(ps.filter(fn).length) })); })),
   lista.length ? h("div", { class: "peds" }, lista.map(cartao)) : h("div", { style: "margin-top:12px" }, vazio("Nenhum pedido aqui.", "Quando chegar um pedido nesta etapa, ele aparece aqui."))));
  c.append(await blocoDemanda(ps.filter(G.abertos[1])));
