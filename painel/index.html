@@ -10,7 +10,7 @@
 (function abre(t) {
   fetch("/painel/app.html?v=" + Date.now(), { cache: "no-store" })
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-    .then(function (h) { document.open(); document.write(h); document.close(); })
+    .then(function (h) { document.open(); document.write(h.replaceAll("__V__", Date.now())); document.close(); })
     .catch(function () { if (t < 2) setTimeout(function () { abre(t + 1); }, 1500); else document.body.innerHTML = '<p style="padding:24px;text-align:center">Sem conexão. <a style="color:#fff" href="/painel/">Tentar de novo</a></p>'; });
 })(0);
 </script>
