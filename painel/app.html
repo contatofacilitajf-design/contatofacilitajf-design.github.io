@@ -308,7 +308,7 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 @media(max-width:600px){.ovl.wa-ovl{padding:0;align-items:stretch}.wa{width:100%;height:100dvh;border-radius:0}}
 /* ---------- lista de conversas no estilo WhatsApp ---------- */
 .wal{background:#fff;border-radius:16px;overflow-x:clip;box-shadow:0 1px 3px rgba(11,27,63,.08);max-width:760px;width:100%;min-width:0;margin:0 auto;position:relative;contain:inline-size}
-.wal-tag.auto{background:#F0F2F5;color:#667781}
+.wal-tag.auto{background:#F0F2F5;color:#667781}.wal-tag.pri{background:#FEE4E2;color:#B42318}
 .wal-top{display:flex;align-items:center;gap:6px;background:#008069;color:#fff;padding:12px 8px 12px 16px;border-radius:16px 16px 0 0;position:relative}
 .wal-t{flex:1;min-width:0;display:grid}.wal-t b{font-size:20px;font-weight:700}.wal-t small{font-size:12.5px;opacity:.85}
 .wal-busca{display:flex;align-items:center;gap:10px;margin:10px 12px 4px;background:#F0F2F5;border-radius:22px;padding:0 14px;color:#54656F}
@@ -1565,9 +1565,9 @@ TELAS.whatsapp = async (c) => {
  const f = FILTRO.whatsapp || "todas"; delete FILTRO.whatsapp; LUGAR.whatsapp = { f };
  const ms = await q(sb.from("mensagens").select("id,lead_id,telefone,direcao,tipo,texto,situacao,erro,criado,texto_enviado").order("criado", { ascending: false }).limit(800));
  const conv = {}; for (const m of ms) { const k = m.telefone || "?"; if (!conv[k]) conv[k] = { tel: k, lead_id: m.lead_id, ultima: m, n: 0, rec: 0, novas: 0, fechou: false }; const x = conv[k]; x.n++;
-  if (m.direcao === "recebida") { x.rec++; if (!x.fechou && !WA_AUTO.test(m.texto || "")) x.novas++; } else x.fechou = true; if (!x.lead_id && m.lead_id) x.lead_id = m.lead_id; }
+  if (m.direcao === "recebida") { x.rec++; if (!x.fechou && !WA_AUTO.test(m.texto || "")) x.novas++; if (!x.ultRec && !WA_AUTO.test(m.texto || "")) x.ultRec = m; } else x.fechou = true; if (!x.lead_id && m.lead_id) x.lead_id = m.lead_id; }
  const ids = [...new Set(Object.values(conv).map((x) => x.lead_id).filter(Boolean))];
- const nomes = {}, stl = {}, srv = {}, vin = {}; for (let i = 0; i < ids.length; i += 150) (await q(sb.from("leads").select("id,nome,status,sub,categoria,vinculo").in("id", ids.slice(i, i + 150)))).forEach((l) => { nomes[l.id] = l.nome; stl[l.id] = l.status; srv[l.id] = l.sub || l.categoria || ""; vin[l.id] = l.vinculo || ""; });
+ const nomes = {}, stl = {}, srv = {}, vin = {}, ass = {}; for (let i = 0; i < ids.length; i += 150) (await q(sb.from("leads").select("id,nome,status,sub,categoria,vinculo,assumir,assumir_motivo").in("id", ids.slice(i, i + 150)))).forEach((l) => { nomes[l.id] = l.nome; stl[l.id] = l.status; srv[l.id] = l.sub || l.categoria || ""; vin[l.id] = l.vinculo || ""; ass[l.id] = l.assumir ? String(l.assumir_motivo || "") || "sim" : ""; });
  const cli = {}; (await q(sb.from("conversa_cliente").select("tel,etapa,funil_etapa,dados,nao_contatar,criado,atualizado").limit(2000)).catch(() => [])).forEach((x) => { cli[soDig(x.tel).slice(-11)] = x; });
  const chave = (x) => soDig(x.tel).slice(-11);
  const falhou = (x) => /fail|falhou/.test(x.ultima.situacao || "");
@@ -1586,7 +1586,17 @@ TELAS.whatsapp = async (c) => {
  const nomeOk = (n) => { const t = String(n || "").trim(); return /\p{L}{2}/u.test(t) && t !== "Cliente" ? t : ""; };
  const nomeSalvo = (x) => nomeOk(nomes[x.lead_id]) || nomeOk(cli[chave(x)]?.dados?.nome) || agenda[chave(x)] || nomes[x.lead_id] || cli[chave(x)]?.dados?.nome || "";
  const nomeDe = (x) => fmtNome(nomeSalvo(x)) || fmtTel(x.tel);
- const G = { todas: ["Todas", () => true], aguardando: ["Não respondidas", (x) => x.novas > 0], pagantes: ["⭐ Pagantes", ehPagante], clientes: ["Clientes", ehCliente], precisando: ["Precisando de serviço", precisa], interessados: ["Interessados", ehInteressado], prestadores: ["Prospecção", (x) => ehPrestador(x) && !ehPagante(x) && !ehInteressado(x)], falhas: ["Com falha", falhou] };
+ /* Prioridades: quem precisa de VOCÊ, mesmo que o robô já tenha respondido. Só dentro das 24h (depois disso a Meta só aceita modelo). */
+ const SAIR_WA = /n[aã]o quero (mais )?receber|sair da lista|para de mandar|pare de mandar|n[aã]o tenho interesse|agora n[aã]o|obrigad[oa]\W*$/i;
+ const QUENTE = /quero|ativ|cadastr|pedido|pag(ar|amento|uei|o)|link|pix|cart[aã]o|n[aã]o (consigo|consegui|chegou|recebi)|ajud|d[uú]vida|como (fa[cç]o|faz|funciona)|quanto|valor|pre[cç]o|or[cç]amento|preciso|urgente|\?/i;
+ const horasRest = (x) => x.ultRec ? 24 - (Date.now() - new Date(x.ultRec.criado).getTime()) / 36e5 : -1;
+ const motivoPri = (x) => { if (!x.ultRec || horasRest(x) <= 0) return ""; const t = String(x.ultRec.texto || "");
+  if (x.novas > 0 && !SAIR_WA.test(t)) return "Sem resposta";
+  if (ass[x.lead_id] && ass[x.lead_id] !== "Você está conversando" && !SAIR_WA.test(t)) return "Robô passou para você";
+  if (QUENTE.test(t) && !SAIR_WA.test(t) && (ehPagante(x) || ehInteressado(x) || ehCliente(x))) return "Pediu algo · robô respondeu";
+  return ""; };
+ const pesoPri = (x) => ({ "Sem resposta": 3, "Robô passou para você": 2, "Pediu algo · robô respondeu": 1 }[motivoPri(x)] || 0) + (ehPagante(x) ? 0.5 : 0);
+ const G = { todas: ["Todas", () => true], prioridades: ["🔥 Prioridades", (x) => !!motivoPri(x)], aguardando: ["Não respondidas", (x) => x.novas > 0], pagantes: ["⭐ Pagantes", ehPagante], clientes: ["Clientes", ehCliente], precisando: ["Precisando de serviço", precisa], interessados: ["Interessados", ehInteressado], prestadores: ["Prospecção", (x) => ehPrestador(x) && !ehPagante(x) && !ehInteressado(x)], falhas: ["Com falha", falhou] };
  // pagante esperando resposta sobe para o topo
  lista.sort((a, b) => ((ehPagante(b) && b.novas > 0) - (ehPagante(a) && a.novas > 0)) || (new Date(b.ultima.criado) - new Date(a.ultima.criado)));
  const busca = h("input", { class: "wal-q", type: "search", placeholder: "Pesquisar nome, telefone ou mensagem" }); busca.value = BUSCA_WA;
@@ -1624,6 +1634,7 @@ TELAS.whatsapp = async (c) => {
   const naLista = new Set(lista.map((x) => x.tel));
   const extras = Object.values(ach).filter((m) => !naLista.has(m.telefone)).map((m) => ({ tel: m.telefone, lead_id: m.lead_id, ultima: m, n: 1, rec: 0, novas: 0 })).filter((x) => chave(x) !== "32988062217" && stl[x.lead_id] !== "lixeira" && !lixo.has(chave(x)));
   const l = lista.concat(extras).filter(G[f][1]).filter((x) => !t || porNome(x) || ach[x.tel]);
+  if (f === "prioridades") l.sort((a, b) => (pesoPri(b) - pesoPri(a)) || (horasRest(a) - horasRest(b)));
   caixa.replaceChildren(...(l.length ? l.map((x) => {
    const nome = nomeDe(x), k = cli[chave(x)], hit = t && !porNome(x) ? ach[x.tel] : null, u = hit || x.ultima, sai = u.direcao !== "recebida", aguard = !sai && x.novas > 0, auto = !sai && WA_AUTO.test(u.texto || "");
    const ini = String(nome).replace(/[()\d\s-]/g, "") ? String(nome).trim().split(/\s+/).slice(0, 2).map((p) => p[0].toUpperCase()).join("") : "";
@@ -1635,6 +1646,7 @@ TELAS.whatsapp = async (c) => {
    else if (ehPrestador(x)) tags.push(h("span", { class: "wal-tag pp" }, "Prospecção", sv));
    if (ehCliente(x)) tags.push(h("span", { class: "wal-tag cl" }, "Cliente", (k?.dados?.servico || srv[x.lead_id]) ? " · " + (k?.dados?.servico || srv[x.lead_id]) : ""));
    if (auto) tags.push(h("span", { class: "wal-tag auto", text: "Resposta automática" }));
+   if (motivoPri(x)) tags.unshift(h("span", { class: "wal-tag pri", text: "🔥 " + motivoPri(x) + " · " + (horasRest(x) < 1 ? "menos de 1h" : "faltam " + Math.floor(horasRest(x)) + "h") }));
    if (precisa(x)) tags.push(h("span", { class: "wal-tag ps" }, "Precisando de serviço", k?.dados?.bairro ? " · " + k.dados.bairro : ""));
    const prev = hit ? trecho(waCheio(u), t) : falhou(x) ? "Falhou: " + motivoFalha(u.erro)[0] : String(waCheio(u) || "[" + (u.tipo || "mensagem") + "]").replace(/\*/g, "").replace(/\s+/g, " ").slice(0, 120);
    return h("button", { class: "wal-row" + (ehPagante(x) ? " pg" : ehCliente(x) ? " cl" : ""), type: "button", onclick: () => conversa(x, nomeSalvo(x)) },
