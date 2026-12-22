@@ -10,8 +10,8 @@
 | Item | Situação em 22/12/2026 |
 |---|---|
 | Migrações 01 a 05, funções `portal` e `backup`, `portal/index.html` e `painel/saude.html` | No ar desde 22/12 |
-| Painel dividido em `painel/modulos/` | Testado, aguardando aprovação para publicar |
-| Migração 07 (indicadores sem os itens da lixeira) | Testada, aguardando aprovação para aplicar |
+| Painel dividido em `painel/modulos/` | No ar desde 22/12 |
+| Migração 07 (indicadores sem os itens da lixeira) | No ar desde 22/12 |
 | Conferência de assinatura do webhook | Pronta em modo de observação, não publicada |
 
 O número 06 ficou reservado para a central da LIA, que segue em trabalho separado.
