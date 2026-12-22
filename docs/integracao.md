@@ -21,15 +21,15 @@ Nenhum ramo foi apagado.
 ## O que divergiu
 | Item | Onde está | O que falta |
 |---|---|---|
-| Aprovar um cartão envia a mensagem | Duas versões: a que está no ar (commit 7db60ff, migração 20261222200245 e função `lia-enviar`) e a migração 14 | Unificar em um caminho só. A que está no ar não confere o limite do dia, o horário nem a conversa assumida por uma pessoa |
-| Migrações 12, 13 e 14 | Só no ramo | Rodar depois de unificar |
+| Aprovar um cartão envia a mensagem | Unificado no ramo (27315ce): a migração 14 fecha o caminho antigo. No ar ainda está a versão de 17h02, que não confere o limite do dia, o horário nem a conversa assumida por uma pessoa | Publicar banco e tela |
+| Migrações 12 a 15 | Só no ramo. Testadas por cima do que está no ar | Rodar quando a administração liberar |
 | Robô, versão 36 | Igual à cópia da área de arquivos do projeto | A 37 parte dela e espera aprovação |
 | Migração `classificacao_contatos_whatsapp` | No banco e na área de arquivos do projeto | Trazer para `supabase/migrations` |
 | Código das outras funções | Das 27 funções publicadas, só `portal`, `backup` e `lia` têm o código neste ramo | Guardar uma cópia fora do Supabase. O repositório é público: conferir cada uma antes de trazer |
 
 ## Ordem para juntar
-1. Trazer a `main` (7db60ff), a migração 20261222200245 e a função `lia-enviar` para `feat/lia-completa`, com um caminho de envio só.
-2. Repetir os testes de banco, funções e telas, com a migração que está no ar aplicada antes.
+1. (Feito) Trazer a `main` (7db60ff), a migração 20261222200245 e a função `lia-enviar` para `feat/lia-completa`, com um caminho de envio só.
+2. (Feito) Repetir os testes de banco, funções e telas, com a migração que está no ar aplicada antes.
 3. Publicar banco e, em seguida, tela da LIA, com o envio automático desligado.
 4. Fazer um envio de teste para um número da administração e conferir a entrega.
 5. Publicar o robô 37, separado da LIA, para saber de onde vem um problema se ele aparecer.
