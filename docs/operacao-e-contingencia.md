@@ -17,8 +17,8 @@
 | LIA no WhatsApp em rascunho: migração 11, função `lia` (nova versão), `whatsapp.js`, `lia.js` e `estilo.css` | No ar desde 22/12, 16h30. Precisa da chave da Anthropic em LIA, Ajustes |
 | Aprovar um cartão da LIA envia a mensagem na hora ou põe na fila: migração 14 | Testado em banco isolado e nas telas. Não está no ar. Publicar depois da 12 e da 13 e antes da tela, que chama `lia_aprovar_envio` |
 | Radar de demanda por bairro e recuperação de pedidos não terminados: migração 13 | Testado em banco isolado e nas telas. Não está no ar. Publicar depois da 12 e junto com a tela |
-| Envio automático da LIA: migração 12, `lia.js` e `estilo.css` | Testado em banco isolado (280 conferências, contando as anteriores) e nas telas. **Ainda não está no ar**: espera a decisão no cartão. Publicar primeiro o banco e depois a tela, porque a tela chama `lia_auto_painel` |
-| Conferência de assinatura do webhook | Pronta em modo de observação, não publicada |
+| Envio automático da LIA: migração 12, `lia.js` e `estilo.css` | Testado em banco isolado (280 conferências, contando as anteriores) e nas telas. **Ainda não está no ar**. Depois de publicar: uma mensagem de teste para um número da administração, conferir a entrega e só então ligar com 5 por dia. Publicar primeiro o banco e depois a tela, porque a tela chama `lia_auto_painel` |
+| Conferência de assinatura do webhook | No ar em observação desde 22/12 (robô, versão 36). Falta guardar `META_APP_SECRET` |
 
 As migrações 06, 08, 09 e 10 são da LIA. Em produção, a 08 aparece em três partes (`lia_gestao_1` a `lia_gestao_3`), com o mesmo conteúdo do arquivo.
 
@@ -74,7 +74,7 @@ Das 23h16 de 21/12 às 7h de 22/12, cerca de 70% das execuções automáticas n�
 ## Conferência das mensagens da Meta
 `supabase/functions/robo-whatsapp/webhook-assinatura.patch` liga a conferência de assinatura do webhook do WhatsApp.
 1. Guardar a chave secreta do aplicativo da Meta como `META_APP_SECRET` nos segredos das Edge Functions do Supabase. Nunca no repositório, na tabela `config` ou em conversa.
-2. Publicar o robô com o patch. Ele começa em observação: registra o que chega sem assinatura válida e não bloqueia nada.
+2. O robô já está publicado com o patch, em observação: registra o que chega sem assinatura válida e não bloqueia nada.
 3. Só depois de alguns dias em que todas as chamadas chegam como "ok", criar a configuração `webhook_assinatura` com o valor `exigir`. Sem a chave configurada, exigir faria o robô recusar mensagens verdadeiras.
 4. Voltar atrás: apagar o valor `exigir`, o que devolve o modo de observação na hora.
 
