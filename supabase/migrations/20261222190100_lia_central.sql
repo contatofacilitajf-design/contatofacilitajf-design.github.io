@@ -27,7 +27,7 @@ insert into public.lia_regras(tipo, titulo, limite_dia, ordem) values
   ('cadastro_analisar','Cadastro para analisar',10,4),
   ('aprovado_sem_pagar','Aprovado que ainda não ativou',10,5),
   ('perfil_revisar','Perfil para revisar',10,6),
-  ('perfil_incompleto','Prestador com perfil incompleto',10,7),
+  ('perfil_incompleto','Prestador com perfil sem foto',10,7),
   ('interessado_parado','Interessado que esfriou',10,8)
 on conflict (tipo) do nothing;
 
@@ -48,23 +48,25 @@ as $function$
       'Oi! Aqui é da Facilita JF. Ainda estamos procurando o profissional certo para o seu pedido. Você continua precisando do serviço?', 'envio', e.id::text, e.criado
       from envios e where e.tipo = 'pedido' and e.apagado_em is null and e.prestador_id is null and coalesce(e.etapa,'novo') in ('novo','sem_prestador') and e.criado between now() - interval '30 days' and now() - interval '30 minutes'
     union all
-    select 'conversa_esperando', 1, 'Responder ' || coalesce(nullif(initcap(l.primeiro),''), l.nome), 'O robô parou e esta conversa espera uma pessoa.', null, 'lead', l.id, coalesce(l.assumir_quando, l.atualizado)
-      from leads l where l.assumir and l.apagado_em is null and l.status not in ('lixeira','nao-contatar')
+    select 'conversa_esperando', 1, 'Responder ' || coalesce(nullif(initcap(l.primeiro),''), l.nome), 'O robô parou, e a última mensagem é da pessoa.', null, 'lead', l.id, m.criado
+      from leads l cross join lateral (select direcao, criado from mensagens where lead_id = l.id order by criado desc limit 1) m
+      where l.assumir and m.direcao = 'recebida' and l.apagado_em is null and l.status not in ('lixeira','nao-contatar')
     union all
     select 'cadastro_analisar', 2, 'Analisar o cadastro de ' || coalesce(nullif(initcap(e.dados->>'Nome'),''),'um profissional'), 'Ficha recebida em ' || to_char(e.criado at time zone 'America/Sao_Paulo','DD/MM') || '.', null, 'envio', e.id::text, e.criado
       from envios e where e.tipo = 'profissional' and e.situacao = 'nova' and e.apagado_em is null
     union all
-    select 'aprovado_sem_pagar', 2, 'Lembrar ' || coalesce(nullif(initcap(l.primeiro),''), l.nome) || ' de ativar', 'Aprovado, sem pagamento e parado há mais de 2 dias.',
-      'Oi! Seu cadastro na Facilita JF está aprovado. Falta só ativar a assinatura no portal para começar a receber pedidos. Ficou alguma dúvida?', 'lead', l.id, l.atualizado
-      from leads l where l.status = 'aprovado' and l.apagado_em is null and l.atualizado < now() - interval '2 days'
+    select 'aprovado_sem_pagar', 2, 'Lembrar ' || coalesce(nullif(initcap(l.primeiro),''), l.nome) || ' de ativar', 'Aprovado há mais de 2 dias e ainda sem pagamento.',
+      'Oi! Seu cadastro na Facilita JF está aprovado. Para publicar o seu perfil, falta ativar a assinatura no portal. Ela não garante pedidos: eles dependem da procura por cada serviço. Ficou alguma dúvida?', 'lead', l.id, ap.quando
+      from leads l cross join lateral (select coalesce((select max(h.quando) from historico h where h.lead_id = l.id and h.status = 'aprovado'), l.atualizado) quando) ap
+      where l.status = 'aprovado' and l.apagado_em is null and ap.quando < now() - interval '2 days'
         and not exists (select 1 from pagamentos p where p.lead_id = l.id and not coalesce(p.teste,false))
     union all
     select 'perfil_revisar', 2, 'Revisar o perfil de ' || coalesce(nullif(pf.nome_exibicao,''), l.nome), 'O prestador mudou o perfil e ele espera a sua conferência.', null, 'lead', l.id, pf.atualizado
       from prestador_perfil pf join leads l on l.id = pf.lead_id where not pf.revisado and l.apagado_em is null and l.status in ('aprovado','assinou','nosite')
     union all
-    select 'perfil_incompleto', 3, 'Pedir as fotos de ' || coalesce(nullif(initcap(l.primeiro),''), l.nome), 'Assinatura ativa e perfil com menos de 3 fotos ou sem foto pessoal.',
-      'Oi! Seu perfil na Facilita JF está quase pronto. Falta mandar uma foto sua e pelo menos 3 fotos de serviços. Perfil com foto recebe mais pedidos.', 'lead', l.id, l.atualizado
-      from leads l left join prestador_perfil pf on pf.lead_id = l.id where l.status in ('assinou','nosite') and l.apagado_em is null and (coalesce(pf.foto_url,'') = '' or cardinality(coalesce(pf.fotos,'{}')) < 3)
+    select 'perfil_incompleto', 3, 'Pedir a foto de ' || coalesce(nullif(initcap(l.primeiro),''), l.nome), 'Assinatura ativa e perfil sem foto.',
+      'Oi! Seu perfil na Facilita JF ainda está sem foto. Se quiser, mande uma foto sua e, se tiver, algumas dos seus serviços. A foto não é obrigatória, mas ajuda o cliente a conhecer você.', 'lead', l.id, l.atualizado
+      from leads l left join prestador_perfil pf on pf.lead_id = l.id where l.status in ('assinou','nosite') and l.apagado_em is null and coalesce(pf.foto_url,'') = ''
     union all
     select 'interessado_parado', 3, 'Retomar a conversa com ' || coalesce(nullif(initcap(l.primeiro),''), l.nome), 'Demonstrou interesse (nota ' || l.temperatura || ') e está parado há mais de 3 dias.',
       'Oi! Aqui é da Facilita JF. Conversamos sobre o seu cadastro de profissional. Quer que eu te ajude a terminar?', 'lead', l.id, l.atualizado
