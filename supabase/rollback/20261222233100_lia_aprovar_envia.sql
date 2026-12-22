@@ -22,7 +22,7 @@ begin
   perform public.lia_registra('lia', 'Mensagem automática', f.titulo);
   return 'enviada: ' || f.chave;
 end $function$;
-drop function if exists public.lia_envia_uma(text,boolean); drop function if exists public.lia_aprovado_bloqueio(text); drop function if exists public.lia_fila_calc(boolean);
+drop function if exists public.lia_envia_uma(text,boolean); drop function if exists public.lia_aprovado_bloqueio(text); drop function if exists public.lia_fila_calc(boolean); drop function if exists public.lia_pode_esperar(text);
 -- volta a forma de enviar que estava no ar antes
 create or replace function public.lia_enviar_inicio(p_chave text, p_texto text)
 returns jsonb language plpgsql security definer set search_path to 'public' as $function$

@@ -6,3 +6,4 @@ do $$ declare d text := pg_get_functiondef('public.lia_sugestoes()'::regprocedur
   execute regexp_replace(d, 'where not exists \(select 1 from lia_envios v [^\n]*\n      and not exists', 'where not exists'); end $$;
 drop function if exists public.lia_auto_painel(); drop function if exists public.lia_auto_tipo(text,boolean); drop function if exists public.lia_auto_ajusta(boolean,int); drop function if exists public.lia_auto_muda(boolean,int);
 drop function if exists public.lia_auto_ciclo(); drop function if exists public.lia_auto_confere(); drop function if exists public.lia_auto_fila(); drop function if exists public.lia_auto_bloqueio();
+drop table if exists public.lia_modelos;

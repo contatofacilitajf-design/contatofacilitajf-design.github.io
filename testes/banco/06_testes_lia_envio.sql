@@ -90,7 +90,7 @@ select confere('não repete o lembrete que já existe', motivo('aprovado_sem_pag
 select confere('conversa assumida é da pessoa', motivo('aprovado_sem_pagar:P3')='Você está cuidando desta conversa.');
 select confere('dentro das 24 horas, espera 6 horas da última mensagem', motivo('aprovado_sem_pagar:P4') like 'Recebeu mensagem há pouco%');
 update mensagens set criado=criado-interval '3 hours' where telefone='32999990014'; select confere('depois disso o lembrete vai em texto, com o link certo e sem prometer pedidos', x.motivo is null and x.via='texto' and x.texto like '%/pagar/?t=tok14.%' and x.texto like '%não garante pedidos%') from lia_auto_fila() x where chave='aprovado_sem_pagar:P4'; update mensagens set criado=criado+interval '3 hours' where telefone='32999990014';
-select confere('foto sem modelo aprovado não sai fora das 24 horas', motivo('perfil_incompleto:F1') like 'Passou das 24 horas%');
+select confere('foto sem modelo aprovado não sai fora das 24 horas', motivo('perfil_incompleto:F1') = 'Espera a Meta aprovar o modelo desta mensagem.');
 insert into mensagens(direcao,telefone,texto,criado) values ('recebida','32999990001','NÃO QUERO RECEBER mais',now()-interval '20 days'); select confere('pedido antigo de saída, por texto, também vale', motivo('interessado_parado:I1')='Pediu para não receber mensagens.'); delete from mensagens where texto like 'NÃO QUERO%';
 select confere('tipos delicados não entram', not exists(select 1 from lia_auto_fila() where tipo in ('avaliacao_baixa','conversa_esperando','cadastro_analisar','perfil_revisar')));
 select confere('ninguém recebe promessa', not exists(select 1 from lia_auto_fila() where via='texto' and lia_promete(texto)));

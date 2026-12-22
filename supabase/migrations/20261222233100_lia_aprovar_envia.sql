@@ -6,6 +6,7 @@ create table if not exists public.lia_espera (
   situacao text not null default 'esperando' check (situacao in ('esperando','enviada','cancelada','vencida')), fim timestamptz
 );
 create unique index if not exists lia_espera_uma_uq on public.lia_espera (chave) where situacao = 'esperando';
+alter table public.lia_espera add column if not exists texto text; -- o texto que a pessoa autorizou
 alter table public.lia_espera enable row level security;
 revoke all on public.lia_espera from public, anon, authenticated;
 drop trigger if exists impede_exclusao on public.lia_espera;
@@ -60,6 +61,10 @@ begin
   perform public.lia_registra('lia', case when p_aprovada then 'Mensagem aprovada enviada' else 'Mensagem automática' end, f.titulo);
 end $function$;
 
+-- o que é só questão de tempo pode ser autorizado agora e esperar na fila
+create or replace function public.lia_pode_esperar(p_motivo text) returns boolean language sql immutable set search_path to 'public' as $function$
+  select p_motivo is null or p_motivo ~ '^(Recebeu mensagem há pouco|Já recebeu mensagem da LIA há pouco|Espera a Meta)' $function$;
+
 -- o botão do cartão: envia, põe na fila ou explica
 create or replace function public.lia_aprovar_envio(p_chave text) returns jsonb language plpgsql security definer set search_path to 'public' as $function$
 declare f record; b text;
@@ -68,13 +73,13 @@ begin
   perform pg_advisory_xact_lock(hashtext('lia_auto'));
   select * into f from public.lia_fila_calc(true) x where x.chave = p_chave;
   if f.chave is null then raise exception 'essa sugestão não está mais disponível'; end if;
-  if f.motivo is not null and f.motivo not like 'Recebeu mensagem há pouco%' then return jsonb_build_object('situacao', 'nao_pode', 'motivo', f.motivo); end if;
+  if not public.lia_pode_esperar(f.motivo) then return jsonb_build_object('situacao', 'nao_pode', 'motivo', f.motivo); end if;
   b := coalesce(f.motivo, public.lia_aprovado_bloqueio(f.via));
   if b is null then
     perform public.lia_registra('pessoa', 'Aprovou o envio', f.titulo);
     perform public.lia_envia_uma(p_chave, true); return '{"situacao":"enviada"}';
   end if;
-  insert into lia_espera(chave, titulo, por) values (f.chave, f.titulo, auth.uid()) on conflict (chave) where situacao = 'esperando' do nothing;
+  insert into lia_espera(chave, titulo, por, texto) values (f.chave, f.titulo, auth.uid(), f.texto) on conflict (chave) where situacao = 'esperando' do nothing;
   if found then perform public.lia_registra('pessoa', 'Aprovou o envio', f.titulo || ' (na fila)'); end if;
   return jsonb_build_object('situacao', 'na_fila', 'motivo', b);
 end $function$;
@@ -97,8 +102,10 @@ declare b text; k text;
 begin
   if not pg_try_advisory_xact_lock(hashtext('lia_auto')) then return 'já está rodando'; end if;
   perform public.lia_auto_confere();
-  update lia_espera set situacao = 'vencida', fim = now() where situacao = 'esperando' and quando < now() - interval '7 days';
+  update lia_espera set situacao = 'vencida', fim = now() where situacao = 'esperando' and quando < now() - case when chave like 'perfil\_incompleto:%' then interval '30 days' else interval '7 days' end; -- a foto espera também a resposta da Meta
   update lia_espera e set situacao = 'cancelada', fim = now() where situacao = 'esperando' and exists (select 1 from lia_acoes a where a.chave = e.chave and a.quando > e.quando);
+  -- mudou o texto (a janela de 24 horas fechou, por exemplo): volta para a pessoa autorizar de novo
+  update lia_espera e set situacao = 'cancelada', fim = now() from public.lia_fila_calc(true) x where e.situacao = 'esperando' and x.chave = e.chave and x.motivo is null and x.texto is distinct from e.texto;
   if exists (select 1 from lia_espera where situacao = 'esperando') then
     select e.chave into k from lia_espera e join public.lia_fila_calc(true) x on x.chave = e.chave where e.situacao = 'esperando' and x.motivo is null
       and not exists (select 1 from mensagens m where m.telefone = x.telefone and m.direcao = 'recebida' and m.criado > e.quando) -- a pessoa escreveu depois da aprovação: o texto pode não servir mais
@@ -118,13 +125,13 @@ declare d text := pg_get_functiondef('public.lia_auto_painel()'::regprocedure); 
 begin
   if position('''cartoes''' in d) = 0 then
     if position(a in d) = 0 then raise exception 'lia_auto_painel mudou: revisar antes de aplicar'; end if;
-    execute replace(d, a, $t$    'cartoes', (select coalesce(jsonb_object_agg(f.chave, jsonb_build_object('texto', f.texto, 'motivo', f.motivo, 'na_fila', e.id is not null, 'espera', case when f.motivo is null then public.lia_aprovado_bloqueio(f.via) end)), '{}') from public.lia_fila_calc(true) f left join lia_espera e on e.chave = f.chave and e.situacao = 'esperando'),
+    execute replace(d, a, $t$    'cartoes', (select coalesce(jsonb_object_agg(f.chave, jsonb_build_object('texto', f.texto, 'motivo', f.motivo, 'pode', public.lia_pode_esperar(f.motivo), 'na_fila', e.id is not null, 'espera', case when f.motivo is null then public.lia_aprovado_bloqueio(f.via) end)), '{}') from public.lia_fila_calc(true) f left join lia_espera e on e.chave = f.chave and e.situacao = 'esperando'),
     'envios', (select$t$);
   end if;
 end $mig$;
 
 do $$ declare f text; begin
-  foreach f in array array['lia_fila_calc(boolean)','lia_auto_fila()','lia_aprovado_bloqueio(text)','lia_envia_uma(text,boolean)','lia_auto_ciclo()','lia_auto_painel()','lia_aprovar_envio(text)','lia_aprovar_cancela(text)','lia_enviar_inicio(text,text)'] loop
+  foreach f in array array['lia_fila_calc(boolean)','lia_auto_fila()','lia_aprovado_bloqueio(text)','lia_pode_esperar(text)','lia_envia_uma(text,boolean)','lia_auto_ciclo()','lia_auto_painel()','lia_aprovar_envio(text)','lia_aprovar_cancela(text)','lia_enviar_inicio(text,text)'] loop
     execute format('revoke execute on function public.%s from public, anon, authenticated', f); execute format('grant execute on function public.%s to service_role', f);
     if f ~ '^lia_(auto_painel|aprovar_|enviar_inicio)' then execute format('grant execute on function public.%s to authenticated', f); end if;
   end loop;

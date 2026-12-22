@@ -63,7 +63,8 @@ select confere('visitante não executa nada', not exists(select 1 from pg_proc w
 set teste.uid='00000000-0000-0000-0000-000000000001'; set role authenticated;
 select lia_auto_tipo('pedido_incompleto',true); reset role;
 select confere('ligada, dentro das 24 horas pode, em texto', (select motivo is null and via='texto' and telefone='32988880001' and texto like '%pedido de faxina ficou pela metade%' from lia_auto_fila() where alvo_id='32988880001'));
-select confere('fora das 24 horas não há modelo aprovado', (select motivo like 'Passou das 24 horas%' from lia_auto_fila() where alvo_id='32988880002'));
+select confere('fora das 24 horas não há modelo aprovado', (select motivo = 'Espera a Meta aprovar o modelo desta mensagem.' from lia_auto_fila() where alvo_id='32988880002'));
+update conversa_cliente set dados='{}' where tel='32988880002'; select confere('sem o serviço, o robô não continuaria: não manda o modelo', (select motivo like 'O cliente não chegou a dizer%' from lia_auto_fila() where alvo_id='32988880002')); update conversa_cliente set dados='{"servico":"Frete"}' where tel='32988880002';
 set role authenticated; select nega('select lia_desistencia(''pedido_incompleto:32988880002'',''xingou'')','motivo inválido','motivo fora da lista'), nega('select lia_desistencia(''interessado_parado:X'',''preco'')','%só para pedido%','só para pedido');
 select lia_desistencia('pedido_incompleto:32988880002','preco'); select confere('motivo guardado e fora da lista', lia_recuperacao()='{"parados":1,"motivos":[{"motivo":"preco","vezes":1}]}'); select confere('radar abre na tela', jsonb_array_length(lia_radar_ver())=4 and lia_auto_painel() ? 'fila');
 reset role;

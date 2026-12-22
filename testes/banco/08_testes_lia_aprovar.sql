@@ -99,7 +99,6 @@ select nega('select lia_enviar_inicio(''interessado_parado:Q1'',''x'')','%Recarr
 -- o que não pode sair explica o motivo e não envia
 select confere('lembrete de pagamento não se repete, e diz quando saiu', aprova('aprovado_sem_pagar:P2')='nao_pode: O lembrete automático de pagamento já cuida deste. O último saiu em 05/01 às 09:28.');
 select confere('quem pediu para sair não recebe nem com aprovação', aprova('interessado_parado:I3') like 'nao_pode: Pediu para não receber%');
-select confere('sem modelo aprovado, explica', aprova('perfil_incompleto:F1') like 'nao_pode: Passou das 24 horas%');
 select confere('fora das 24 horas e com resposta esperando, não', aprova('interessado_parado:I8') like 'nao_pode: A última mensagem é da pessoa%');
 select nega('select lia_aprovar_envio(''perfil_revisar:xx'')','%não está mais disponível%','cartão que não existe');
 select confere('nada disso saiu', saiu()=1 and not exists(select 1 from lia_espera));
@@ -126,7 +125,18 @@ delete from mensagens where telefone like '3290000%';
 update config set valor='sim' where chave='lia_pausada'; select confere('LIA pausada segura a fila', lia_auto_ciclo()='O envio automático está desligado.' and saiu()=3); update config set valor='nao' where chave='lia_pausada';
 insert into mensagens(direcao,situacao,telefone,texto,criado) values ('recebida','recebida','32999990051','mudei de ideia',now()+interval '1 minute');
 select confere('se a pessoa escreveu depois da aprovação, não sai', lia_auto_ciclo()='O envio automático está desligado.' and saiu()=3);
-update lia_espera set quando=now()-interval '8 days' where situacao='esperando'; select lia_auto_ciclo(); select confere('aprovação de mais de 7 dias vence', (select situacao='vencida' from lia_espera where chave='interessado_parado:Q1' and situacao<>'cancelada') and saiu()=3);
+select confere('e o cartão volta para autorizar de novo, já com a resposta das 24 horas', (select situacao='cancelada' from lia_espera where chave='interessado_parado:Q1' order by id desc limit 1) and cartao('interessado_parado:Q1')->>'na_fila'='false');
+set teste.hora='21'; select lia_aprovar_envio('interessado_parado:Q3'); update lia_espera set quando=now()-interval '8 days' where chave='interessado_parado:Q3' and situacao='esperando'; select lia_auto_ciclo(); set teste.hora='10'; select confere('aprovação de mais de 7 dias vence', (select situacao='vencida' from lia_espera where chave='interessado_parado:Q3') and saiu()=3);
+
+-- a foto espera a Meta: dá para autorizar antes, com o texto na tela, e ela sai sozinha depois
+select confere('o cartão da foto mostra o texto e aceita a autorização', (cartao('perfil_incompleto:F1')->>'pode')::boolean and cartao('perfil_incompleto:F1')->>'texto' like 'Oi, Leo! Aqui é a LIA%foto%' and aprova('perfil_incompleto:F1')='na_fila: Espera a Meta aprovar o modelo desta mensagem.');
+select lia_auto_ciclo(); select confere('sem o modelo aprovado, nada sai', saiu()=3 and (cartao('perfil_incompleto:F1')->>'na_fila')::boolean);
+update lia_espera set quando=now()-interval '20 days' where chave='perfil_incompleto:F1' and situacao='esperando'; insert into modelos_whatsapp select nome, texto from lia_modelos where nome='fj_pedir_foto';
+select lia_auto_ciclo(); select confere('na lista da Meta e ainda pendente, continua esperando', saiu()=3); update lia_modelos set aprovado=true where nome='fj_pedir_foto';
+select confere('a Meta aprovou: sai sozinha', lia_auto_ciclo()='enviada: perfil_incompleto:F1'); select confere('com o modelo certo', (select body=jsonb_build_object('tel','32999990021','modelo','fj_pedir_foto','params',jsonb_build_array('Leo')) from net.chamadas order by id desc limit 1));
+select confere('o que não é questão de tempo não entra na fila', not lia_pode_esperar('Pediu para não receber mensagens.') and not lia_pode_esperar('A LIA já escreveu sobre isto.') and lia_pode_esperar(null));
+set teste.hora='21'; select lia_aprovar_envio('interessado_parado:Q2'); set teste.hora='10'; update lia_espera set texto='outro' where chave='interessado_parado:Q2' and situacao='esperando'; select lia_auto_ciclo();
+select confere('texto diferente do autorizado não sai e volta para autorizar', saiu()=4 and (select situacao='cancelada' from lia_espera where chave='interessado_parado:Q2'));
 
 -- com o automático ligado, os dois dividem o mesmo limite
 select passa_um_dia(); select lia_auto_ajusta(true,1);

@@ -38,6 +38,16 @@ begin
   return null;
 end $function$;
 
+-- modelos que a LIA pediu para a Meta: a lista modelos_whatsapp não diz se já foram aprovados, então a aprovação fica marcada aqui
+create table if not exists public.lia_modelos (nome text primary key, texto text not null, aprovado boolean not null default false);
+alter table public.lia_modelos enable row level security;
+revoke all on public.lia_modelos from public, anon, authenticated;
+insert into public.lia_modelos(nome, texto) values
+  ('fj_pedir_foto', 'Oi, {{1}}! Aqui é a LIA, assistente virtual da Facilita JF. O seu perfil ainda está sem foto. Se quiser, responda esta mensagem com uma foto sua. Ela não é obrigatória, mas ajuda o cliente a conhecer você.'),
+  ('fj_terminar_pedido', 'Oi, {{1}}! Aqui é a LIA, assistente virtual da Facilita JF. O seu pedido de serviço ficou pela metade e ainda não foi registrado. Se ainda precisar, escreva pedido nesta conversa e eu continuo com você.'),
+  ('fj_ouvir_avaliacao', 'Oi, {{1}}! Aqui é a LIA, assistente virtual da Facilita JF. Recebemos a sua avaliação do serviço de {{2}} e queremos entender o que aconteceu. Se puder, responda esta mensagem contando como foi.')
+on conflict (nome) do nothing;
+
 -- cada sugestão que a LIA pode cuidar, com o texto exato e, se não pode sair agora, o motivo
 create or replace function public.lia_auto_fila() returns table(chave text, tipo text, prioridade int, titulo text, alvo_tipo text, alvo_id text, desde timestamptz, lead_id text, telefone text, via text, modelo text, params text[], texto text, motivo text) language sql stable security definer set search_path to 'public' as $function$
   with base as (
@@ -50,13 +60,13 @@ create or replace function public.lia_auto_fila() returns table(chave text, tipo
     select b.*, m.rec, m.env, coalesce(m.rec > now() - interval '23 hours', false) janela
     from base b cross join lateral (select max(x.criado) filter (where x.direcao = 'recebida') rec, max(x.criado) filter (where x.direcao = 'enviada' and x.situacao is distinct from 'failed' and x.situacao is distinct from 'falhou') env from mensagens x where x.telefone = b.t11) m
   ), msg as (
-    select c.*, case when not c.janela then case c.tipo when 'pedido_sem_profissional' then 'fj_recado_pedido' when 'aprovado_sem_pagar' then 'fj_cadastro_aprovado' when 'interessado_parado' then 'fj_retomada' end end md,
-      case c.tipo when 'pedido_sem_profissional' then array[c.nome, coalesce(c.serv,'serviço'), c.bairro] when 'aprovado_sem_pagar' then array[c.nome, 'https://facilitajf.com.br/pagar/?t=' || c.pag_token] when 'interessado_parado' then array[c.nome, c.serv] else '{}'::text[] end ps
+    select c.*, case when not c.janela then case c.tipo when 'pedido_sem_profissional' then 'fj_recado_pedido' when 'aprovado_sem_pagar' then 'fj_cadastro_aprovado' when 'interessado_parado' then 'fj_retomada' when 'perfil_incompleto' then 'fj_pedir_foto' when 'pedido_incompleto' then 'fj_terminar_pedido' when 'avaliacao_baixa' then 'fj_ouvir_avaliacao' end end md,
+      case c.tipo when 'pedido_sem_profissional' then array[c.nome, coalesce(c.serv,'serviço'), c.bairro] when 'aprovado_sem_pagar' then array[c.nome, 'https://facilitajf.com.br/pagar/?t=' || c.pag_token] when 'interessado_parado' then array[c.nome, c.serv] when 'avaliacao_baixa' then array[c.nome, coalesce(c.serv,'serviço')] else array[c.nome] end ps
     from conv c
   )
   select g.chave, g.tipo, g.prioridade, g.titulo, g.alvo_tipo, g.alvo_id, g.desde, g.lid, g.t11, case when g.janela then 'texto' else 'modelo' end, g.md, case when g.janela then '{}'::text[] else g.ps end,
     case when g.janela then case when g.tipo = 'aprovado_sem_pagar' then replace(g.mensagem, 'no portal', 'por este link: https://facilitajf.com.br/pagar/?t=' || g.pag_token) else g.mensagem end
-      else replace(replace(replace(w.texto, '{{1}}', coalesce(g.ps[1],'')), '{{2}}', coalesce(g.ps[2],'')), '{{3}}', coalesce(g.ps[3],'')) end,
+      else replace(replace(replace(coalesce(w.texto, pm.texto), '{{1}}', coalesce(g.ps[1],'')), '{{2}}', coalesce(g.ps[2],'')), '{{3}}', coalesce(g.ps[3],'')) end,
     case
       when g.t11 !~ '^\d{2}9\d{8}$' then 'O telefone não é de WhatsApp.'
       when exists (select 1 from conversa_cliente cc where right(cc.tel,8) = right(g.t11,8) and cc.nao_contatar) or exists (select 1 from leads o where right(regexp_replace(o.tel,'\D','','g'),8) = right(g.t11,8) and o.status = 'nao-contatar')
@@ -70,12 +80,14 @@ create or replace function public.lia_auto_fila() returns table(chave text, tipo
       when g.tipo = 'aprovado_sem_pagar' and g.pag_token is null then 'O cadastro está sem link de pagamento.'
       when g.tipo = 'aprovado_sem_pagar' and coalesce(g.conversa_dados->>'auto_link','0') in ('0','1') and exists (select 1 from config where config.chave = 'link_pagamento_auto' and valor = 'sim') then 'O lembrete automático de pagamento já cuida deste.'
       when g.env > now() - case when g.tipo = 'pedido_sem_profissional' then interval '3 hours' when g.janela then interval '6 hours' else interval '3 days' end then 'Recebeu mensagem há pouco. A LIA espera.'
-      when not g.janela and g.md is null then 'Passou das 24 horas, e a Meta ainda não tem um modelo aprovado para isto.'
+      when g.tipo = 'pedido_incompleto' and not g.janela and g.titulo not like 'Retomar o pedido de %' then 'O cliente não chegou a dizer o serviço. O robô não teria como continuar o pedido.'
+      when g.tipo = 'pedido_incompleto' and exists (select 1 from leads o where o.id like 'cli-%' and right(regexp_replace(o.tel,'\D','','g'),8) = right(g.t11,8) and o.assumir and o.apagado_em is null) then 'Esta conversa está com a equipe, e o robô não continuaria o pedido.'
+      when not g.janela and not pm.aprovado then 'Espera a Meta aprovar o modelo desta mensagem.'
       when not g.janela and w.texto is null then 'O modelo não está aprovado na Meta.'
       when not g.janela and exists (select 1 from mensagens x where x.telefone = g.t11 and x.modelo = g.md and x.situacao is distinct from 'failed' and x.situacao is distinct from 'falhou' and x.criado > now() - case when g.md = 'fj_retomada' then interval '10 years' else interval '14 days' end) then 'Já recebeu esta mesma mensagem.'
       when not g.janela and g.tipo <> 'pedido_sem_profissional' and (select count(*) from mensagens x where x.telefone = g.t11 and x.direcao = 'enviada' and x.tipo = 'modelo' and x.situacao is distinct from 'failed' and x.situacao is distinct from 'falhou' and x.criado > greatest(now() - interval '14 days', coalesce(g.rec, '-infinity'))) >= 3 then 'Recebeu 3 mensagens sem responder. A LIA não insiste.'
     end
-  from msg g left join modelos_whatsapp w on w.nome = g.md
+  from msg g left join modelos_whatsapp w on w.nome = g.md left join lia_modelos pm on pm.nome = g.md
   order by g.prioridade, g.desde nulls last, g.chave $function$;
 
 -- o que aconteceu com cada envio, pela resposta do robô e pelo registro da mensagem
