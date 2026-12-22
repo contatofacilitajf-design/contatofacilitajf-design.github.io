@@ -68,12 +68,29 @@ async function novoPrestador() {
 }
 
 /* ---------- 4. Clientes ---------- */
+/* Prestadores indicados por pedido: um prestador conta uma vez, mesmo que o aviso tenha sido reenviado.
+   Só conta como falha quando nenhum aviso a ele saiu. Sem aviso pelo robô, vale a anotação de "Marcar como encaminhado". */
+const FALHOU = ["failed", "falhou"];
+function indicadosDe(pedidos, avisos) {
+ const M = new Map();
+ for (const p of pedidos) {
+  const ms = avisos.get(String(p.id)) || [];
+  ms.forEach((m) => { const k = m.lead_id || m.telefone; M.set(k, M.get(k) || !FALHOU.includes(m.situacao)); });
+  if (!ms.length) [...String(p.obs || "").matchAll(/Encaminhado em [^|]*? para: ([^|[]+)/g)].forEach((x) => x[1].replace(/\([^)]*\)/g, "").replace(/\. Cliente .*$/, "").split(",").map((n) => n.trim()).filter(Boolean).forEach((n) => M.set("nome:" + n.toLowerCase(), true)));
+ }
+ return { n: M.size, falhas: [...M.values()].filter((ok) => !ok).length };
+}
 TELAS.clientes = async (c) => {
- const ps = await q(sb.from("envios").select("id,criado,dados,etapa").eq("tipo", "pedido").is("apagado_em", null).order("criado", { ascending: false }).limit(1000));
+ const ps = await q(sb.from("envios").select("id,criado,dados,etapa,obs").eq("tipo", "pedido").is("apagado_em", null).order("criado", { ascending: false }).limit(1000));
+ // Se a consulta falhar, as colunas mostram "—" em vez de dizer que ninguém foi indicado.
+ const ms = await q(sb.from("mensagens").select("lead_id,telefone,situacao,envio:bruto->>envio_id").eq("modelo", "fj_pedido_prestador").eq("direcao", "enviada").order("criado", { ascending: false }).limit(5000)).catch((e) => { erro(e); return null; });
+ const avisos = new Map(); (ms || []).forEach((m) => { if (!avisos.has(m.envio)) avisos.set(m.envio, []); avisos.get(m.envio).push(m); });
+ const indPill = (i) => !ms ? null : !i.n ? pill("Não indicado", "cinza") : i.falhas === i.n ? pill("Aviso falhou", "vermelho") : pill("Indicado", "verde");
+ const indQtd = (i) => !ms ? null : i.n + (i.falhas ? " (" + i.falhas + (i.falhas > 1 ? " falharam)" : " falhou)") : "");
  const M = {}; for (const p of ps) { const d = p.dados || {}; const k = soDig(d.WhatsApp) || ("sem-" + p.id); (M[k] = M[k] || { nome: d.Nome, tel: d.WhatsApp, bairro: d.Bairro, pedidos: [], ultimo: p.criado }).pedidos.push(p); }
- const cl = Object.values(M);
+ const cl = Object.values(M); cl.forEach((x) => { x.ind = indicadosDe(x.pedidos, avisos); });
  cab(c, "Clientes", "Quem pediu serviço pelo site. Cada cliente é contado uma vez pelo WhatsApp.", h("button", { class: "btn sm sec", type: "button", onclick: () => csv("clientes", COLS, cl) }, ic("dl"), "Baixar CSV"));
- const COLS = [["Nome", (x) => x.nome], ["WhatsApp", (x) => x.tel], ["Bairro", (x) => x.bairro], ["Pedidos", (x) => x.pedidos.length, "n"], ["Último pedido", (x) => DT(x.ultimo)]];
+ const COLS = [["Nome", (x) => x.nome], ["WhatsApp", (x) => x.tel], ["Bairro", (x) => x.bairro], ["Pedidos", (x) => x.pedidos.length, "n"], ["Indicado", (x) => indPill(x.ind)], ["Quantos prestadores", (x) => indQtd(x.ind), "n"], ["Último pedido", (x) => DT(x.ultimo)]];
  c.append(h("div", { class: "card" }, tabela(COLS, cl, (x) => x.pedidos.length === 1 ? detEnvio(x.pedidos[0].id) : gaveta(x.nome || "Cliente", kv([["WhatsApp", x.tel], ["Bairro", x.bairro]]),
-  h("div", { class: "rows" }, x.pedidos.map((p) => h("button", { class: "row", type: "button", onclick: () => detEnvio(p.id) }, h("span", { class: "rt" }, h("b", { text: (p.dados || {})["Serviço"] || "Serviço" }), h("small", { text: DT(p.criado) })), etPill(p.etapa))))))));
+  h("div", { class: "rows" }, x.pedidos.map((p) => h("button", { class: "row", type: "button", onclick: () => detEnvio(p.id) }, h("span", { class: "rt" }, h("b", { text: (p.dados || {})["Serviço"] || "Serviço" }), h("small", { text: DT(p.criado) + (ms ? " · prestadores indicados: " + indQtd(indicadosDe([p], avisos)) : "") })), etPill(p.etapa))))))));
 };
