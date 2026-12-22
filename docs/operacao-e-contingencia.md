@@ -15,6 +15,7 @@
 | Migração 07 (indicadores sem os itens da lixeira) | No ar desde 22/12 |
 | LIA: migrações 06, 08, 09 e 10, funções `lia` e `backup`, `painel/modulos/lia.js` | No ar desde 22/12. A conversa espera a chave da Anthropic |
 | LIA no WhatsApp em rascunho: migração 11, função `lia` (nova versão), `whatsapp.js`, `lia.js` e `estilo.css` | No ar desde 22/12, 16h30. Precisa da chave da Anthropic em LIA, Ajustes |
+| Aprovar um cartão da LIA envia a mensagem na hora ou põe na fila: migração 14 | Testado em banco isolado e nas telas. Não está no ar. Publicar depois da 12 e da 13 e antes da tela, que chama `lia_aprovar_envio` |
 | Radar de demanda por bairro e recuperação de pedidos não terminados: migração 13 | Testado em banco isolado e nas telas. Não está no ar. Publicar depois da 12 e junto com a tela |
 | Envio automático da LIA: migração 12, `lia.js` e `estilo.css` | Testado em banco isolado (280 conferências, contando as anteriores) e nas telas. **Ainda não está no ar**: espera a decisão no cartão. Publicar primeiro o banco e depois a tela, porque a tela chama `lia_auto_painel` |
 | Conferência de assinatura do webhook | Pronta em modo de observação, não publicada |
