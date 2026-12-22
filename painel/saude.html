@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0B1B3F">
+<title>Saúde do sistema · Facilita JF</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<style>
+:root{--navy:#0B1B3F;--bg:#F3F6FD;--line:#E3E9F6;--tx:#0E1A36;--mut:#5B6785;--blue:#1652F0;--ok:#067647;--ok-s:#E3F7EC;--at:#93520A;--at-s:#FFF1DE;--al:#B42318;--al-s:#FDE7E5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--navy);color:#fff;padding:16px 20px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header a{color:#fff}h1{font-size:19px;margin:0}h2{font-size:16px;margin:26px 0 10px}
+main{max-width:980px;margin:0 auto;padding:18px 16px 48px}
+.linha{padding:12px 14px;border-radius:10px;margin-bottom:8px;font-weight:600}
+.ok{background:var(--ok-s);color:var(--ok)}.medio{background:var(--at-s);color:var(--at)}.alto{background:var(--al-s);color:var(--al)}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,45%),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0}
+@media(min-width:760px){dl{grid-template-columns:repeat(4,1fr)}}
+dl div{background:#fff;padding:12px 14px}dt{color:var(--mut);font-size:13px}dd{margin:2px 0 0;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.tab{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px}table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{text-align:left;padding:9px 14px;border-bottom:1px solid var(--line)}tr:last-child td{border:0}th{font-size:13px;color:var(--mut)}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td small{display:block;color:var(--mut)}button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:9px 14px;background:var(--blue);color:#fff;cursor:pointer}button:disabled{opacity:.6}
+button:focus-visible,a:focus-visible{outline:3px solid #8FB0FF;outline-offset:2px}.mut{color:var(--mut)}
+</style>
+</head>
+<body>
+<header><h1>Saúde do sistema</h1><div><a href="/painel/">Voltar ao painel</a> &nbsp; <button id="at">Atualizar</button></div></header>
+<main id="m" aria-live="polite"><p class="mut">Carregando…</p></main>
+<script>
+const sb = supabase.createClient("https://xykztgmsdsztlljkruqx.supabase.co", "sb_publishable_2LPpK6PqKvF9KZ4qhrBuoQ_un2wOKmm");
+const m = document.getElementById("m"), bt = document.getElementById("at");
+const NOMES = { "fila-emails": "Envio de e-mails", "robo-whatsapp": "Robô do WhatsApp", "termometro": "Nota de interesse dos contatos", "instagram-posts": "Posts do Instagram", "prospeccao-email": "Prospecção por e-mail", "sequencia-email": "Lembretes de cadastro", "alerta-diario": "Resumo do dia", "backup-semanal": "Backup semanal", "backup-fila": "Gravação do backup", "distribuir-pedidos": "Distribuição de pedidos", "segmento-robo": "Conferência do segmento do robô", "whatsapp-pedidos": "Pedidos no WhatsApp (modo antigo)", "pedido-grupos": "Aviso de pedidos aos prestadores", "cobrancas-do-dia": "Cobrança das mensalidades", "fotos-whatsapp": "Fotos recebidas no WhatsApp", "divulga-contatos": "Divulgação para contatos", "pergunta-nota": "Pedido de avaliação", "pergunta-nome": "Pergunta do nome", "modelos-whatsapp": "Situação dos modelos da Meta", "link-pagamento-auto": "Lembrete de pagamento", "saude-alerta": "Aviso de saúde do sistema" };
+const el = (t, p = {}, ...f) => { const e = Object.assign(document.createElement(t), p); e.append(...f); return e; };
+const quando = (d) => d ? new Date(d).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "sem registro";
+const pastaBR = (p) => p ? p.split("-").reverse().join("/") : "nenhum";
+const comNome = (t) => t.replace(/"([^"]+)"/, (_, n) => '"' + (NOMES[n] || n) + '"');
+async function carregar() {
+ bt.disabled = true;
+ try {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { m.replaceChildren(el("p", {}, "Entre primeiro no ", el("a", { href: "/painel/", textContent: "painel" }), " e volte aqui.")); return; }
+  const { data: s, error } = await sb.rpc("saude_operacional");
+  if (error) { m.replaceChildren(el("p", { className: "linha alto", textContent: /permiss/i.test(error.message) ? "Só a administração pode ver esta página." : "Não deu para carregar agora. Tente de novo em alguns minutos." })); return; }
+  const peso = { alto: 0, medio: 1 }, al = [...s.alertas].sort((a, b) => peso[a.nivel] - peso[b.nivel]);
+  const w = s.whatsapp, pct = w.enviadas_24h ? Math.round(100 * w.falhas_24h / w.enviadas_24h) : 0;
+  const num = (t, v) => el("div", {}, el("dt", { textContent: t }), el("dd", { textContent: v }));
+  const corpo = el("tbody"); for (const r of s.rotinas) corpo.append(el("tr", {}, el("td", {}, NOMES[r.nome] || r.nome, r.falhas ? el("small", { textContent: /startup timeout/.test(r.erro) ? "O banco estava ocupado e a rotina não começou" : r.erro }) : ""), el("td", { className: "n", textContent: r.total }), el("td", { className: "n", textContent: r.falhas }), el("td", { textContent: quando(r.ultima_ok) })));
+  m.replaceChildren(
+   ...(al.length ? al.map((a) => el("div", { className: "linha " + a.nivel, textContent: (a.nivel === "alto" ? "Urgente: " : "Atenção: ") + comNome(a.texto) })) : [el("div", { className: "linha ok", textContent: "Tudo funcionando." })]),
+   el("h2", { textContent: "Últimas 24 horas" }),
+   el("dl", {}, num("WhatsApp enviados", w.enviadas_24h), num("Não entregues", w.falhas_24h + " (" + pct + "%)"), num("WhatsApp recebidos", w.recebidas_24h), num("Última mensagem recebida", quando(w.ultima_recebida)), num("E-mails na fila", s.emails.na_fila), num("E-mails que falharam", s.emails.falhas_24h), num("Pedidos sem prestador", s.pedidos.sem_prestador), num("Último backup", pastaBR(s.backup.ultimo))),
+   el("h2", { textContent: "Rotinas automáticas" }),
+   el("div", { className: "tab" }, el("table", {}, el("thead", {}, el("tr", {}, el("th", { textContent: "Rotina" }), el("th", { className: "n", textContent: "Vezes em 24 h" }), el("th", { className: "n", textContent: "Falhas" }), el("th", { textContent: "Última que deu certo" }))), corpo)),
+   el("p", { className: "mut", textContent: "Atualizado em " + quando(s.quando) + "." }));
+ } catch (e) { m.replaceChildren(el("p", { className: "linha alto", textContent: "Sem conexão. Tente de novo." })); }
+ finally { bt.disabled = false; }
+}
+bt.onclick = carregar; carregar();
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+--- a/index.ts
++++ b/index.ts
+@@ -7,6 +7,7 @@
+ import { lerContatos, indicacao } from "./indicacao.ts";
+ import { FATOS } from "./fatos.ts";
+ import { lembretes } from "./lembretes.ts";
++import { conferirAssinatura } from "./assinatura.ts";
+ import { sb, AISENSY_KEY, META_TOKEN, AISENSY_URL, GRAPH, CORS, json, ANON, soDig, tel11 } from "./base.ts";
+ import { SAIR, ROBO, PESSOA, AUTORESP, INTERESSE, TEXTOS, lerEventos, type Evento } from "./eventos.ts";
+ async function cfg(): Promise<Record<string, string>> {
+@@ -676,7 +677,13 @@
+   }
+   if (acao === "webhook") {
+    if (!c.token_webhook_aisensy || u.searchParams.get("t") !== c.token_webhook_aisensy) return json(401, { erro: "token inválido" });
+-   let b: any = {}; try { b = await req.json(); } catch { b = {}; }
++   const cru = await req.text();
++   const assinatura = await conferirAssinatura(cru, req.headers.get("x-hub-signature-256"), Deno.env.get("META_APP_SECRET") || "");
++   if (assinatura !== "ok") {
++    console.warn("webhook: assinatura " + assinatura);
++    if (c.webhook_assinatura === "exigir") return json(401, { erro: "assinatura inválida" }); // só depois de observar que todas chegam "ok"
++   }
++   let b: any = {}; try { b = JSON.parse(cru); } catch { b = {}; }
+    const res = [];
+    for (const e of lerEventos(b)) res.push(await trataEvento(e, b));
+    return json(200, { ok: true, res });

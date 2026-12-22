@@ -71,17 +71,17 @@ function login(aviso){
   const {error}=await sb.auth.signInWithPassword({email:f.email.value.trim(),password:f.senha.value});b.disabled=false;b.textContent="Entrar";
   if(error)return msg(m,false,"E-mail ou senha não conferem. Confira a senha do e-mail de aprovação.");painel();};
  document.getElementById("esq").onclick=async()=>{const em=document.querySelector('#fLogin [name=email]').value.trim(),m=document.getElementById("mEsq");
-  if(!em)return msg(m,false,"Escreva seu e-mail no campo acima e toque de novo.");await api("esqueci",{email:em});msg(m,true,"Se esse e-mail tiver um portal, uma senha nova chega em alguns minutos. Olhe também o spam.");};
+  if(!em)return msg(m,false,"Escreva seu e-mail no campo acima e toque de novo.");await api("esqueci",{email:em});msg(m,true,"Se esse e-mail tiver um portal, chega em alguns minutos um link para criar a senha nova. Olhe também o spam.");};
 }
-function trocarSenha(){
- app.innerHTML=`<div class="hero"><small>🔐 Primeiro acesso</small><h1>Crie a sua senha</h1><p>Troque a senha provisória por uma senha só sua.</p></div>
+function trocarSenha(esqueceu){
+ app.innerHTML=`<div class="hero"><small>🔐 ${esqueceu?"Senha nova":"Primeiro acesso"}</small><h1>Crie a sua senha</h1><p>${esqueceu?"Escolha a senha nova do seu portal.":"Troque a senha provisória por uma senha só sua."}</p></div>
  <div class="card"><form id="fSenha"><label>Nova senha (mínimo 8 caracteres)</label><input name="s1" type="password" minlength="8" autocomplete="new-password" required>
  <label>Repita a nova senha</label><input name="s2" type="password" minlength="8" autocomplete="new-password" required>
  <button class="btn" type="submit">Salvar minha senha</button><div class="msg" id="mSenha"></div></form>${sair}</div>`;ligaSair();
  document.getElementById("fSenha").onsubmit=async e=>{e.preventDefault();const f=e.target,m=document.getElementById("mSenha");
   if(f.s1.value.length<8)return msg(m,false,"A senha precisa de pelo menos 8 caracteres.");if(f.s1.value!==f.s2.value)return msg(m,false,"As duas senhas não estão iguais.");
   const b=f.querySelector("button");b.disabled=true;const {error}=await sb.auth.updateUser({password:f.s1.value,data:{trocar_senha:false}});b.disabled=false;
-  if(error)return msg(m,false,/different|same/i.test(error.message)?"Use uma senha diferente da provisória.":"Não deu para salvar: "+error.message);
+  if(error)return msg(m,false,/different|same/i.test(error.message)?"Use uma senha diferente da anterior.":"Não deu para salvar: "+error.message);
   await sb.auth.refreshSession();msg(m,true,"Senha criada! ✅");setTimeout(painel,800);};
 }
 function desenha(){
@@ -150,7 +150,15 @@ async function painel(){
   D=j;desenha();app.insertAdjacentHTML("beforeend",sair);ligaSair();
  }catch(_){app.innerHTML='<div class="card centro">Sem conexão. Tente de novo em alguns minutos.</div>';}
 }
-painel();
+// link "Criar minha senha nova" do e-mail: #recuperar=<código de uso único>
+async function abrir(){
+ const cod=new URLSearchParams(location.hash.slice(1)).get("recuperar");if(!cod)return painel();
+ history.replaceState(null,"",location.pathname);
+ const {error}=await sb.auth.verifyOtp({type:"recovery",token_hash:cod});
+ if(error)return login("Esse link já foi usado ou venceu. Toque em Esqueci minha senha para receber outro.");
+ trocarSenha(true);
+}
+abrir();
 </script>
 </body>
 </html>
