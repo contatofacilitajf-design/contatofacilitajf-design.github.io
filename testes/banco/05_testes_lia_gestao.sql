@@ -158,6 +158,21 @@ select confere('backup inclui o que a LIA registrou', (select count(distinct tab
 \i :raiz/supabase/rollback/20261222200200_lia_backup.sql
 select confere('volta atrás devolve o backup', (select md5(prosrc) from pg_proc where proname='backup_semanal')=(select m from bk_antes));
 
+-- falhas com a mesma causa viram um aviso só
+create table achados_antes as select md5(prosrc) m from pg_proc where proname='lia_achados_calc';
+\i :raiz/supabase/migrations/20261222200300_lia_falhas_juntas.sql
+\i :raiz/supabase/migrations/20261222200300_lia_falhas_juntas.sql
+reset role; select set_config('request.jwt.claim.sub','',false);
+insert into cron.job(jobname,schedule,command) select 'junta'||g,'* * * * *','x' from generate_series(1,3) g;
+insert into cron.job_run_details(jobid,status,return_message,start_time) select j.jobid, case when g%2=0 then 'failed' else 'succeeded' end,'job startup timeout',now()-interval '3 hours'-g*interval '1 minute' from cron.job j, generate_series(1,30) g where j.jobname like 'junta%';
+select confere('várias rotinas que falharam e voltaram viram um aviso médio', (select count(*) from lia_achados_calc() where chave like 'saude:rotina%')=1 and (select nivel='medio' and titulo like '3 %já voltaram%' from lia_achados_calc() where chave='saude:rotinas'));
+insert into cron.job_run_details(jobid,status,return_message,start_time) select jobid,'failed','x',now()-interval '1 minute' from cron.job where jobname='junta1';
+select confere('se ainda falham, o aviso é alto', (select nivel='alto' from lia_achados_calc() where chave='saude:rotinas'));
+delete from cron.job_run_details where jobid in (select jobid from cron.job where jobname='junta3');
+select confere('com menos de 3, um aviso por rotina', (select count(*) from lia_achados_calc() where chave like 'saude:rotina:%')=2 and not exists(select 1 from lia_achados_calc() where chave='saude:rotinas'));
+\i :raiz/supabase/rollback/20261222200300_lia_falhas_juntas.sql
+select confere('volta atrás devolve os achados', (select md5(prosrc) from pg_proc where proname='lia_achados_calc')=(select m from achados_antes));
+
 \i :raiz/supabase/rollback/20261222200100_lia_gestao.sql
 select confere('volta atrás tira rotinas e funções e devolve a de segredos', not exists(select 1 from cron.job where jobname like 'lia-%') and not exists(select 1 from pg_proc where proname='lia_painel') and exists(select 1 from pg_proc where proname='lia_central') and (select md5(prosrc) from pg_proc where proname='salvar_segredo')=(select m from segredo_antes));
 select confere('volta atrás mantém o registro', (select count(*) from lia_atividades) > 0);

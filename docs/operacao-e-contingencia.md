@@ -13,10 +13,10 @@
 | Migrações 01 a 05, funções `portal` e `backup`, `portal/index.html` e `painel/saude.html` | No ar desde 22/12 |
 | Painel dividido em `painel/modulos/` | No ar desde 22/12 |
 | Migração 07 (indicadores sem os itens da lixeira) | No ar desde 22/12 |
-| LIA: migrações 06, 08 e 09, funções `lia` e `backup`, `painel/modulos/lia.js` | Testada em banco isolado, aguardando aprovação para publicar |
+| LIA: migrações 06, 08, 09 e 10, funções `lia` e `backup`, `painel/modulos/lia.js` | No ar desde 22/12. A conversa espera a chave da Anthropic |
 | Conferência de assinatura do webhook | Pronta em modo de observação, não publicada |
 
-As migrações 06, 08 e 09 são da LIA.
+As migrações 06, 08, 09 e 10 são da LIA. Em produção, a 08 aparece em três partes (`lia_gestao_1` a `lia_gestao_3`), com o mesmo conteúdo do arquivo.
 
 ## Como o painel está dividido
 `painel/app.html` tem só a estrutura da página. O visual está em `painel/modulos/estilo.css` e cada área tem o seu arquivo em `painel/modulos/`.
@@ -32,7 +32,7 @@ As migrações 06, 08 e 09 são da LIA.
 4. Migração 07, em qualquer momento.
 5. `portal/index.html`, depois a Edge Function `portal`. Na ordem contrária, o link do e-mail abre a tela de entrada comum.
 
-6. LIA: migrações 06 e 08; Edge Function `backup` e migração 09; Edge Function `lia`; por último os arquivos do painel. Na ordem contrária, a tela abre com erro.
+6. LIA: migrações 06 e 08; Edge Function `backup` e migração 09; migração 10; Edge Function `lia`; por último os arquivos do painel. Na ordem contrária, a tela abre com erro.
 
 A função `lia` também usa `verify_jwt = false`: o banco confere o login em `lia_chat_inicio`.
 As funções `portal` e `backup` são publicadas com `verify_jwt = false`, como já estavam: elas mesmas conferem quem chama.
@@ -54,9 +54,12 @@ Nenhuma migração apaga ou altera cadastros, mensagens, pedidos ou pagamentos.
 | A LIA não responde | O aviso na conversa | Conferir a chave, o crédito da Anthropic e o limite do dia em Ajustes |
 | Mudança recente quebrou algo | Data da última migração | Rodar o arquivo de volta atrás correspondente |
 
+## Sobrecarga de 22/12/2026
+Das 23h16 de 21/12 às 7h de 22/12, cerca de 70% das execuções automáticas não começaram ("job startup timeout"). O banco ficou lento e a situação voltou ao normal às 7h, com 8 falhas isoladas às 8h25. A causa mais provável é o limite de uso do plano atual do Supabase, ainda sem confirmação.
+
 ## LIA
 - **Onde fica a regra:** tudo passa por funções `lia_*` do banco, que conferem se quem chama é da administração. A inteligência artificial não acessa o banco: ela escolhe entre sete consultas fechadas (`supabase/functions/lia/guia.ts`).
-- **O que ela faz sozinha:** verifica a operação de hora em hora, monta o resumo do dia (7h30) e da semana (segunda, 7h40), abre tarefa para problema grave e encerra quando o problema some.
+- **O que ela faz sozinha:** verifica a operação de hora em hora, monta o resumo do dia (7h30) e da semana (segunda, 7h40), abre tarefa para problema grave e encerra quando o problema some. Três ou mais rotinas falhando juntas viram um aviso só.
 - **O que ela só propõe:** limites e chaves do robô e da divulgação, e rascunho de campanha. A lista está em `lia_aprovacao_pedir`. O valor anterior fica guardado e pode ser desfeito.
 - **O que ela não faz:** enviar mensagem, cobrar, mudar preço, excluir ou editar cadastro.
 - **Chave:** `lia_api_key`, separada de `ia_api_key`. Assim, ligar a conversa da LIA não liga a inteligência artificial do robô de WhatsApp.
@@ -70,6 +73,7 @@ Nenhuma migração apaga ou altera cadastros, mensagens, pedidos ou pagamentos.
 4. Voltar atrás: apagar o valor `exigir`, o que devolve o modo de observação na hora.
 
 ## Ainda não testado
-- LIA com login, dados e chave reais (só dá para testar depois de publicar).
+- Conversa da LIA com a inteligência artificial real (falta a chave).
+- Tela da LIA com um login real de administração (as funções foram conferidas no banco real com a permissão de uma conta de administração).
 - Restauração completa de um backup em um banco vazio.
 - Troca de senha do portal com um e-mail real de prestador.
