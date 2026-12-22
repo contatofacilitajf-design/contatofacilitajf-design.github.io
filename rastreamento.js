@@ -3,12 +3,13 @@
    - Só as páginas públicas incluem este arquivo. Nunca incluir em /painel/, /portal/, /pagar/, /fotos/
      ou /fotos-pedido/: os endereços delas podem levar nome, telefone ou código de acesso.
    - GA4, Google Ads e Pixel da Meta ficam DENTRO do Tag Manager. Não colar essas tags no HTML (contaria em dobro).
-   - Nenhum evento leva nome, telefone, e-mail ou texto digitado.
+   - Nenhum evento daqui leva nome, telefone, e-mail ou texto digitado. A correspondência automática do Pixel, ligada na conta
+     da Meta, pode ler e enviar contatos em código (hash); está na política. Mudou a política? Trocar o número em CHAVE pergunta de novo.
    - Ao mudar este arquivo, trocar também a VERSAO em /sw.js, senão quem já visitou continua com o antigo. */
 (function () {
  "use strict";
  var GTM = "GTM-W84N28FF"; // código público do contêiner, no formato GTM-XXXXXXX
- var WHATS = "5532988062217", CHAVE = "fj-cookies", ORIGEM = "fj-origem", REVER = 180 * 864e5;
+ var WHATS = "5532988062217", CHAVE = "fj-cookies-2", ORIGEM = "fj-origem", REVER = 180 * 864e5;
  var ligado = /^GTM-[A-Z0-9]+$/.test(GTM), carregou = false, espera = [], jaIniciou = {};
 
  function le(caixa, k) { try { return JSON.parse(caixa().getItem(k)); } catch (_) { return null; } }
