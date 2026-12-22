@@ -377,3 +377,11 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
  .kv{grid-template-columns:1fr}.kv dt{margin-top:6px}
 }
 @media (max-width:560px){.kpis{grid-template-columns:1fr}.atalhos{grid-template-columns:1fr}.busca input{padding-left:38px}#btnAjuda,.top .sp{display:none}.marca-btn{padding:10px 12px}.mini{grid-template-columns:repeat(2,minmax(0,1fr))}.row{flex-wrap:wrap;row-gap:6px}.row .rt{flex:1 1 calc(100% - 60px)}.row .pill{margin-left:50px}.row>svg:last-child{display:none}}
+
+/* Central da LIA */
+.lia-s{padding:14px 0;border-bottom:1px solid var(--line)}.lia-s:last-child{border-bottom:0}
+.lia-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.lia-t small{margin-left:auto}
+.lia-s p{margin:6px 0}.lia-s blockquote{margin:8px 0 12px;padding:10px 12px;background:#F4F6FB;border-radius:10px;overflow-wrap:anywhere}
+.lia-al{display:grid;gap:8px}
+.lia-n{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px}.lia-n div{display:grid}.lia-n b{font-size:26px}
+.lia-r{display:flex;align-items:center;gap:14px;flex:none}.lia-r .inp{width:72px;display:inline-block}

@@ -3,6 +3,7 @@
 let EU = null, PERFIL = null, RES = null, DIAS = 30;
 const MOD = [
  { id: "visao", t: "Visão geral", i: "home" },
+ { id: "lia", t: "Central da LIA", i: "star" },
  { g: "Cadastros", i: "clip", itens: [
   { id: "cadastros", t: "Cadastros recebidos" },
   { id: "prestadores", t: "Prestadores" },
