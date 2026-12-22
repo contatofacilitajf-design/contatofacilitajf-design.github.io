@@ -27,7 +27,7 @@ create table segredo_antes as select md5(prosrc) m from pg_proc where proname='s
 alter table mensagens add tipo text; alter table leads add criado2 int; alter table net._http_response add content text;
 drop table conversa_cliente, modelos_whatsapp; create table conversa_cliente(tel text primary key, nao_contatar boolean not null default false, etapa text, funil_etapa text, dados jsonb default '{}');
 create table modelos_whatsapp(nome text primary key, texto text);
-insert into modelos_whatsapp values ('fj_pedido_cliente','Oi, {{1}}! Seu pedido de {{2}} no bairro {{3}}. Ainda precisa?'),('fj_cadastro_aprovado','Oi, {{1}}! Link: {{2}}'),('fj_retomada','Oi, {{1}}! Pedidos de {{2}}.');
+insert into modelos_whatsapp values ('fj_recado_pedido','Oi, {{1}}! Seu pedido de {{2}} no bairro {{3}}. Ainda precisa?'),('fj_cadastro_aprovado','Oi, {{1}}! Link: {{2}}'),('fj_retomada','Oi, {{1}}! Pedidos de {{2}}.');
 insert into config values ('robo_limite_dia','20'),('robo_ligado','sim'),('robo_provedor','meta'),('robo_hora_inicio','7'),('robo_hora_fim','21'),('robo_campanha_abordagem','fj_abordagem_3'),('link_pagamento_auto','sim'),('chave_interna','segredo-interno') on conflict (chave) do update set valor=excluded.valor;
 insert into perfis values ('00000000-0000-0000-0000-000000000001','Adm','a@t.invalid','admin'),('00000000-0000-0000-0000-000000000003','E','e@t.invalid','equipe');
 
@@ -74,7 +74,7 @@ insert into mensagens(direcao,situacao,telefone,tipo,modelo,texto,criado) values
 select confere('nasce desligada e não envia', lia_auto_ciclo()='O envio automático está desligado.' and not exists(select 1 from net.chamadas) and not exists(select 1 from lia_envios));
 select confere('rotina a cada 15 minutos', (select count(*)=1 from cron.job where jobname='lia-envios'));
 -- quem pode e quem não pode
-select confere('pedido fora das 24 horas usa o modelo aprovado', x.via='modelo' and x.modelo='fj_pedido_cliente' and x.params=array['Zeca','frete','Centro'] and x.texto='Oi, Zeca! Seu pedido de frete no bairro Centro. Ainda precisa?' and x.motivo is null) from lia_auto_fila() x where chave='pedido_sem_profissional:1';
+select confere('pedido fora das 24 horas usa o modelo aprovado', x.via='modelo' and x.modelo='fj_recado_pedido' and x.params=array['Zeca','frete','Centro'] and x.texto='Oi, Zeca! Seu pedido de frete no bairro Centro. Ainda precisa?' and x.motivo is null) from lia_auto_fila() x where chave='pedido_sem_profissional:1';
 select confere('pedido dentro das 24 horas vai em texto livre', x.via='texto' and x.modelo is null and x.params='{}' and x.texto like 'Oi! Aqui é da Facilita JF.%' and x.motivo is null) from lia_auto_fila() x where chave='pedido_sem_profissional:2';
 select confere('nome inválido não aparece', (select ps from (select params ps from lia_auto_fila() where chave='pedido_sem_profissional:1') q)[1]='Zeca');
 select confere('interessado parado pode', motivo('interessado_parado:I1')='PODE');
@@ -117,14 +117,14 @@ select confere('nada saiu até aqui', not exists(select 1 from net.chamadas));
 -- envio
 select confere('urgente sai primeiro', lia_auto_ciclo() like 'enviada: pedido_sem_profissional:%');
 select confere('uma por rodada', (select count(*)=1 from net.chamadas) and (select count(*)=1 from lia_envios));
-select confere('modelo vai pelo mesmo caminho do robô', (select url like '%/robo-whatsapp?acao=teste' and body=jsonb_build_object('tel','32999990031','modelo','fj_pedido_cliente','params',jsonb_build_array('Zeca','frete','Centro')) from net.chamadas order by id limit 1));
+select confere('modelo vai pelo mesmo caminho do robô', (select url like '%/robo-whatsapp?acao=teste' and body=jsonb_build_object('tel','32999990031','modelo','fj_recado_pedido','params',jsonb_build_array('Zeca','frete','Centro')) from net.chamadas order by id limit 1));
 select confere('rodada seguinte não repete a pessoa', lia_auto_ciclo()='enviada: pedido_sem_profissional:2');
 select confere('texto livre, sem marcar a conversa como sua', (select url like '%acao=enviar_texto' and body->>'tel'='32999990032' and not body ? 'lead_id' from net.chamadas order by id desc limit 1));
 select confere('a chave não fica no registro', not exists(select 1 from lia_envios where to_jsonb(lia_envios)::text like '%segredo-interno%'));
 select nega('insert into lia_envios(chave,tipo,alvo_tipo,alvo_id,titulo,telefone,via,texto) values (''outra'',''interessado_parado'',''lead'',''x'',''t'',''32999990031'',''texto'',''oi'')','%lia_envios_tel_dia_uq%','o banco não aceita duas no mesmo dia para a mesma pessoa');
 -- respostas do robô
 insert into net._http_response(id,status_code,content) select pedido_net,200,'{"ok":true}' from lia_envios where alvo_id='1'; insert into net._http_response(id,status_code,content) select pedido_net,200,'{"ok":false,"erro":"janela fechada"}' from lia_envios where alvo_id='2';
-insert into mensagens(direcao,situacao,telefone,tipo,modelo,texto) values ('enviada','delivered','32999990031','modelo','fj_pedido_cliente','[fj_pedido_cliente] Zeca');
+insert into mensagens(direcao,situacao,telefone,tipo,modelo,texto) values ('enviada','delivered','32999990031','modelo','fj_recado_pedido','[fj_recado_pedido] Zeca');
 select lia_auto_confere();
 select confere('confirma o que saiu e liga à mensagem', (select situacao='enviada' and mensagem_id is not null from lia_envios where alvo_id='1'));
 select confere('falha fica registrada, com o motivo', (select situacao='falhou' and erro='janela fechada' from lia_envios where alvo_id='2') and exists(select 1 from lia_atividades where not ok and acao='Mensagem automática não saiu'));

@@ -50,7 +50,7 @@ create or replace function public.lia_auto_fila() returns table(chave text, tipo
     select b.*, m.rec, m.env, coalesce(m.rec > now() - interval '23 hours', false) janela
     from base b cross join lateral (select max(x.criado) filter (where x.direcao = 'recebida') rec, max(x.criado) filter (where x.direcao = 'enviada' and x.situacao is distinct from 'failed' and x.situacao is distinct from 'falhou') env from mensagens x where x.telefone = b.t11) m
   ), msg as (
-    select c.*, case when not c.janela then case c.tipo when 'pedido_sem_profissional' then 'fj_pedido_cliente' when 'aprovado_sem_pagar' then 'fj_cadastro_aprovado' when 'interessado_parado' then 'fj_retomada' end end md,
+    select c.*, case when not c.janela then case c.tipo when 'pedido_sem_profissional' then 'fj_recado_pedido' when 'aprovado_sem_pagar' then 'fj_cadastro_aprovado' when 'interessado_parado' then 'fj_retomada' end end md,
       case c.tipo when 'pedido_sem_profissional' then array[c.nome, coalesce(c.serv,'serviço'), c.bairro] when 'aprovado_sem_pagar' then array[c.nome, 'https://facilitajf.com.br/pagar/?t=' || c.pag_token] when 'interessado_parado' then array[c.nome, c.serv] else '{}'::text[] end ps
     from conv c
   )
