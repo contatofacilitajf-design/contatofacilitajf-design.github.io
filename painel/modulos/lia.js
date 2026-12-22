@@ -1,0 +1,193 @@
+"use strict";
+/* ---------- LIA | Central de Inteligência ----------
+   A LIA observa, explica, sugere e prepara. Aprovar uma sugestão só registra a decisão e abre o cadastro: quem envia é a pessoa.
+   O que muda configuração passa pela aba Aprovações, guarda o valor anterior e pode ser desfeito. */
+const LIA_PRIO = { 1: ["Urgente", "vermelho"], 2: ["Importante", "amarelo"], 3: ["Quando der", "azul"] };
+const LIA_DEC = { aprovada: ["Aprovada", "verde"], adiada: ["Adiada", "amarelo"], dispensada: ["Dispensada", "cinza"] };
+const liaAbrir = (tipo, id) => tipo === "envio" ? detEnvio(Number(id)) : detLead(id);
+function liaSugestao(s, aoDecidir) {
+ const p = LIA_PRIO[s.prioridade] || LIA_PRIO[3];
+ const linha = h("div", { class: "lia-s" });
+ const decidir = async (decisao) => {
+  const bs = linha.querySelectorAll("button"); bs.forEach((b) => { b.disabled = true; });
+  try { await q(sb.rpc("lia_decidir", { p_chave: s.chave, p_decisao: decisao })); }
+  catch (e) { bs.forEach((b) => { b.disabled = false; }); erro(e); return; }
+  if (decisao === "aprovada") {
+   let copiou = false;
+   if (s.mensagem) try { await navigator.clipboard.writeText(s.mensagem); copiou = true; } catch { /* a pessoa ainda vê o texto na sugestão */ }
+   toast(copiou ? "Aprovada. O texto foi copiado, e nada foi enviado ainda." : "Aprovada. Nada foi enviado ainda.");
+   liaAbrir(s.alvo_tipo, s.alvo_id);
+  } else toast(decisao === "adiada" ? "Volto a lembrar amanhã." : "Dispensada por 30 dias.");
+  aoDecidir(linha, decisao === "aprovada" ? s.mensagem : null);
+ };
+ linha.append(h("div", { class: "lia-t" }, pill(p[0], p[1]), h("b", { text: s.titulo }), h("small", { text: ha(s.desde) })),
+  h("p", { text: s.motivo }), s.mensagem ? h("blockquote", { text: s.mensagem }) : null,
+  h("div", { class: "chips" },
+   h("button", { class: "btn sm green", type: "button", onclick: () => decidir("aprovada") }, ic("check"), s.mensagem ? "Aprovar e copiar o texto" : "Aprovar e abrir"),
+   h("button", { class: "btn sm sec", type: "button", onclick: () => liaAbrir(s.alvo_tipo, s.alvo_id) }, "Ver cadastro"),
+   h("button", { class: "btn sm sec", type: "button", onclick: () => decidir("adiada") }, "Amanhã"),
+   h("button", { class: "btn sm sec", type: "button", onclick: () => decidir("dispensada") }, "Dispensar")));
+ return linha;
+}
+function liaRegra(r) {
+ const liga = h("input", { type: "checkbox", checked: r.ligada, "aria-label": "Sugerir: " + r.titulo });
+ const lim = h("input", { class: "inp", type: "number", min: "0", max: "50", value: r.limite_dia, "aria-label": "Limite por dia: " + r.titulo });
+ const salvar = async () => {
+  const n = Number(lim.value);
+  if (!Number.isInteger(n) || n < 0 || n > 50) { lim.value = r.limite_dia; return toast("O limite vai de 0 a 50 por dia."); }
+  try { await q(sb.rpc("lia_regra", { p_tipo: r.tipo, p_ligada: liga.checked, p_limite: n })); r.ligada = liga.checked; r.limite_dia = n; toast("Regra salva."); }
+  catch (e) { liga.checked = r.ligada; lim.value = r.limite_dia; erro(e); }
+ };
+ liga.onchange = salvar; lim.onchange = salvar;
+ return h("div", { class: "tog" }, h("b", { text: r.titulo }), h("div", { class: "lia-r" }, h("label", null, "Por dia ", lim), h("label", { class: "sw" }, liga, h("span"))));
+}
+const LIA_ABAS = [["hoje", "Hoje"], ["conversa", "Conversa"], ["operacao", "Operação"], ["tarefas", "Tarefas"], ["aprovacoes", "Aprovações"], ["gestao", "Gestão"], ["memoria", "Memória"], ["ajustes", "Ajustes"]];
+const LIA_NIVEL = { alto: ["Grave", "vermelho"], medio: ["Atenção", "amarelo"], baixo: ["Melhoria", "azul"] };
+const LIA_TEMA = { decisao: "Decisão", regra: "Regra", preferencia: "Preferência", aprendizado: "Aprendizado", contexto: "Contexto" };
+const LIA_ACAO = { robo_limite_dia: "Limite diário do robô", divulgacao_limite_dia: "Limite diário da divulgação", robo_ligado: "Robô do WhatsApp", divulgacao_contatos_ligada: "Divulgação para contatos", campanha_rascunho: "Rascunho de campanha" };
+const LIA_SIT = { pendente: ["Esperando você", "amarelo"], executada: ["Feita", "verde"], recusada: ["Recusada", "cinza"], desfeita: ["Desfeita", "azul"], vencida: ["Venceu", "cinza"] };
+const LIA_QUEM = { lia: "LIA", rotina: "Rotina automática", pessoa: "Administração" };
+const LIA_MODELO = { "claude-opus-5-6": "Mais completo (Opus)", "claude-sonnet-5-6": "Intermediário, cerca de metade do custo (Sonnet)", "claude-haiku-5-5": "Mais barato e mais simples (Haiku)" };
+const US = (n) => "US$ " + Number(n || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const diaBR = (s) => s ? String(s).slice(0, 10).split("-").reverse().slice(0, 2).join("/") : "";
+const liaCard = (icone, titulo, ...resto) => h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic(icone), titulo)), resto);
+const liaBt = (txt, classe, fazer) => { const b = h("button", { class: "btn sm " + classe, type: "button" }, txt); b.onclick = async () => { b.disabled = true; try { await fazer(); } catch (e) { erro(e); } finally { b.disabled = false; } }; return b; };
+/* grava no banco e recarrega a mesma aba */
+const liaFaz = (nome, args, aviso) => async () => { await q(sb.rpc(nome, args)); if (aviso) toast(aviso); await reabrir(); };
+const liaNumeros = (xs) => h("div", { class: "lia-n" }, xs.filter(Boolean).map(([n, v, p]) => h("div", null, h("b", { text: v }), h("span", { text: n }), p ? h("small", { text: p }) : null)));
+let LIA_ABA = "hoje", LIA_OCUPADA = false;
+
+function liaHoje(c, d, p) {
+ const graves = p.achados.filter((a) => a.situacao === "aberto" && a.nivel === "alto"), espera = p.aprovacoes.filter((a) => a.situacao === "pendente").length;
+ if (p.ajustes.pausada) c.append(h("div", { class: "al medio" }, ic("alert"), "A LIA está pausada: não verifica a operação, não conversa e não propõe nada. Religue em Ajustes."));
+ if (graves.length || espera) c.append(liaCard("alert", "Precisa de você", h("div", { class: "lia-al" },
+  graves.map((a) => h("button", { class: "al alto", type: "button", onclick: () => liaIr("operacao") }, ic("alert"), a.titulo)), espera ? h("button", { class: "al medio", type: "button", onclick: () => liaIr("aprovacoes") }, ic("clock"), espera + (espera === 1 ? " pedido espera" : " pedidos esperam") + " a sua aprovação") : null)));
+ const conta = h("span", { class: "pill p-azul" }), lista = h("div");
+ const semNada = () => { const n = lista.querySelectorAll(".lia-s:not(.feita)").length; conta.textContent = N(n); if (!lista.children.length) lista.append(vazio("Tudo em dia.", "Quando aparecer algo para fazer, a LIA mostra aqui.")); };
+ const some = (linha, texto) => {
+  if (texto) { linha.classList.add("feita"); linha.replaceChildren(h("div", { class: "lia-t" }, pill("Aprovada", "verde"), h("small", { text: "Texto para enviar:" })), h("blockquote", { text: texto })); }
+  else linha.remove();
+  semNada();
+ };
+ lista.append(...d.sugestoes.map((s) => liaSugestao(s, some))); semNada();
+ c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("clip"), "Com quem falar agora"), conta), lista));
+ c.append(liaCard("chart", "Últimos 7 dias", liaNumeros(d.semana.map((x) => [x.nome, N(x.agora), "7 dias antes: " + N(x.antes)]))));
+ c.append(liaCard("clock", "Resumos da LIA", p.relatorios.length ? p.relatorios.map((r) => {
+  const n = r.dados.numeros, a = r.dados.antes, t = r.dados.tarefas;
+  return h("details", { class: "lia-rel" }, h("summary", { text: (r.tipo === "diaria" ? "Dia " : "Semana até ") + diaBR(r.dia) + ": " + N(n.pedidos) + " pedidos, " + N(n.cadastros) + " cadastros, " + BRL(n.recebido) }),
+   liaNumeros([["Pedidos", N(n.pedidos), "antes: " + N(a.pedidos)], ["Interessados", N(n.interessados), "antes: " + N(a.interessados)], ["Aprovados", N(n.aprovados), "antes: " + N(a.aprovados)], ["Recebido", BRL(n.recebido), "antes: " + BRL(a.recebido)], ["Mensagens não entregues", N(n.mensagens_nao_entregues), "de " + N(n.mensagens_enviadas) + " enviadas"], ["Tarefas abertas", N(t.abertas), N(t.atrasadas) + " atrasadas"]]),
+   r.dados.achados.length ? h("ul", null, r.dados.achados.map((x) => h("li", { text: x.titulo }))) : h("p", { text: "Nenhum problema aberto." }));
+ }) : vazio("Nenhum resumo ainda.", "O do dia sai às 7h30 e o da semana, às segundas.")));
+}
+
+function liaTexto(t) { return h("div", { class: "lia-tx" }, String(t || "").split(/(\*\*[^*\n]+\*\*)/).map((x) => /^\*\*.+\*\*$/.test(x) ? h("b", { text: x.slice(2, -2) }) : x)); }
+function liaFala(x) {
+ const nomes = [...new Set((x.consultas || []).filter((k) => k.ok).map((k) => k.nome))];
+ return h("div", { class: "lia-f" }, h("div", { class: "eu", text: x.pergunta }),
+  x.situacao === "pensando" ? h("div", { class: "ela esp", text: "Consultando os dados…" }) : x.situacao === "erro" ? h("div", { class: "ela al medio" }, ic("alert"), x.erro || "Não consegui responder.") :
+   h("div", { class: "ela" }, liaTexto(x.resposta), h("small", { text: DT(x.criado || new Date()) + (nomes.length ? " · Consultou: " + nomes.join(", ") : " · Sem consulta aos dados") })));
+}
+function liaConversa(c, p) {
+ if (!p.ajustes.chave) { c.append(liaCard("msg", "Conversa com a LIA", vazio("Falta a chave da inteligência artificial.", "O resto da central funciona sem ela. Guarde a chave em Ajustes para conversar."), h("div", { class: "chips" }, liaBt("Abrir Ajustes", "", async () => liaIr("ajustes"))))); return; }
+ const falas = h("div", { class: "lia-c", "aria-live": "polite" }, p.conversa.map(liaFala)), campo = h("textarea", { class: "inp", rows: "2", maxlength: "2000", placeholder: "Pergunte sobre a Facilita JF", "aria-label": "Pergunta para a LIA" }), envia = h("button", { class: "btn", type: "submit" }, ic("send"), "Perguntar");
+ const ideias = h("div", { class: "lia-i" }, ["O que devo fazer hoje?", "Como foi a semana?", "Quais serviços têm pedido e não têm prestador?", "Qual mensagem do WhatsApp trouxe mais resposta?"].map((t) => h("button", { class: "btn sm sec", type: "button", onclick: () => { campo.value = t; form.requestSubmit(); } }, t)));
+ const form = h("form", { class: "lia-p" }, campo, envia);
+ form.onsubmit = async (e) => {
+  e.preventDefault(); const pergunta = campo.value.trim(); if (!pergunta || LIA_OCUPADA) return;
+  LIA_OCUPADA = true; envia.disabled = true; campo.value = ""; let fala = liaFala({ pergunta, situacao: "pensando" }); falas.append(fala); fala.scrollIntoView({ block: "nearest" });
+  let r;
+  try {
+   const { data, error } = await sb.functions.invoke("lia", { body: { pergunta } });
+   let m = error && error.message; if (error && error.context && error.context.json) try { m = (await error.context.json()).erro || m; } catch { /* fica a mensagem geral */ }
+   r = error ? { pergunta, situacao: "erro", erro: /Failed to send|fetch/i.test(m) ? "Sem conexão agora. Atualize a página para ver se a resposta chegou." : m.charAt(0).toUpperCase() + m.slice(1) } : { pergunta, situacao: "pronta", resposta: data.resposta, consultas: data.consultas };
+  } catch { r = { pergunta, situacao: "erro", erro: "Sem conexão agora. Atualize a página para ver se a resposta chegou." }; }
+  const nova = liaFala(r); fala.replaceWith(nova); nova.scrollIntoView({ block: "nearest" }); LIA_OCUPADA = false; envia.disabled = false;
+  if (r.situacao === "erro") campo.value = pergunta;
+ };
+ campo.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && innerWidth > 700) { e.preventDefault(); form.requestSubmit(); } };
+ c.append(liaCard("msg", "Conversa com a LIA", falas, ideias, form, h("div", { class: "msg", text: "A LIA consulta o sistema e pode errar na leitura: confira antes de decidir. Ela não envia mensagem, não cobra e não muda cadastro. Gasto de hoje: " + US(p.ajustes.gasto_hoje) + " de " + US(p.ajustes.limite) + "." })));
+}
+
+function liaOperacao(c, p) {
+ const linha = (a) => { const n = LIA_NIVEL[a.nivel]; return h("div", { class: "lia-s" }, h("div", { class: "lia-t" }, a.situacao === "resolvido" ? pill("Resolvido", "verde") : a.situacao === "ignorado" ? pill("Ignorado", "cinza") : pill(n[0], n[1]), h("b", { text: a.titulo }), h("small", { text: a.situacao === "resolvido" ? "Resolvido " + ha(a.resolvido_em).toLowerCase() : "Desde " + DT(a.visto_primeiro) })),
+  a.situacao === "resolvido" ? null : [h("p", null, h("b", { text: "Impacto: " }), a.impacto), h("p", null, h("b", { text: "Correção: " }), a.sugestao), a.vezes > 1 ? h("p", { class: "msg", text: "Já apareceu " + a.vezes + " vezes." }) : null,
+   h("div", { class: "chips" }, a.situacao === "ignorado" ? liaBt("Voltar a acompanhar", "sec", liaFaz("lia_achado_situacao", { p_chave: a.chave, p_situacao: "aberto" })) : [liaBt("Criar tarefa", "", liaFaz("lia_tarefa_criar", { p_titulo: a.titulo.slice(0, 200), p_detalhe: a.sugestao, p_prioridade: a.nivel === "alto" ? 1 : 2 }, "Tarefa criada.")), liaBt("Ignorar", "sec", liaFaz("lia_achado_situacao", { p_chave: a.chave, p_situacao: "ignorado" }, "Ignorado. A LIA não insiste nesse ponto."))])]); };
+ const grupo = (t, i, f, nada) => { const xs = p.achados.filter(f); if (xs.length || nada) c.append(liaCard(i, t, xs.length ? xs.map(linha) : vazio(nada, "A LIA verifica a operação de hora em hora."))); };
+ c.append(h("div", { class: "chips" }, liaBt("Verificar agora", "", async () => { const r = await q(sb.rpc("lia_verificar_agora")); toast(r.pausada ? "A LIA está pausada." : r.ocupada ? "Já há uma verificação em andamento." : "Verificado: " + N(r.abertos) + " em aberto."); await reabrir(); }), h("a", { class: "btn sm sec", href: "/painel/saude.html" }, ic("shield"), "Saúde do sistema")));
+ grupo("Problemas", "alert", (a) => a.situacao === "aberto" && a.tipo === "problema", "Nenhum problema aberto."); grupo("Oportunidades", "target", (a) => a.situacao === "aberto" && a.tipo === "oportunidade");
+ grupo("Ignorados", "x", (a) => a.situacao === "ignorado"); grupo("Resolvidos nos últimos 14 dias", "check", (a) => a.situacao === "resolvido");
+ c.append(liaCard("globe", "Integrações", p.integracoes.map((x) => h("div", { class: "tog" }, h("div", null, h("b", { text: x.nome }), x.ultimo ? h("div", { class: "msg", style: "margin:2px 0 0", text: x.o_que.charAt(0).toUpperCase() + x.o_que.slice(1) + ": " + DT(x.ultimo) }) : null), pill(x.ligada ? "Configurada" : "Falta configurar", x.ligada ? "verde" : "amarelo")))));
+}
+
+function liaTarefas(c, p) {
+ const t = h("input", { class: "inp", maxlength: "200", required: true, placeholder: "O que precisa ser feito", "aria-label": "Nova tarefa" }), v = h("input", { class: "inp", type: "date", "aria-label": "Prazo" }), pr = h("select", { class: "sel", "aria-label": "Prioridade" }, [[1, "Urgente"], [2, "Importante"], [3, "Quando der"]].map(([k, n]) => h("option", { value: k, selected: k === 2 }, n)));
+ const form = h("form", { class: "filtros" }, t, v, pr, h("button", { class: "btn sm", type: "submit" }, ic("plus"), "Criar"));
+ form.onsubmit = async (e) => { e.preventDefault(); try { await liaFaz("lia_tarefa_criar", { p_titulo: t.value.trim(), p_vence: v.value || null, p_prioridade: Number(pr.value) }, "Tarefa criada.")(); } catch (x) { erro(x); } };
+ const ab = p.tarefas.filter((x) => x.situacao === "aberta"), fe = p.tarefas.filter((x) => x.situacao !== "aberta");
+ c.append(liaCard("clip", "Tarefas abertas", form, ab.length ? ab.map((x) => { const k = LIA_PRIO[x.prioridade], atr = x.vence && x.vence < hojeSP(); return h("div", { class: "lia-s" }, h("div", { class: "lia-t" }, pill(k[0], k[1]), h("b", { text: x.titulo }), h("small", { class: atr ? "lia-atr" : null, text: x.vence ? (atr ? "Atrasada desde " : "Até ") + diaBR(x.vence) : "Sem prazo" })), x.detalhe ? h("p", { text: x.detalhe }) : null,
+   x.origem !== "pessoa" ? h("p", { class: "msg", text: "Criada por: " + LIA_QUEM[x.origem] }) : null, h("div", { class: "chips" }, liaBt("Feita", "green", liaFaz("lia_tarefa_situacao", { p_id: x.id, p_situacao: "feita" }, "Tarefa feita.")), liaBt("Cancelar", "sec", liaFaz("lia_tarefa_situacao", { p_id: x.id, p_situacao: "cancelada" })))); }) : vazio("Nenhuma tarefa aberta.", "Problemas graves viram tarefa sozinhos.")));
+ if (fe.length) c.append(liaCard("check", "Encerradas nos últimos 14 dias", tabela([["Tarefa", (x) => x.titulo], ["Situação", (x) => pill(x.situacao === "feita" ? "Feita" : "Cancelada", x.situacao === "feita" ? "verde" : "cinza")], ["Resultado", (x) => x.resultado], ["Quando", (x) => DT(x.encerrada_em)]], fe)));
+}
+
+function liaAprovacoes(c, p) {
+ const vl = (v) => v == null ? "—" : v === "sim" ? "ligado" : v === "nao" ? "desligado" : String(v), pe = p.aprovacoes.filter((x) => x.situacao === "pendente"), ou = p.aprovacoes.filter((x) => x.situacao !== "pendente");
+ const oque = (x) => x.acao === "campanha_rascunho" ? "Criar o rascunho “" + x.valor.nome + "”" : LIA_ACAO[x.acao] + ": de " + vl(x.antes) + " para " + vl(x.valor);
+ c.append(liaCard("shield", "Esperando a sua decisão", h("div", { class: "msg", style: "margin:0 0 6px", text: "Nada muda antes de você aprovar. Preço, cobrança, envio em massa e exclusão não passam por aqui: a LIA não faz." }),
+  pe.length ? pe.map((x) => h("div", { class: "lia-s" }, h("div", { class: "lia-t" }, pill("Pedido por " + LIA_QUEM[x.origem], "azul"), h("b", { text: oque(x) }), h("small", { text: ha(x.pedido_em) })), h("p", { text: x.motivo }), x.valor.mensagem ? [h("blockquote", { text: x.valor.mensagem }), h("p", { class: "msg", text: "Aprovar cria só o rascunho na Central de Marketing. Nada é enviado." })] : null,
+   h("div", { class: "chips" }, liaBt("Aprovar", "green", liaFaz("lia_aprovacao_decidir", { p_id: x.id, p_aprova: true }, "Aprovado e feito.")), liaBt("Recusar", "sec", liaFaz("lia_aprovacao_decidir", { p_id: x.id, p_aprova: false }, "Recusado."))))) : vazio("Nada esperando.", "Quando a LIA propuser uma mudança, ela aparece aqui.")));
+ if (ou.length) c.append(liaCard("clock", "Decididas", ou.map((x) => { const s = LIA_SIT[x.situacao]; return h("div", { class: "lia-s" }, h("div", { class: "lia-t" }, pill(s[0], s[1]), h("b", { text: oque(x) }), h("small", { text: DT(x.decidido_em) + (x.quem ? " por " + x.quem : "") })), x.situacao === "executada" ? h("div", { class: "chips" }, liaBt("Desfazer", "sec", liaFaz("lia_aprovacao_desfazer", { p_id: x.id }, "Desfeito: voltou ao que era."))) : null); })));
+}
+
+async function liaGestao(c, p) {
+ const fm = (u, v) => v == null ? "Sem dado" : u === "reais" ? BRL(v) : u === "porcento" ? N(v) + "%" : N(v);
+ c.append(liaCard("target", "Metas", p.metas.map((m) => {
+  const alvo = h("input", { class: "inp", type: "number", min: "1", step: "any", value: m.alvo, "aria-label": "Alvo: " + m.titulo }), prazo = h("input", { class: "inp", type: "date", value: m.prazo, "aria-label": "Prazo: " + m.titulo }), pct = m.alvo && m.agora != null ? Math.min(100, Math.round(100 * m.agora / m.alvo)) : null;
+  return h("div", { class: "lia-m" }, h("div", null, h("b", { text: m.titulo }), h("span", { text: fm(m.unidade, m.agora) + (m.alvo ? " de " + fm(m.unidade, m.alvo) + " (" + pct + "%)" : ", sem alvo definido") }), pct != null ? h("div", { class: "lia-b" }, h("i", { style: "width:" + pct + "%" })) : null, m.por_semana ? h("small", { text: "Para chegar lá: " + N(m.por_semana) + " novos por semana até " + diaBR(m.prazo) + "." }) : null),
+   h("details", null, h("summary", { text: "Mudar" }), h("div", { class: "lia-r" }, alvo, prazo, liaBt("Salvar", "", async () => { await liaFaz("lia_meta_salvar", { p_chave: m.chave, p_alvo: alvo.value ? Number(alvo.value) : null, p_prazo: prazo.value || null }, "Meta salva.")(); }))));
+ })));
+ const corpo = h("div", { class: "lia-g" }), dias = h("select", { class: "sel", "aria-label": "Período" }, [7, 30, 90].map((n) => h("option", { value: n, selected: n === 30 }, "Últimos " + n + " dias")));
+ const carregar = async () => {
+  corpo.replaceChildren(h("div", { class: "load", text: "Calculando…" })); let a; try { a = await q(sb.rpc("lia_analise", { p_dias: Number(dias.value) })); } catch (e) { corpo.replaceChildren(vazio("Não foi possível calcular.", e.message)); return; }
+  const n = a.agora, b = a.antes, f = a.financeiro, cmp = (k, fmt = N) => [fmt(n[k]), "antes: " + fmt(b[k])], tx = (x, y) => y ? Math.round(100 * x / y) + "%" : "—";
+  corpo.replaceChildren(
+   liaCard("chart", "Resultado do período", liaNumeros([["Pedidos", ...cmp("pedidos")], ["Pedidos concluídos", ...cmp("pedidos_concluidos")], ["Nota média", n.nota_media == null ? "—" : N(n.nota_media), N(n.avaliacoes) + " avaliações"], ["Interessados", ...cmp("interessados")], ["Aprovados", ...cmp("aprovados")], ["Pagamentos", ...cmp("pagamentos")], ["Recebido", ...cmp("recebido", BRL)], ["Pediram para parar", ...cmp("pararam_contato")]]), n.pedidos < 10 ? h("div", { class: "msg", text: "Ainda são poucos pedidos para tirar conclusão." }) : null),
+   liaCard("wallet", "Mensalidades", liaNumeros([["Assinantes", N(f.assinantes)], ["Vencidas", N(f.vencidas)], ["Vencem em 7 dias", N(f.vencem_7_dias)], ["Vencem em 30 dias", N(f.vencem_30_dias), f.proximo_vencimento ? "próxima: " + DIA(f.proximo_vencimento) : null], ["Por mês, se todos renovarem", BRL(f.se_todos_renovarem), "é um teto, não uma previsão"], f.tem_gastos_anotados ? ["Gastos do período", BRL(f.gastos_no_periodo || 0)] : null]), f.tem_gastos_anotados ? null : h("div", { class: "msg", text: "Nenhum gasto foi anotado, então ainda não dá para calcular o lucro." })),
+   liaCard("wrench", "Procura por serviço em 90 dias", tabela([["Serviço", (x) => x.servico], ["Pedidos", (x) => N(x.pedidos), "n"], ["Sem prestador", (x) => N(x.sem_prestador), "n"], ["Prestadores ativos", (x) => x.ativos ? N(x.ativos) : pill("Nenhum ativo", "vermelho"), "n"], ["Contatos na base", (x) => N(x.na_base), "n"]], a.demanda_90_dias)),
+   liaCard("pin", "Pedidos por bairro em 90 dias", tabela([["Bairro", (x) => x.bairro], ["Pedidos", (x) => N(x.pedidos), "n"]], a.bairros_90_dias)),
+   liaCard("mega", "Resultado das mensagens do WhatsApp", tabela([["Mensagem", (x) => x.modelo], ["Enviadas", (x) => N(x.enviadas), "n"], ["Entregues", (x) => tx(x.entregues, x.enviadas), "n"], ["Não entregues", (x) => tx(x.nao_entregues, x.enviadas), "n"], ["Responderam em 3 dias", (x) => N(x.pessoas_que_responderam) + " (" + tx(x.pessoas_que_responderam, x.entregues) + ")", "n"]], a.mensagens)),
+   liaCard("users", "Mercado: contatos e prestadores por área", tabela([["Área", (x) => x.categoria], ["Contatos não abordados", (x) => N(x.na_base), "n"], ["Prestadores ativos", (x) => N(x.ativos), "n"]], a.mercado)));
+ };
+ dias.onchange = carregar; c.append(h("div", { class: "filtros" }, dias), corpo); await carregar();
+}
+
+function liaMemoria(c, p) {
+ const t = h("input", { class: "inp", maxlength: "600", required: true, placeholder: "Ex.: não abordar aos domingos", "aria-label": "O que a LIA deve lembrar" }), k = h("select", { class: "sel", "aria-label": "Tipo" }, Object.entries(LIA_TEMA).map(([v, n]) => h("option", { value: v }, n))), form = h("form", { class: "filtros" }, t, k, h("button", { class: "btn sm", type: "submit" }, ic("plus"), "Guardar"));
+ form.onsubmit = async (e) => { e.preventDefault(); try { await liaFaz("lia_memoria_salvar", { p_tema: k.value, p_texto: t.value.trim() }, "Guardado.")(); } catch (x) { erro(x); } };
+ c.append(liaCard("star", "O que a LIA lembra", h("div", { class: "msg", style: "margin:0 0 10px", text: "Decisões, regras e preferências que valem em toda conversa. Não guarde telefone, documento ou e-mail." }), form,
+  p.memoria.length ? p.memoria.map((m) => h("div", { class: "tog" }, h("div", null, h("b", { text: m.texto }), h("div", { class: "msg", style: "margin:2px 0 0", text: LIA_TEMA[m.tema] + " · " + LIA_QUEM[m.origem] + " · " + DT(m.criado) })), liaBt("Arquivar", "sec", liaFaz("lia_memoria_arquivar", { p_id: m.id }, "Arquivado.")))) : vazio("Nada guardado ainda.", "")));
+}
+
+function liaAjustes(c, d, p) {
+ const a = p.ajustes, lim = h("input", { class: "inp", type: "number", min: "0", max: "20", step: "0.5", value: a.limite, "aria-label": "Limite de gasto por dia, em dólares" }), mod = h("select", { class: "sel", "aria-label": "Modelo" }, Object.entries(LIA_MODELO).map(([v, n]) => h("option", { value: v, selected: v === a.modelo }, n))), liga = h("input", { type: "checkbox", checked: !a.pausada, "aria-label": "LIA ligada" });
+ const salvar = async () => { if (lim.value === "") return toast("Digite o limite, de 0 a 20 dólares."); await liaFaz("lia_ajustes", { p_pausada: !liga.checked, p_limite: Number(lim.value), p_modelo: mod.value }, "Ajustes salvos.")(); };
+ liga.onchange = () => salvar().catch((e) => { liga.checked = !liga.checked; erro(e); });
+ const ch = h("input", { class: "inp", type: "password", placeholder: "sk-ant-...", autocomplete: "off", "aria-label": "Chave da Anthropic" });
+ c.append(liaCard("gear", "Funcionamento", h("div", { class: "tog" }, h("div", null, h("b", { text: "LIA ligada" }), h("div", { class: "msg", style: "margin:2px 0 0", text: "Desligar pausa na hora as verificações, os resumos, a conversa e as propostas. Não mexe no robô do WhatsApp." })), h("label", { class: "sw" }, liga, h("span"))),
+  h("div", { class: "tog" }, h("div", null, h("b", { text: "Limite de gasto por dia, em dólares" }), h("div", { class: "msg", style: "margin:2px 0 0", text: "Hoje: " + US(a.gasto_hoje) + ". Neste mês: " + US(a.gasto_mes) + ". A conversa para ao chegar no limite." })), h("div", { class: "lia-r" }, lim)),
+  h("div", { class: "tog lia-w" }, h("b", { text: "Inteligência" }), mod), h("div", { style: "margin-top:12px" }, liaBt("Salvar", "", salvar))));
+ c.append(liaCard("shield", "Chave da inteligência artificial", h("div", { class: "msg", style: "margin:0 0 10px", text: a.chave ? "Chave guardada. Para trocar, cole a nova e salve." : "Crie a chave em console.anthropic.com, em API Keys, e cole aqui. Ela fica guardada e não aparece mais na tela." }), h("div", { class: "lia-p" }, ch, liaBt("Salvar", "", async () => { const v = ch.value.trim(); if (!/^sk-ant-[\w-]{20,}$/.test(v)) return toast("Cole a chave inteira. Ela começa com sk-ant-."); await q(sb.rpc("salvar_segredo", { p_chave: "lia_api_key", p_valor: v })); ch.value = ""; toast("Chave guardada."); await reabrir(); })),
+  h("div", { class: "msg", text: "As perguntas e os dados consultados são processados pela Anthropic e podem ficar guardados lá por até 30 dias. Nomes podem ir junto; telefone, documento e e-mail dos cadastros são escondidos antes." })));
+ c.append(liaCard("clip", "O que a LIA pode sugerir", h("div", { class: "msg", style: "margin:0 0 6px", text: "O limite vale para quantas sugestões de cada tipo podem ser aprovadas por dia." }), d.regras.map(liaRegra)));
+ c.append(liaCard("clock", "Decisões sobre sugestões", tabela([["Quando", (x) => DT(x.quando)], ["Sugestão", (x) => x.titulo], ["Decisão", (x) => { const k = LIA_DEC[x.decisao] || [x.decisao, "cinza"]; return pill(k[0], k[1]); }], ["Por", (x) => x.quem]], d.historico, (x) => liaAbrir(x.alvo_tipo, x.alvo_id))));
+ c.append(liaCard("clock", "Registro de atividades", tabela([["Quando", (x) => DT(x.quando)], ["Quem", (x) => x.quem === "pessoa" ? x.nome || "Administração" : LIA_QUEM[x.quem]], ["O que", (x) => x.acao], ["Detalhe", (x) => x.detalhe], ["Situação", (x) => pill(x.ok ? "Certo" : "Com erro", x.ok ? "verde" : "vermelho")]], p.atividades)));
+}
+
+const liaIr = (aba) => { LIA_ABA = aba; return abrir("lia"); };
+TELAS.lia = async (c) => {
+ const [d, p] = await Promise.all([q(sb.rpc("lia_central")), q(sb.rpc("lia_painel"))]);
+ cab(c, "LIA | Central de Inteligência", "A LIA observa a operação, explica e prepara. Nada é enviado nem muda sem você.", h("button", { class: "btn sm sec", type: "button", onclick: () => reabrir() }, ic("refresh"), "Atualizar"));
+ const n = { operacao: p.achados.filter((a) => a.situacao === "aberto").length, tarefas: p.tarefas.filter((t) => t.situacao === "aberta").length, aprovacoes: p.aprovacoes.filter((a) => a.situacao === "pendente").length };
+ const abas = h("div", { class: "chips rolar", role: "tablist" }, LIA_ABAS.map(([id, t]) => h("button", { class: "chip" + (id === LIA_ABA ? " on" : ""), type: "button", role: "tab", "aria-selected": String(id === LIA_ABA), onclick: () => liaIr(id) }, t, n[id] ? h("span", { class: "ct", text: N(n[id]) }) : null)), h("span"));
+ c.append(abas); const on = abas.querySelector(".on"); abas.scrollLeft = on.offsetLeft - 40;
+ await ({ hoje: () => liaHoje(c, d, p), conversa: () => liaConversa(c, p), operacao: () => liaOperacao(c, p), tarefas: () => liaTarefas(c, p), aprovacoes: () => liaAprovacoes(c, p), gestao: () => liaGestao(c, p), memoria: () => liaMemoria(c, p), ajustes: () => liaAjustes(c, d, p) })[LIA_ABA]();
+};
