@@ -14,7 +14,8 @@
 | Painel dividido em `painel/modulos/` | No ar desde 22/12 |
 | Migração 07 (indicadores sem os itens da lixeira) | No ar desde 22/12 |
 | LIA: migrações 06, 08, 09 e 10, funções `lia` e `backup`, `painel/modulos/lia.js` | No ar desde 22/12. A conversa espera a chave da Anthropic |
-| LIA no WhatsApp em rascunho: migração 11, função `lia` (nova versão), `whatsapp.js`, `lia.js` e `estilo.css` | Testada em banco isolado, aguardando aprovação para publicar |
+| LIA no WhatsApp em rascunho: migração 11, função `lia` (nova versão), `whatsapp.js`, `lia.js` e `estilo.css` | No ar desde 22/12, 16h30. Precisa da chave da Anthropic em LIA, Ajustes |
+| Envio automático da LIA: migração 12, `lia.js` e `estilo.css` | Testado em banco isolado (280 conferências, contando as anteriores) e nas telas. **Ainda não está no ar**: espera a decisão no cartão. Publicar primeiro o banco e depois a tela, porque a tela chama `lia_auto_painel` |
 | Conferência de assinatura do webhook | Pronta em modo de observação, não publicada |
 
 As migrações 06, 08, 09 e 10 são da LIA. Em produção, a 08 aparece em três partes (`lia_gestao_1` a `lia_gestao_3`), com o mesmo conteúdo do arquivo.
