@@ -6,7 +6,7 @@
    - Formulários não funcionam sem internet: o envio depende de o servidor confirmar.
    Atualização: cada versão tem um nome de cache novo; a página mostra "Nova versão disponível" e
    só troca quando a pessoa toca em "Atualizar" (ou quando todas as abas fecham). */
-const VERSAO = "facilita-2026-12-18-6";
+const VERSAO = "facilita-2026-12-22-1";
 const ESTATICO = "estatico-" + VERSAO;
 const PAGINAS = "paginas-" + VERSAO;
 const PRECACHE_PAGINAS = [
@@ -14,7 +14,7 @@ const PRECACHE_PAGINAS = [
  "/index.txt", "/pedir/index.txt", "/privacidade/index.txt", "/seja-prestador/index.txt", "/termos/index.txt"
 ];
 const PRECACHE_ESTATICOS = [
- "/logo.svg", "/logo-escuro.svg", "/icon.svg", "/manifest.webmanifest", "/pwa.js",
+ "/logo.svg", "/logo-escuro.svg", "/icon.svg", "/manifest.webmanifest", "/pwa.js", "/rastreamento.js",
  "/icons/icone-192.png", "/icons/icone-512.png", "/icons/apple-touch-icon.png",
  // Arquivos versionados do build público atual.
  "/_next/static/chunks/255-0e5ac6cd71b0e266.js",
