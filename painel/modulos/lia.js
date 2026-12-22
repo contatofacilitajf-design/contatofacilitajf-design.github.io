@@ -1,32 +1,35 @@
 "use strict";
 /* ---------- LIA | Central de Inteligência ----------
-   A LIA observa, explica, sugere e prepara. Aprovar uma sugestão só registra a decisão e abre o cadastro: quem envia é a pessoa.
+   A LIA observa, explica, sugere e prepara. Aprovar uma sugestão com mensagem faz a robô enviar na hora pelo WhatsApp (função lia-enviar). Sem aprovação, nada sai.
    O que muda configuração passa pela aba Aprovações, guarda o valor anterior e pode ser desfeito. */
 const LIA_PRIO = { 1: ["Urgente", "vermelho"], 2: ["Importante", "amarelo"], 3: ["Quando der", "azul"] };
 const LIA_DEC = { aprovada: ["Aprovada", "verde"], adiada: ["Adiada", "amarelo"], dispensada: ["Dispensada", "cinza"] };
 const liaAbrir = (tipo, id) => tipo === "envio" ? detEnvio(Number(id)) : detLead(id);
 function liaSugestao(s, aoDecidir, comTexto) {
- const p = LIA_PRIO[s.prioridade] || LIA_PRIO[3];
+ const p = LIA_PRIO[s.prioridade] || LIA_PRIO[3], e = s.envio, envia = !!e && e.via !== "nao";
  const linha = h("div", { class: "lia-s" });
- const decidir = async (decisao) => {
-  const bs = linha.querySelectorAll("button"); bs.forEach((b) => { b.disabled = true; });
-  try { await q(sb.rpc("lia_decidir", { p_chave: s.chave, p_decisao: decisao })); }
-  catch (e) { bs.forEach((b) => { b.disabled = false; }); erro(e); return; }
-  if (decisao === "aprovada") {
-   let copiou = false;
-   if (s.mensagem) try { await navigator.clipboard.writeText(s.mensagem); copiou = true; } catch { /* a pessoa ainda vê o texto na sugestão */ }
-   toast(copiou ? "Aprovada. O texto foi copiado, e nada foi enviado ainda." : "Aprovada. Nada foi enviado ainda.");
-   liaAbrir(s.alvo_tipo, s.alvo_id);
-  } else toast(decisao === "adiada" ? "Volto a lembrar amanhã." : "Dispensada por 30 dias.");
-  aoDecidir(linha, decisao === "aprovada" ? s.mensagem : null);
+ const trava = (sim) => linha.querySelectorAll("button").forEach((b) => { b.disabled = sim; });
+ const dispensar = async () => {
+  trava(true);
+  try { await q(sb.rpc("lia_decidir", { p_chave: s.chave, p_decisao: "dispensada" })); } catch (x) { trava(false); erro(x); return; }
+  toast("Dispensada por 30 dias."); aoDecidir(linha, null);
  };
- linha.append(h("div", { class: "lia-t" }, pill(p[0], p[1]), h("b", { text: s.titulo }), h("small", { text: ha(s.desde) })),
-  h("p", { text: s.motivo }), comTexto && s.mensagem ? h("blockquote", { text: s.mensagem }) : "",
+ /* aprovar = a robô envia na hora */
+ const aprovar = async () => {
+  trava(true); let r;
+  try {
+   const { data, error } = await sb.functions.invoke("lia-enviar", { body: { chave: s.chave, texto: e.texto } });
+   if (error) { if (!error.context || !error.context.json) throw error; r = await error.context.json(); } else r = data;
+  } catch { r = { ok: false, incerto: true, erro: "Sem conexão agora. Confira a conversa no WhatsApp antes de aprovar de novo." }; }
+  if (r.ok) { toast("Aprovada. A robô enviou a mensagem."); aoDecidir(linha, e.texto); return; }
+  toast(r.erro || "Não foi possível enviar."); if (!r.incerto) trava(false);
+ };
+ linha.append(h("div", { class: "lia-t" }, pill(p[0], p[1]), h("button", { class: "lia-nome", type: "button", title: "Ver detalhes", onclick: () => liaAbrir(s.alvo_tipo, s.alvo_id) }, s.titulo), h("small", { text: ha(s.desde) })),
+  h("p", { text: s.motivo }), e && e.ultima ? h("p", { class: "msg", text: "Última mensagem enviada para a pessoa: " + DT(e.ultima) + "." }) : "",
+  envia && comTexto ? h("blockquote", { text: e.texto }) : "", e && !envia ? h("p", { class: "msg", text: "A robô não consegue enviar agora. " + e.motivo }) : "",
   h("div", { class: "chips" },
-   h("button", { class: "btn sm green", type: "button", onclick: () => decidir("aprovada") }, ic("check"), s.mensagem ? "Aprovar e copiar o texto" : "Aprovar e abrir"),
-   h("button", { class: "btn sm sec", type: "button", onclick: () => liaAbrir(s.alvo_tipo, s.alvo_id) }, "Ver cadastro"),
-   h("button", { class: "btn sm sec", type: "button", onclick: () => decidir("adiada") }, "Amanhã"),
-   h("button", { class: "btn sm sec", type: "button", onclick: () => decidir("dispensada") }, "Dispensar")));
+   envia ? h("button", { class: "btn sm green", type: "button", onclick: aprovar }, ic("check"), "Aprovar") : e ? "" : h("button", { class: "btn sm green", type: "button", onclick: () => liaAbrir(s.alvo_tipo, s.alvo_id) }, "Abrir"),
+   h("button", { class: "btn sm sec", type: "button", onclick: dispensar }, "Dispensar")));
  return linha;
 }
 function liaRegra(r) {
@@ -65,14 +68,14 @@ function liaHoje(c, d, p) {
  const conta = h("span", { class: "pill p-azul" }), lista = h("div");
  const semNada = () => { const n = lista.querySelectorAll(".lia-s:not(.feita)").length; conta.textContent = N(n); if (!lista.children.length) lista.append(vazio("Tudo em dia.", "Quando aparecer algo para fazer, a LIA mostra aqui.")); };
  const some = (linha, texto) => {
-  if (texto) { linha.classList.add("feita"); linha.replaceChildren(h("div", { class: "lia-t" }, pill("Aprovada", "verde"), h("small", { text: "Texto para enviar:" })), h("blockquote", { text: texto })); }
+  if (texto) { linha.classList.add("feita"); linha.replaceChildren(h("div", { class: "lia-t" }, pill("Enviada pela robô", "verde")), h("blockquote", { text: texto })); }
   else linha.remove();
   semNada();
  };
  /* cartões do mesmo tipo ficam juntos, com o texto igual uma vez só */
  const grupos = new Map(); d.sugestoes.forEach((s) => grupos.set(s.tipo, [...(grupos.get(s.tipo) || []), s]));
  for (const [tipo, xs] of grupos) {
-  const texto = xs.length > 1 && xs.every((x) => x.mensagem === xs[0].mensagem) ? xs[0].mensagem : null, ct = h("span", { class: "pill p-cinza", text: N(xs.length) });
+  const texto = xs.length > 1 && xs.every((x) => x.envio && x.envio.via !== "nao" && x.envio.texto === xs[0].envio.texto) ? xs[0].envio.texto : null, ct = h("span", { class: "pill p-cinza", text: N(xs.length) });
   const g = h("details", { class: "lia-g", open: xs[0].prioridade === 1 || grupos.size === 1 }, h("summary", null, h("b", { text: (d.regras.find((r) => r.tipo === tipo) || {}).titulo || xs[0].titulo }), ct), texto ? h("div", { class: "lia-gt" }, "Texto para todos:", h("blockquote", { text: texto })) : "");
   const tira = (linha, t) => { some(linha, t); const n = g.querySelectorAll(".lia-s:not(.feita)").length; ct.textContent = N(n); if (!g.querySelector(".lia-s")) { g.remove(); semNada(); } };
   g.append(...xs.map((s) => liaSugestao(s, tira, !texto))); lista.append(g);
