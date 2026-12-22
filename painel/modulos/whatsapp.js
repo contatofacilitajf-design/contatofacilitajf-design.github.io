@@ -142,7 +142,7 @@ const MODELOS_WA = {
  fj_indicacao: { t: "Indicação", campos: ["Nome da pessoa", "Quem indicou", "Serviço com demanda"], texto: "Oi, {1}! O {2} te indicou para a Facilita JF. Somos uma plataforma que indica profissionais para clientes de Juiz de Fora. Quer fazer parte da nossa equipe? Temos pedidos de {3} e passamos a demanda para você." },
  fj_abordagem_3: { t: "Convite para profissional", campos: ["Nome da pessoa", "Serviço", "Bairro"], texto: "Convite padrão do robô para o profissional entrar na Facilita JF ({2}, {3})." },
  fj_chamada_demanda: { t: "Chamada de demanda", campos: [], texto: "Você ainda tem interesse em receber pedidos de clientes? Estamos com demanda de montagem de móveis, faxina e conserto de porta de vidro em Juiz de Fora. Se conhecer algum profissional desses serviços, pode indicar também. É só responder por aqui." },
- fj_vaga_fundador: { t: "Vaga de Fundador", campos: ["Nome da pessoa"], texto: "Oi, {1}! Aqui é a Jessica, da Facilita JF. Estão chegando pedidos de clientes em Juiz de Fora e o selo de Profissional Fundador é só para a primeira turma: R$ 9,90 no 1º mês, sem fidelidade e sem comissão no seu serviço. Quer garantir a sua vaga?" },
+ fj_vaga_fundador: { t: "Vaga de Fundador", campos: ["Nome da pessoa"], texto: "Oi, {1}! Aqui é a LIA, assistente virtual da Facilita JF. Estão chegando pedidos de clientes em Juiz de Fora e o selo de Profissional Fundador é só para a primeira turma: R$ 9,90 no 1º mês, sem fidelidade e sem comissão no seu serviço. Quer garantir a sua vaga?" },
  fj_recado_pedido: { t: "Recado ao cliente", campos: ["Nome do cliente", "Serviço", "Bairro"], texto: "Recado ao cliente sobre o pedido de {2} no {3}." }
 };
 function novaConversa(telInicial) {

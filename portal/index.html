@@ -90,7 +90,7 @@ function desenha(){
  const agora=!E.pago?"pagar":!E.dados?"dados":!E.fotos?"fotos":"";
  const nome=D.primeiro?", "+esc(D.primeiro):"";
  const titulo=!agora?(E.noSite?"Seu perfil está no site! 🎉":"Tudo pronto"+nome+"! 🎉"):"Bem-vindo(a) ao seu portal"+nome+"!";
- const sub=!agora?(E.noSite?"Quando chegar pedido na sua região, a gente avisa no seu WhatsApp.":"A Jessica confere seu perfil e coloca você no site. Quando chegar pedido, a gente avisa no seu WhatsApp."):"Faltam "+(4-feitos)+" passo"+(4-feitos>1?"s":"")+" para você começar a receber pedidos.";
+ const sub=!agora?(E.noSite?"Quando chegar pedido na sua região, a gente avisa no seu WhatsApp.":"A equipe confere seu perfil e coloca você no site. Quando chegar pedido, a gente avisa no seu WhatsApp."):"Faltam "+(4-feitos)+" passo"+(4-feitos>1?"s":"")+" para você começar a receber pedidos.";
  app.innerHTML=`
  <div class="hero"><small>✅ Cadastro aprovado</small><h1>${titulo}</h1><p>${sub}</p><div class="prog"><i style="width:${feitos*25}%"></i></div></div>
 
