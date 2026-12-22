@@ -87,7 +87,7 @@ test("backup: a lista da função e a do banco são a mesma", () => {
   const daFuncao = [...ts.matchAll(/(\w+): "/g)].map((m) => m[1]).sort();
   const lista = (arq, de) => { const s = readFileSync(raiz + arq, "utf8"); return s.slice(s.indexOf(de)); };
   const velhas = [...lista("testes/banco/01_funcoes_producao.sql", "foreach t in array").split("]")[0].matchAll(/'(\w+)'/g)].map((m) => m[1]);
-  const novas = [...lista("supabase/migrations/20261222180400_backup_completo.sql", "depois text").split("]")[0].matchAll(/''(\w+)''/g)].map((m) => m[1]);
+  const novas = ["20261222180400_backup_completo", "20261222200200_lia_backup"].flatMap((m) => [...lista(`supabase/migrations/${m}.sql`, "depois text").split("]")[0].matchAll(/''(\w+)''/g)].map((x) => x[1]));
   assert.deepEqual(daFuncao, [...new Set([...velhas, ...novas])].sort());
 });
 test("webhook do WhatsApp: só aceita assinatura da Meta sobre o corpo exato", async () => {

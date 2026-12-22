@@ -15,9 +15,17 @@ const falso = (papel) => `window.supabase={createClient:()=>{
   return new Proxy(r,{get:(o,k,p)=>k==='then'?o.then:(...a)=>{if(k==='single'||k==='maybeSingle')um=true;if(k==='select'&&a[1]&&a[1].head)cab=true;return p}})};
  const prof=()=>new Proxy({},{get:(o,k)=>k==='then'?undefined:k===Symbol.iterator?[][Symbol.iterator]:k===Symbol.toPrimitive?()=>0:undefined});
  const lia={alertas:[{texto:'Fila parada'}],sugestoes:[{chave:'a:1',tipo:'a',prioridade:1,titulo:'Falar com Ana',motivo:'Nota 2.',mensagem:'Oi!',alvo_tipo:'lead',alvo_id:'L1',desde:'2026-12-20T12:00:00Z'}],semana:[{nome:'Pedidos recebidos',agora:3,antes:1}],historico:[],regras:[{tipo:'a',titulo:'Nota baixa',ligada:true,limite_dia:10}]};
+ const num={pedidos:3,pedidos_sem_prestador:1,pedidos_concluidos:1,nota_media:4.5,avaliacoes:2,cadastros:4,abordados:90,responderam:20,interessados:12,aprovados:5,pararam_contato:3,pagamentos:2,recebido:39.8,mensagens_enviadas:100,mensagens_nao_entregues:30,mensagens_recebidas:40},achado=(chave,tipo,nivel,titulo,situacao)=>({chave,tipo,nivel,titulo,impacto:'O contato esfria e pode desistir.',sugestao:'Responder pela tela WhatsApp e conversas.',situacao,visto_primeiro:'2026-12-20T12:00:00Z',visto_ultimo:'2026-12-22T12:00:00Z',resolvido_em:situacao==='resolvido'?'2026-12-21T12:00:00Z':null,vezes:2});
+ const painelLia={tarefas:[{id:1,titulo:'Responder 2 conversas',detalhe:'Abrir o WhatsApp.',prioridade:1,vence:'2026-12-20',situacao:'aberta',origem:'rotina',criado:'2026-12-20T12:00:00Z'},{id:2,titulo:'Falar com a Meta',detalhe:'',prioridade:2,vence:null,situacao:'feita',origem:'pessoa',resultado:'Ok',encerrada_em:'2026-12-21T12:00:00Z'}],memoria:[{id:1,tema:'regra',texto:'Sem fidelidade e sem comissão',origem:'pessoa',criado:'2026-12-20T12:00:00Z'}],
+  metas:[{chave:'prestadores_ativos',titulo:'Prestadores ativos',unidade:'numero',alvo:500,prazo:'2027-06-11',agora:11,por_semana:20.1},{chave:'pedidos_mes',titulo:'Pedidos recebidos no mês',unidade:'numero',alvo:null,prazo:null,agora:3,por_semana:null}],
+  achados:[achado('a','problema','alto','2 conversas esperam uma pessoa há mais de 4 horas','aberto'),achado('b','oportunidade','medio','2 pedidos de Montador de móveis em 90 dias e nenhum prestador ativo','aberto'),achado('c','problema','baixo','Faturas repetidas','ignorado'),achado('d','problema','alto','E-mail parado na fila','resolvido')],
+  aprovacoes:[{id:1,acao:'robo_limite_dia',valor:'10',antes:'20',motivo:'42% das mensagens não foram entregues.',origem:'lia',situacao:'pendente',pedido_em:'2026-12-22T12:00:00Z'},{id:2,acao:'campanha_rascunho',valor:{nome:'Volta',publico:'prestador',mensagem:'Oi! Quer terminar o seu cadastro?'},motivo:'Há 12 interessados parados.',origem:'lia',situacao:'pendente',pedido_em:'2026-12-22T12:00:00Z'},{id:3,acao:'robo_ligado',valor:'nao',antes:'sim',motivo:'x',origem:'pessoa',situacao:'executada',decidido_em:'2026-12-21T12:00:00Z',quem:'Adm'}],
+  relatorios:[{tipo:'diaria',dia:'2026-12-22',criado:'2026-12-22T10:30:00Z',dados:{numeros:num,antes:num,achados:[{titulo:'E-mail parado na fila'}],tarefas:{abertas:2,atrasadas:1}}}],atividades:[{quando:'2026-12-22T12:00:00Z',quem:'rotina',acao:'Resumo do dia',detalhe:'Resumo pronto.',ok:true}],
+  conversa:[{id:1,criado:'2026-12-22T12:00:00Z',pergunta:'Como foi a semana?',resposta:'Chegaram **3 pedidos** em 7 dias.\\n- 1 ficou sem prestador\\n- 1 foi concluído',situacao:'pronta',consultas:[{nome:'Números da empresa',ok:true}]}],ajustes:{pausada:false,limite:2,modelo:'claude-opus-5-6',gasto_hoje:0.12,gasto_mes:1.4,chave:true},integracoes:[{nome:'WhatsApp',ligada:true,ultimo:'2026-12-22T12:00:00Z',o_que:'última mensagem recebida'},{nome:'Instagram',ligada:false,ultimo:null,o_que:''}]};
+ const analise={agora:num,antes:num,financeiro:{assinantes:10,vencidas:0,vencem_7_dias:0,vencem_30_dias:10,proximo_vencimento:'2027-01-15T18:00:00Z',se_todos_renovarem:299,tem_gastos_anotados:false},demanda_90_dias:[{servico:'Montador de móveis',pedidos:2,sem_prestador:0,ativos:0,na_base:174}],bairros_90_dias:[{bairro:'Centro',pedidos:2}],mensagens:[{modelo:'fj_abordagem_3',enviadas:1328,entregues:738,nao_entregues:562,pessoas_que_responderam:270}],mercado:[{categoria:'Casa, obras e reparos',na_base:5547,ativos:5}]};
  const resumo={indicadores:{mensagens_aguardando:2},pendencias:[],alertas:[]};
- return{from:cons,rpc:(n)=>{const p=Promise.resolve({data:n==='painel_resumo'?resumo:n==='lia_central'?lia:[],error:null});p.maybeSingle=p.single=()=>p;return p},
-  channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){},storage:{from:()=>({getPublicUrl:()=>({data:{publicUrl:''}}),createSignedUrl:async()=>({data:{signedUrl:''}}),list:async()=>({data:[]})})},functions:{invoke:async()=>({data:{},error:null})},
+ return{from:cons,rpc:(n,a)=>{(window.RPCS=window.RPCS||[]).push([n,a]);const p=Promise.resolve({data:n==='painel_resumo'?resumo:n==='lia_central'?lia:n==='lia_painel'?painelLia:n==='lia_analise'?analise:n==='lia_verificar_agora'?{abertos:2}:[],error:null});p.maybeSingle=p.single=()=>p;return p},
+  channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){},storage:{from:()=>({getPublicUrl:()=>({data:{publicUrl:''}}),createSignedUrl:async()=>({data:{signedUrl:''}}),list:async()=>({data:[]})})},functions:{invoke:async(n,o)=>n!=='lia'?{data:{},error:null}:o.body.pergunta==='erro'?{data:null,error:{message:'non-2xx',context:{json:async()=>({erro:'o limite de gasto de hoje foi atingido'})}}}:{data:{resposta:'Fale com a Ana. <img src=x>',consultas:[{nome:'Situação da operação',ok:true}]},error:null}},
   auth:{getSession:async()=>({data:{session:{user:U,access_token:'x'}}}),getUser:async()=>({data:{user:U}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({})}}}}`;
 const nav = await pw.chromium.launch({ executablePath: existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined });
 async function telas(app, papel, tam, falta) {
@@ -44,15 +52,28 @@ async function telas(app, papel, tam, falta) {
     if (process.env.FOTOS) await p.screenshot({ path: `${process.env.FOTOS}/lia-${tam.width}.png`, fullPage: true });
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "a LIA não pode rolar para o lado");
     await p.getByRole("button", { name: "Aprovar e copiar o texto" }).click(); await p.getByText("Texto para enviar:").waitFor();
+    await p.evaluate(() => document.querySelectorAll(".ovl").forEach((o) => o.remove())); // aprovar abre o cadastro por cima
+    for (const aba of ["Conversa", "Operação", "Tarefas", "Aprovações", "Gestão", "Memória", "Ajustes"]) {
+      await p.getByRole("tab", { name: aba }).click(); await p.waitForFunction((a) => document.querySelector("#tela .chip.on")?.textContent.startsWith(a) && document.querySelectorAll("#tela .card").length, aba); await p.waitForTimeout(80);
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), aba + ": não pode rolar para o lado");
+      if (process.env.FOTOS) await p.screenshot({ path: `${process.env.FOTOS}/lia-${aba.normalize("NFD").replace(/[^A-Za-z]/g, "")}-${tam.width}.png`, fullPage: true });
+    }
+    const chamou = (n) => p.evaluate((x) => window.RPCS.filter((r) => r[0] === x).at(-1)?.[1], n);
+    await p.getByRole("tab", { name: "Aprovações" }).click(); await p.getByText("de 20 para 10").waitFor(); assert.equal(await chamou("lia_aprovacao_decidir"), undefined, "abrir a aba não aprova nada");
+    await p.getByRole("button", { name: "Aprovar", exact: true }).first().click(); await p.getByText("Aprovado e feito.").waitFor(); assert.deepEqual(await chamou("lia_aprovacao_decidir"), { p_id: 1, p_aprova: true });
+    await p.getByRole("tab", { name: "Conversa" }).click(); await p.getByRole("button", { name: "O que devo fazer hoje?" }).click(); await p.getByText("Fale com a Ana. <img src=x>").waitFor(); assert.equal(await p.locator(".lia-c img").count(), 0, "a resposta é sempre texto");
+    await p.getByLabel("Pergunta para a LIA").fill("erro"); await p.getByRole("button", { name: "Perguntar" }).click(); await p.getByText("O limite de gasto de hoje foi atingido").waitFor();
+    await p.getByRole("tab", { name: "Ajustes" }).click(); await p.getByLabel("Chave da Anthropic").fill("errada"); await p.locator(".lia-p button").click(); await p.getByText("Cole a chave inteira").waitFor(); assert.equal(await chamou("salvar_segredo"), undefined);
   }
   await ctx.close(); return { saida, erros };
 }
-for (const [nome, tam] of [["computador", { width: 1280, height: 900 }], ["celular", { width: 375, height: 760 }]]) for (const papel of ["admin", "equipe"]) {
+const casos = [["computador", { width: 1280, height: 900 }], ["celular", { width: 375, height: 760 }]].flatMap(([nome, tam]) => ["admin", "equipe"].map((papel) => [nome, tam, papel]));
+await Promise.all(casos.map(async ([nome, tam, papel]) => {
   const novo = await telas(raiz + "painel/app.html", papel, tam); const n = Object.keys(novo.saida).length;
   assert.ok(n >= 18, "faltam telas: " + n);
   const falhou = Object.entries(novo.saida).filter(([, v]) => v.includes("Não foi possível carregar")).map(([k]) => k);
   if (antigo) { const velho = await telas(antigo, papel, tam); assert.deepEqual(Object.keys(novo.saida), Object.keys(velho.saida)); for (const k in velho.saida) assert.ok(velho.saida[k] === novo.saida[k], "tela diferente: " + k); assert.deepEqual(novo.erros, velho.erros); }
   console.log(`ok  ${n} telas, ${papel}, ${nome}` + (antigo ? ", iguais às antigas" : "") + (falhou.length ? " (sem dados no teste: " + falhou.join(", ") + ")" : "") + (novo.erros.length ? " erros: " + novo.erros.join(" / ") : ""));
-}
+}));
 await telas(raiz + "painel/app.html", "admin", { width: 1280, height: 900 }, "whatsapp.js"); console.log("ok  avisa quando uma parte do painel não baixa");
 await nav.close();

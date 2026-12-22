@@ -11,6 +11,7 @@ const PERMITIDAS: Record<string, string> = {
   perfis: "id", pagamentos: "id", eventos_cakto: "id", faturas: "id", gastos: "id", emails: "id", posts: "id", faq: "id", faq_pendentes: "id", status_antigo: "id", auditoria: "id",
   conversa_cliente: "tel", contas_pagar: "id", indicacoes: "id", fichas: "id", crm_contatos: "id", crm_campanhas: "id", crm_campanha_contatos: "id", crm_interacoes: "id",
   contatos_divulgacao: "tel", fotos_whatsapp: "id", modelos_whatsapp: "nome", servico_situacoes: "id", whatsapp_reenvios: "id", cobranca_robo_livre: "lead_id",
+  lia_regras: "tipo", lia_acoes: "id", lia_tarefas: "id", lia_memoria: "id", lia_metas: "chave", lia_aprovacoes: "id", lia_atividades: "id", lia_achados: "chave", lia_relatorios: "id", lia_conversa: "id",
 };
 const POR_PARTE = 5000, MANTER = 8;
 const json = (s: number, o: unknown) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json" } });

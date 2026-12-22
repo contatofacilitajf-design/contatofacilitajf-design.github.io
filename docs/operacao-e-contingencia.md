@@ -3,6 +3,7 @@
 ## Testar antes de publicar
 - `testes/banco/rodar.sh`: sobe um Postgres temporário, aplica as migrações, confere o resultado e desfaz tudo. Não acessa produção.
 - `node --test testes/funcoes/funcoes.test.mjs`: testa as Edge Functions com imitações.
+- `node --test testes/funcoes/lia.test.mjs`: testa a conversa da LIA com banco e inteligência artificial imitados, sem gasto.
 - `node testes/telas/telas.mjs`: abre o portal e a Saúde do sistema em tamanho de computador e de celular.
 - `node testes/telas/painel.mjs`: abre todas as telas do painel, como administração e como equipe. Com `node testes/telas/painel.mjs antigo.html`, exige que cada tela saia igual à de uma versão anterior do `app.html`.
 
@@ -10,11 +11,12 @@
 | Item | Situação em 22/12/2026 |
 |---|---|
 | Migrações 01 a 05, funções `portal` e `backup`, `portal/index.html` e `painel/saude.html` | No ar desde 22/12 |
-| Painel dividido em `painel/modulos/` | Testado, aguardando aprovação para publicar |
-| Migração 07 (indicadores sem os itens da lixeira) | Testada, aguardando aprovação para aplicar |
+| Painel dividido em `painel/modulos/` | No ar desde 22/12 |
+| Migração 07 (indicadores sem os itens da lixeira) | No ar desde 22/12 |
+| LIA: migrações 06, 08 e 09, funções `lia` e `backup`, `painel/modulos/lia.js` | Testada em banco isolado, aguardando aprovação para publicar |
 | Conferência de assinatura do webhook | Pronta em modo de observação, não publicada |
 
-O número 06 ficou reservado para a central da LIA, que segue em trabalho separado.
+As migrações 06, 08 e 09 são da LIA.
 
 ## Como o painel está dividido
 `painel/app.html` tem só a estrutura da página. O visual está em `painel/modulos/estilo.css` e cada área tem o seu arquivo em `painel/modulos/`.
@@ -30,6 +32,9 @@ O número 06 ficou reservado para a central da LIA, que segue em trabalho separa
 4. Migração 07, em qualquer momento.
 5. `portal/index.html`, depois a Edge Function `portal`. Na ordem contrária, o link do e-mail abre a tela de entrada comum.
 
+6. LIA: migrações 06 e 08; Edge Function `backup` e migração 09; Edge Function `lia`; por último os arquivos do painel. Na ordem contrária, a tela abre com erro.
+
+A função `lia` também usa `verify_jwt = false`: o banco confere o login em `lia_chat_inicio`.
 As funções `portal` e `backup` são publicadas com `verify_jwt = false`, como já estavam: elas mesmas conferem quem chama.
 Cada migração para com erro, sem mudar nada, se a função em produção for diferente da que foi auditada.
 
@@ -45,7 +50,17 @@ Nenhuma migração apaga ou altera cadastros, mensagens, pedidos ou pagamentos.
 | E-mail parado na fila | "E-mails na fila" | Conferir a chave e o limite do Resend |
 | Backup atrasado | "Último backup" | Rodar `select public.backup_semanal()` no Supabase |
 | O painel mostra "A internet falhou ao abrir o painel" | Se todos os arquivos de `painel/modulos/` estão no site | Tentar de novo; se continuar, reverter a última publicação do painel |
+| A LIA fez algo estranho | Aba Ajustes, "Registro de atividades" | Desligar "LIA ligada" em Ajustes. Para voltar uma configuração, usar Desfazer em Aprovações |
+| A LIA não responde | O aviso na conversa | Conferir a chave, o crédito da Anthropic e o limite do dia em Ajustes |
 | Mudança recente quebrou algo | Data da última migração | Rodar o arquivo de volta atrás correspondente |
+
+## LIA
+- **Onde fica a regra:** tudo passa por funções `lia_*` do banco, que conferem se quem chama é da administração. A inteligência artificial não acessa o banco: ela escolhe entre sete consultas fechadas (`supabase/functions/lia/guia.ts`).
+- **O que ela faz sozinha:** verifica a operação de hora em hora, monta o resumo do dia (7h30) e da semana (segunda, 7h40), abre tarefa para problema grave e encerra quando o problema some.
+- **O que ela só propõe:** limites e chaves do robô e da divulgação, e rascunho de campanha. A lista está em `lia_aprovacao_pedir`. O valor anterior fica guardado e pode ser desfeito.
+- **O que ela não faz:** enviar mensagem, cobrar, mudar preço, excluir ou editar cadastro.
+- **Chave:** `lia_api_key`, separada de `ia_api_key`. Assim, ligar a conversa da LIA não liga a inteligência artificial do robô de WhatsApp.
+- **Gasto:** limite por dia em Ajustes (começa em US$ 2). A pergunta em andamento pode passar um pouco do limite; a próxima é recusada.
 
 ## Conferência das mensagens da Meta
 `supabase/functions/robo-whatsapp/webhook-assinatura.patch` liga a conferência de assinatura do webhook do WhatsApp.
@@ -55,5 +70,6 @@ Nenhuma migração apaga ou altera cadastros, mensagens, pedidos ou pagamentos.
 4. Voltar atrás: apagar o valor `exigir`, o que devolve o modo de observação na hora.
 
 ## Ainda não testado
+- LIA com login, dados e chave reais (só dá para testar depois de publicar).
 - Restauração completa de um backup em um banco vazio.
 - Troca de senha do portal com um e-mail real de prestador.
