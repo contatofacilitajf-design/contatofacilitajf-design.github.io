@@ -284,6 +284,22 @@ async function conversa(x, nome) {
  const txt = h("textarea", { class: "wa-in", rows: 1, placeholder: "Mensagem", title: "Enter envia, Shift+Enter pula linha" });
  const enviar = h("button", { class: "wa-send", type: "button", "aria-label": "Enviar" }, ic("send"));
  const aviso = h("div", { class: "wa-aviso", hidden: true });
+ /* sugestão da LIA: aparece em cima da caixa de texto; nada é enviado sem você tocar em Enviar */
+ const sug = h("div", { class: "wa-lia", hidden: true }); let sugId = null, sugUsou = false, sugDe = 0;
+ const sugFim = (uso, final) => { sug.hidden = true; if (sugId) sb.rpc("lia_rascunho_uso", { p_id: sugId, p_uso: uso, p_final: final || null }).then(() => {}, () => {}); sugId = null; sugUsou = false; };
+ async function sugerir(nova) {
+  const de = sugDe, bt = (t, fn, k) => h("button", { type: "button", class: "btn sm " + (k || "sec"), onclick: fn }, t);
+  const mostra = (tit, ...k) => { sug.replaceChildren(h("b", null, ic("star"), tit), ...k); sug.hidden = false; };
+  mostra("A LIA está escrevendo uma sugestão…");
+  const { data, error } = await sb.functions.invoke("lia", { body: { rascunho: { tel: soDig(x.tel), nova: !!nova } } });
+  let r = data; if (error) { let m = ""; try { m = (await error.context.json()).erro; } catch (e) { /* sem resposta do servidor */ } r = { situacao: "erro", motivo: m || "A LIA não respondeu agora." }; }
+  if (!sug.isConnected || de !== sugDe) return; // chegou mensagem nova ou a conversa fechou
+  sugId = r.id || null; sugUsou = false; const outra = bt("Outra", () => sugerir(true)), fecha = bt("Dispensar", () => sugFim("dispensado"));
+  if (r.situacao === "pronto") mostra("Sugestão da LIA", h("p", { text: r.texto }), h("div", { class: "chips" }, bt("Usar", () => { txt.value = r.texto; txt.dispatchEvent(new Event("input")); sugUsou = true; sug.hidden = true; txt.focus(); }, "green"), outra, fecha));
+  else if (r.situacao === "humano") mostra("A LIA prefere que você responda", h("p", { text: r.motivo }), h("div", { class: "chips" }, fecha));
+  else if (r.situacao === "erro") mostra("Sem sugestão", h("p", { text: String(r.motivo || "Tente de novo.").replace(/^./, (l) => l.toUpperCase()) }), h("div", { class: "chips" }, bt("Tentar de novo", () => sugerir(true)), fecha));
+  else sug.hidden = true; // pausada, sem chave ou conversa já respondida
+ }
  txt.addEventListener("input", () => { txt.style.height = "auto"; txt.style.height = Math.min(txt.scrollHeight, 140) + "px"; });
  // No computador: Enter envia e Shift+Enter pula linha. No celular o Enter continua pulando linha.
  const comTeclado = () => matchMedia("(hover:hover) and (pointer:fine)").matches;
@@ -294,7 +310,7 @@ async function conversa(x, nome) {
   try { const { data: { session } } = await sb.auth.getSession();
    const r = await fetch("https://xykztgmsdsztlljkruqx.supabase.co/functions/v1/robo-whatsapp?acao=responder", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ lead_id: x.lead_id, texto: t }) });
    const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.erro || "não enviou");
-   enviado = true; await carregar(true);
+   enviado = true; sugFim(sugUsou ? "enviado" : "ignorado", t); await carregar(true);
   } catch (e) { if (!enviado) { prov.remove(); txt.value = txt.value ? t + "\n" + txt.value : t; txt.dispatchEvent(new Event("input")); aviso.hidden = false; aviso.textContent = "Não enviou: " + e.message; } } finally { enviar.disabled = false; if (comTeclado() && txt.isConnected) txt.focus(); } };
 
  /* Prestador ou cliente: muda o lado no painel e quem o robô acha que é */
@@ -326,7 +342,7 @@ async function conversa(x, nome) {
   if (!x.lead_id) { pe.append(h("div", { class: "wa-nota", text: "Este número não está ligado a um contato, então não dá para responder por aqui. Use “Abrir no meu WhatsApp”." })); return; }
   if (foraJanela) { pe.append(h("div", { class: "wa-nota" }, "Passaram mais de 24 horas desde a última mensagem desta pessoa. A Meta só deixa mandar um modelo aprovado agora. ",
    h("button", { class: "btn sm green", type: "button", onclick: () => { fechar(); novaConversa(soDig(x.tel)); } }, ic("send"), "Mandar modelo"))); return; }
-  pe.append(aviso, h("div", { class: "wa-bar" }, txt, enviar));
+  pe.append(sug, aviso, h("div", { class: "wa-bar" }, txt, enviar));
  }
  async function carregar(forcar) {
   const [L, M] = await Promise.all([
@@ -349,6 +365,8 @@ async function conversa(x, nome) {
   }
   const ultRec = ms.filter((m) => m.direcao === "recebida").map((m) => new Date(m.criado).getTime()).sort((a, b) => b - a)[0] || 0;
   montaMenu(); if (forcar || !pe.childNodes.length || pe.dataset.fj !== String(Date.now() - ultRec > 24 * 3600e3)) { pe.dataset.fj = String(Date.now() - ultRec > 24 * 3600e3); montaPe(Date.now() - ultRec > 24 * 3600e3); }
+  const ultima = ms.filter((m) => m.direcao === "recebida" || m.direcao === "enviada").pop();
+  if (sug.isConnected && ultima && ultima.id !== sugDe) { sugDe = ultima.id; if (ultima.direcao === "recebida" && Date.now() - new Date(ultima.criado).getTime() < 24 * 3600e3) sugerir(); else sug.hidden = true; }
   if (noFim) corpo.scrollTop = corpo.scrollHeight;
  }
  montaTipo(); await carregar(true);
