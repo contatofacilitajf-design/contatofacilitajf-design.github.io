@@ -1,10 +1,11 @@
 // Conversa com a LIA. Só a administração usa.
 // POST { pergunta } com o login do painel -> { id, resposta, consultas }
+// POST { rascunho: { tel, nova } } -> { situacao, id, texto, motivo }: sugestão de resposta para uma conversa do WhatsApp. Não envia nada.
 // Toda leitura e gravação passa pelas funções lia_* do banco, com o login de quem perguntou: elas conferem a permissão, a pausa e o limite de gasto.
 // A chave de serviço serve só para ler a chave da IA, que nunca volta para a tela nem para o registro.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@1.25.0";
-import { FERRAMENTAS, GUIA, NOME_CONSULTA, PRECO } from "./guia.ts";
+import { FERRAMENTAS, FORMATO_WHATSAPP, GUIA, GUIA_WHATSAPP, NOME_CONSULTA, PRECO } from "./guia.ts";
 
 const CORS = { "Access-Control-Allow-Origin": "https://facilitajf.com.br", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 const json = (s: number, o: unknown) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json", ...CORS } });
@@ -49,16 +50,52 @@ function erroParaPessoa(e: unknown): string {
   return "A inteligência artificial não respondeu agora. Nada foi alterado. Tente de novo.";
 }
 
+const chaveIA = async () => texto((await servico.from("config").select("valor").eq("chave", "lia_api_key").maybeSingle()).data?.valor);
+
+// Sugestão de resposta. O banco decide se cabe uma, monta o contexto sem telefone, documento ou e-mail e confere o texto antes de mostrar.
+type Inicio = { situacao: string; id: number; modelo: string; anterior: string | null; aprovadas: string[]; memoria: string[]; contexto: unknown };
+async function rascunho(rpc: Banco, tel: string, nova: boolean): Promise<Response> {
+  let ini: Inicio;
+  try { ini = await rpc("lia_rascunho_inicio", { p_tel: tel, p_nova: nova }) as Inicio; }
+  catch (e) { const m = (e as Error).message; return json(/permiss|JWT/i.test(m) ? 403 : 409, { erro: m }); }
+  if (ini.situacao !== "novo") return json(200, ini);
+  let gasto = 0, usos = {};
+  const grava = async (situacao: string, extra: Record<string, unknown> = {}) => json(200, await rpc("lia_rascunho_grava", { p_id: ini.id, p_situacao: situacao, p_custo: Number(gasto.toFixed(6)), p_modelo: ini.modelo, p_usos: usos, ...extra }));
+  try {
+    const ia = new Anthropic({ apiKey: await chaveIA(), maxRetries: 1 });
+    const system: Anthropic.Beta.BetaTextBlockParam[] = [{ type: "text", text: GUIA_WHATSAPP + "\n\n# Respostas aprovadas\n" + ini.aprovadas.map((r) => "- " + r).join("\n"), cache_control: { type: "ephemeral" } }];
+    if (ini.memoria.length) system.push({ type: "text", text: "# Decisões guardadas pela administração\n" + ini.memoria.map((m) => "- " + m).join("\n") });
+    const agora = new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "full", timeStyle: "short" });
+    const r = await ia.beta.messages.create({
+      model: ini.modelo, max_tokens: 4000, system, output_config: { effort: "medium", format: { type: "json_schema", schema: FORMATO_WHATSAPP } },
+      messages: [{ role: "user", content: `Agora: ${agora}, horário de Brasília.\n<contexto>\n${JSON.stringify(ini.contexto)}\n</contexto>${ini.anterior ? `\nA administração não gostou desta sugestão e quer outra, diferente:\n<anterior>${ini.anterior}</anterior>` : ""}\nEscreva a próxima resposta da Facilita JF.` }],
+      betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+    }, { timeout: 60_000 });
+    gasto = custo(r.model, r.usage); usos = { entrada: r.usage.input_tokens, saida: r.usage.output_tokens, cache_lido: r.usage.cache_read_input_tokens ?? 0, cache_gravado: r.usage.cache_creation_input_tokens ?? 0 };
+    if (r.stop_reason === "refusal") return await grava("humano", { p_motivo: "A LIA não escreveu uma resposta para este assunto." });
+    let j: { acao?: unknown; texto?: unknown; motivo?: unknown } = {};
+    if (r.stop_reason === "end_turn") try { j = JSON.parse(r.content.flatMap((b) => b.type === "text" ? [b.text] : []).join("")); } catch { /* resposta fora do formato: cai no erro abaixo */ }
+    if (j.acao === "humano") return await grava("humano", { p_motivo: texto(j.motivo) || "A LIA prefere que você responda." });
+    if (j.acao === "responder") return await grava("pronto", { p_texto: texto(j.texto) });
+    console.error("lia rascunho", ini.id, "parou em " + r.stop_reason); return await grava("erro", { p_erro: "A sugestão veio incompleta. Tente de novo." });
+  } catch (e) {
+    console.error("lia rascunho", ini.id, e instanceof Anthropic.APIError ? `api ${e.status} ${e.type ?? ""}` : (e as Error).message);
+    try { return await grava("erro", { p_erro: erroParaPessoa(e) }); } catch { return json(502, { erro: erroParaPessoa(e) }); }
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const login = req.headers.get("authorization") ?? "";
   if (req.method !== "POST" || !/^Bearer .+/.test(login)) return json(401, { erro: "sem permissão" });
-  let pergunta = "";
-  try { pergunta = texto((await req.json())?.pergunta).trim(); } catch { /* corpo inválido: cai na recusa abaixo */ }
-  if (!pergunta || pergunta.length > 2000) return json(400, { erro: "Escreva uma pergunta de até 2.000 letras." });
+  let pergunta = "", pedido: { tel?: unknown; nova?: unknown } | null = null;
+  try { const b = await req.json(); pergunta = texto(b?.pergunta).trim(); pedido = b?.rascunho ?? null; } catch { /* corpo inválido: cai na recusa abaixo */ }
+  if (pedido && !/^\d{10,13}$/.test(texto(pedido.tel))) return json(400, { erro: "Conversa inválida." });
+  if (!pedido && (!pergunta || pergunta.length > 2000)) return json(400, { erro: "Escreva uma pergunta de até 2.000 letras." });
 
   const comLogin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false }, global: { headers: { Authorization: login } } });
   const rpc: Banco = async (nome, args) => { const { data, error } = await comLogin.rpc(nome, args); if (error) throw new Error(error.message); return data; };
+  if (pedido) return await rascunho(rpc, texto(pedido.tel), pedido.nova === true);
 
   let ini: { id: number; limite: number; gasto: number; modelo: string; conversa: { pergunta: string; resposta: string }[]; memoria: { tema: string; texto: string }[] };
   try { ini = await rpc("lia_chat_inicio", { p_pergunta: pergunta }) as typeof ini; }
@@ -70,9 +107,9 @@ Deno.serve(async (req) => {
   const falha = async (msg: string, detalhe: string) => { console.error("lia", ini.id, detalhe); await grava("erro", { p_erro: msg }).catch((e) => console.error("lia gravar", (e as Error).message)); return json(502, { erro: msg }); };
 
   try {
-    const { data: ch } = await servico.from("config").select("valor").eq("chave", "lia_api_key").maybeSingle();
-    if (!ch?.valor) return await falha("Falta guardar a chave da inteligência artificial em Ajustes.", "sem chave");
-    const ia = new Anthropic({ apiKey: ch.valor, maxRetries: 1 });
+    const chave = await chaveIA();
+    if (!chave) return await falha("Falta guardar a chave da inteligência artificial em Ajustes.", "sem chave");
+    const ia = new Anthropic({ apiKey: chave, maxRetries: 1 });
     const agora = new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "full", timeStyle: "short" });
     const system: Anthropic.Beta.BetaTextBlockParam[] = [{ type: "text", text: GUIA, cache_control: { type: "ephemeral" } }];
     if (ini.memoria.length) system.push({ type: "text", text: "# Memória guardada pela administração\n" + ini.memoria.map((m) => `- (${m.tema}) ${m.texto}`).join("\n") });

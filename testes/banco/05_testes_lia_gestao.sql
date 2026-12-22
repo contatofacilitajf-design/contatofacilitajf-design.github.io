@@ -158,11 +158,54 @@ select confere('backup inclui o que a LIA registrou', (select count(distinct tab
 \i :raiz/supabase/rollback/20261222200200_lia_backup.sql
 select confere('volta atrás devolve o backup', (select md5(prosrc) from pg_proc where proname='backup_semanal')=(select m from bk_antes));
 
+
+-- rascunhos do WhatsApp
+reset role; set teste.uid='';
+drop table conversa_cliente, faq; create table conversa_cliente(tel text primary key, etapa text, funil_etapa text, dados jsonb default '{}', nao_contatar boolean not null default false);
+create table faq(id bigserial, resposta text, prioridade int default 0, ativo boolean default true); insert into faq(resposta,ativo) values ('Não tem comissão.',true),('VELHA',false);
+alter table leads add if not exists assumir_motivo text;
+create function texto_enviado(m mensagens) returns text language sql stable as $$ select null::text $$;
+create table painel_antes as select proname, md5(prosrc) m from pg_proc where proname in ('lia_painel','lia_gasto_hoje');
+\i :raiz/supabase/migrations/20261222210100_lia_rascunhos.sql
+\i :raiz/supabase/migrations/20261222210100_lia_rascunhos.sql
+select confere('visitante não chama rascunho e ninguém lê a tabela', not has_function_privilege('anon','lia_rascunho_inicio(text,boolean)','execute') and not has_function_privilege('authenticated','lia_gasto_hoje()','execute') and not has_table_privilege('authenticated','lia_rascunhos','select'));
+update lia_conversa set criado=now()-interval '2 days'; delete from config where chave='lia_api_key'; update config set valor='nao' where chave='lia_pausada'; update config set valor='2' where chave='lia_limite_usd_dia';
+insert into leads(id,nome,primeiro,categoria,sub,tel,status,atualizado,pag_token,situacao_cadastral) values ('W','WANDA','WANDA','Casa','pintura','32988880001','aprovado',now(),'tok1','aprovado'),('Z','ZE','ZE','Casa','x','32988880002','nao-contatar',now(),null,null);
+insert into mensagens(direcao,situacao,telefone,lead_id,texto,criado) values ('enviada','read','32988880001','W','Seu cadastro foi aprovado',now()-interval '2 hours'),('enviada','failed','32988880001','W','NAO CHEGOU',now()-interval '90 minutes'),('recebida','recebida','32988880001','W','Como pago? meu cpf é 123.456.789-09',now()-interval '1 hour'),
+ ('recebida','recebida','32988880002','Z','oi',now()),('recebida','recebida','32988880003',null,'oi',now()-interval '25 hours'),('recebida','recebida','32988880004',null,'oi',now()-interval '2 hours'),('enviada','sent','32988880004',null,'Olá',now()-interval '1 hour');
+set role authenticated;
+set teste.uid='00000000-0000-0000-0000-000000000003'; select nega('select lia_rascunho_inicio(''32988880001'')','%permiss%','equipe não pede sugestão'), nega('select lia_rascunho_grava(1,''pronto'',0)','%permiss%','equipe não grava sugestão'), nega('select lia_rascunho_uso(1,''enviado'')','%permiss%','equipe não registra uso');
+set teste.uid='00000000-0000-0000-0000-000000000001';
+select confere('sem chave não tenta', lia_rascunho_inicio('32988880001')->>'situacao'='sem_chave');
+reset role; insert into config values ('lia_api_key','sk-ant-00000000000000000000'); set role authenticated;
+select confere('fora das 24 horas não sugere', lia_rascunho_inicio('32988880003')->>'situacao'='fora_da_janela'), confere('conversa respondida não sugere', lia_rascunho_inicio('32988880004')->>'situacao'='respondida'), confere('quem pediu para sair vai para a pessoa', lia_rascunho_inicio('32988880002')->>'situacao'='humano');
+create temp table ctx as select lia_rascunho_inicio('32988880001') c;
+select confere('contexto certo e sem documento, telefone, chave ou link', c->>'situacao'='novo' and c->'contexto'->'cadastro'->>'tem_link_de_pagamento'='true' and jsonb_array_length(c->'contexto'->'mensagens')=2 and c::text like '%[número]%' and c::text not like '%123.456%' and c::text not like '%32988880001%' and c::text not like '%tok1%' and c::text not like '%sk-ant%' and c->'aprovadas'='["Não tem comissão."]') from ctx;
+select confere('dois pedidos ao mesmo tempo escrevem uma vez', lia_rascunho_inicio('32988880001')->>'situacao'='escrevendo');
+select confere('o sistema põe o link certo', lia_rascunho_grava((select (c->>'id')::bigint from ctx),'pronto',0.01,'m','É por aqui: [LINK_PAGAMENTO]. São R$ 9,90 no 1º mês.')->>'texto' like '%/pagar/?t=tok1. São R$ 9,90%');
+select confere('abrir de novo mostra a mesma sugestão, sem gastar', lia_rascunho_inicio('32988880001')->>'id'=(select c->>'id' from ctx));
+set teste.uid='00000000-0000-0000-0000-000000000004'; select confere('outra pessoa da administração vê a mesma', lia_rascunho_inicio('32988880001')->>'situacao'='pronto'); set teste.uid='00000000-0000-0000-0000-000000000001';
+create temp table c2 as select lia_rascunho_inicio('32988880001',true) c; select confere('pedir outra leva a anterior', (select c->>'anterior' like 'É por aqui%' from c2));
+select confere('promessa é barrada', x->>'situacao'='humano' and x->>'texto' is null) from (select lia_rascunho_grava((select (c->>'id')::bigint from c2),'pronto',0.01,'m','Ative e receba clientes garantidos!') x) y;
+create temp table c3 as select lia_rascunho_inicio('32988880001',true) c; select confere('valor fora da tabela é barrado', lia_rascunho_grava((select (c->>'id')::bigint from c3),'pronto',0.01,'m','Faço por R$ 19,90.')->>'situacao'='humano');
+select nega('select lia_rascunho_inicio(''32988880001'',true)','%sugestões possíveis%','no máximo 3 por mensagem');
+select confere('uso só conta uma vez', lia_rascunho_uso((select (c->>'id')::bigint from c3),'ignorado')='ignorado'), confere('repetir não muda', lia_rascunho_uso((select (c->>'id')::bigint from c3),'enviado','x') is null);
+reset role; insert into mensagens(direcao,situacao,telefone,lead_id,texto) values ('recebida','recebida','32988880001','W','E agora?'); set role authenticated;
+create temp table c4 as select lia_rascunho_inicio('32988880001') c; select lia_rascunho_grava((select (c->>'id')::bigint from c4),'pronto',1.99,'m','Pode sim!');
+select confere('enviar igual conta como enviado', lia_rascunho_uso((select (c->>'id')::bigint from c4),'enviado',' Pode sim! ')='enviado');
+select confere('a tela mostra o resultado e o gasto', p->'rascunhos'->>'enviados'='1' and p->'rascunhos'->>'para_pessoa'='2' and (p->'ajustes'->>'gasto_hoje')::numeric=2.02 and (p->'ajustes'->>'gasto_mes')::numeric>=2.02) from (select lia_painel() p) x;
+reset role; insert into mensagens(direcao,situacao,telefone,lead_id,texto) values ('recebida','recebida','32988880001','W','Mais uma'); set role authenticated;
+select nega('select lia_rascunho_inicio(''32988880001'')','%limite de gasto%','o limite do dia soma conversa e sugestões'), nega('select lia_chat_inicio(''oi'')','%limite de gasto%','e vale para a conversa também');
+reset role; update config set valor='sim' where chave='lia_pausada'; set role authenticated; select confere('pausada não sugere', lia_rascunho_inicio('32988880001')->>'situacao'='pausada');
+reset role; update config set valor='nao' where chave='lia_pausada'; set teste.uid='';
+\i :raiz/supabase/rollback/20261222210100_lia_rascunhos.sql
+select confere('volta atrás devolve a tela', not exists(select 1 from painel_antes a join pg_proc p using(proname) where md5(p.prosrc)<>a.m) and not exists(select 1 from pg_proc where proname like 'lia_rascunho%'));
+
 -- falhas com a mesma causa viram um aviso só
 create table achados_antes as select md5(prosrc) m from pg_proc where proname='lia_achados_calc';
 \i :raiz/supabase/migrations/20261222200300_lia_falhas_juntas.sql
 \i :raiz/supabase/migrations/20261222200300_lia_falhas_juntas.sql
-reset role; select set_config('request.jwt.claim.sub','',false);
+reset role; set teste.uid='';
 insert into cron.job(jobname,schedule,command) select 'junta'||g,'* * * * *','x' from generate_series(1,3) g;
 insert into cron.job_run_details(jobid,status,return_message,start_time) select j.jobid, case when g%2=0 then 'failed' else 'succeeded' end,'job startup timeout',now()-interval '3 hours'-g*interval '1 minute' from cron.job j, generate_series(1,30) g where j.jobname like 'junta%';
 select confere('várias rotinas que falharam e voltaram viram um aviso médio', (select count(*) from lia_achados_calc() where chave like 'saude:rotina%')=1 and (select nivel='medio' and titulo like '3 %já voltaram%' from lia_achados_calc() where chave='saude:rotinas'));

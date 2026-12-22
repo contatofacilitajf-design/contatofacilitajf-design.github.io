@@ -396,3 +396,8 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .lia-m{padding:12px 0;border-bottom:1px solid var(--line);display:grid;gap:8px}.lia-m:last-child{border-bottom:0}.lia-m>div:first-child{display:grid;gap:4px}.lia-m summary{cursor:pointer;color:var(--blue);font-weight:600;font-size:13px}.lia-m .lia-r{margin-top:8px;flex-wrap:wrap}.lia-m .lia-r .inp{width:150px}
 .lia-b{height:8px;border-radius:99px;background:#EEF2FA;overflow:hidden}.lia-b i{display:block;height:100%;background:var(--blue);border-radius:99px}.lia-g{display:grid;gap:20px}
 .lia-w{flex-wrap:wrap}.lia-w .sel{max-width:100%;min-width:0}
+.wa-lia{background:#fff;border-left:3px solid var(--blue);border-radius:8px;padding:10px 12px;margin-bottom:8px;font-size:14px;max-height:38vh;overflow:auto}
+.wa-lia[hidden]{display:none}
+.wa-lia b{display:flex;align-items:center;gap:6px;font-size:13px}
+.wa-lia b svg{width:15px;height:15px}
+.wa-lia p{margin:6px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}

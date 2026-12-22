@@ -30,6 +30,7 @@ async function monta({ respostas = [], rpc = {}, chave = "sk-ant-segredo", inici
   const src = readFileSync(pasta + "index.ts", "utf8").replace(/import \{ createClient \}[^\n]+/, "const createClient = globalThis.__criar;").replace(/import Anthropic[^\n]+/, "const Anthropic = globalThis.__IA;").replace("./guia.ts", `./guia-${id}.mjs`);
   writeFileSync(join(dir, `lia-${id}.mjs`), stripTypeScriptTypes(src)); await import(join(dir, `lia-${id}.mjs`));
   c.pergunta = (p, cab = { authorization: "Bearer jwt" }) => h(new Request("https://f.invalid/lia", { method: "POST", headers: cab, body: JSON.stringify({ pergunta: p }) }));
+  c.sugere = (r, cab = { authorization: "Bearer jwt" }) => h(new Request("https://f.invalid/lia", { method: "POST", headers: cab, body: JSON.stringify({ rascunho: r }) }));
   return c;
 }
 const mudo = console.error; test.beforeEach(() => { console.error = () => {}; }); test.after(() => { console.error = mudo; });
@@ -86,3 +87,29 @@ test("erros viram aviso claro, ficam registrados e não mostram a chave", async 
   const c = await monta({ chave: null }); assert.match(await (await c.pergunta("oi")).text(), /Falta guardar a chave/); assert.equal(c.pedidosIA.length, 0);
 });
 test("resposta cortada avisa", async () => { const c = await monta({ respostas: [fala("Começo", "max_tokens")] }); assert.match((await (await c.pergunta("oi")).json()).resposta, /foi cortada/); });
+
+// ---------- sugestão de resposta no WhatsApp ----------
+const novo = { situacao: "novo", id: 9, modelo: "claude-opus-5-6", anterior: null, aprovadas: ["Não tem comissão."], memoria: ["Sem fidelidade"], contexto: { mensagens: [{ de: "pessoa", texto: "Tem comissão?" }] } };
+const rasc = (o = {}) => ({ lia_rascunho_inicio: () => ({ ...novo, ...o }), lia_rascunho_grava: (a) => ({ situacao: a.p_situacao, id: 9, texto: a.p_texto ?? null, motivo: a.p_motivo ?? a.p_erro ?? null }) });
+test("sugestão: escreve com o contexto do banco e devolve o que o banco conferiu", async () => {
+  const c = await monta({ respostas: [fala('{"acao":"responder","texto":"Não tem comissão 😊","motivo":""}')], rpc: { ...rasc(), lia_rascunho_grava: (a) => { assert.equal(a.p_situacao, "pronto"); assert.equal(a.p_custo, 0.006); return { situacao: "pronto", id: 9, texto: "CONFERIDO" }; } } });
+  const j = await (await c.sugere({ tel: "32999990000" })).json(); assert.equal(j.texto, "CONFERIDO"); const p = c.pedidosIA[0];
+  assert.equal(p.tools, undefined); assert.equal(p.output_config.format.type, "json_schema"); assert.match(JSON.stringify(p.system), /Não tem comissão.*Sem fidelidade/s); assert.match(p.messages[0].content, /Tem comissão\?/); assert.doesNotMatch(JSON.stringify(p), /32999990000|sk-ant/);
+  assert.deepEqual(c.chamadas.map((x) => x[0]), ["lia_rascunho_inicio", "lia_rascunho_grava"]); assert.deepEqual(c.logins, ["Bearer jwt"]);
+});
+test("sugestão: sem login, telefone inválido ou sem permissão não chama a IA", async () => {
+  const c = await monta({ rpc: { lia_rascunho_inicio: () => { throw new Error("sem permissão"); } } });
+  assert.equal((await c.sugere({ tel: "32999990000" }, {})).status, 401); assert.equal((await c.sugere({ tel: "x" })).status, 400); assert.equal((await c.sugere({})).status, 400); assert.equal((await c.sugere({ tel: "32999990000" })).status, 403); assert.equal(c.pedidosIA.length, 0);
+});
+test("sugestão: pronta, pausada, sem chave ou respondida volta sem gastar", async () => {
+  for (const s of ["pronto", "pausada", "sem_chave", "respondida", "humano", "escrevendo"]) { const c = await monta({ rpc: rasc({ situacao: s }) }); assert.equal((await (await c.sugere({ tel: "32999990000" })).json()).situacao, s); assert.equal(c.pedidosIA.length, 0); }
+});
+test("sugestão: assunto para pessoa, recusa, corte e erro nunca viram texto pronto", async () => {
+  for (const [r, s] of [[fala('{"acao":"humano","texto":"não mostrar","motivo":"Reclamação."}'), "humano"], [fala("", "refusal"), "humano"], [fala('{"acao":"resp', "max_tokens"), "erro"], [fala('{"acao":"responder","texto":"x","motivo":""}', "schema_enforcement_failed"), "erro"], [new RateLimitError(429), "erro"], [new AuthenticationError(401, "sk-ant-segredo"), "erro"]]) {
+    const c = await monta({ respostas: [r], rpc: rasc() }); const t = await (await c.sugere({ tel: "32999990000" })).text(); const j = JSON.parse(t); assert.equal(j.situacao, s); assert.equal(j.texto, null); assert.ok(j.motivo); assert.doesNotMatch(t, /sk-ant|não mostrar/);
+  }
+});
+test("sugestão: pedir outra mostra a anterior para a IA", async () => {
+  const c = await monta({ respostas: [fala('{"acao":"responder","texto":"b","motivo":""}')], rpc: rasc({ anterior: "Texto antigo" }) }); await c.sugere({ tel: "32999990000", nova: true });
+  assert.equal(c.chamadas[0][1].p_nova, true); assert.match(c.pedidosIA[0].messages[0].content, /Texto antigo/);
+});
