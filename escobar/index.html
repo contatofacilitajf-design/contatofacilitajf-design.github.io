@@ -425,8 +425,36 @@ const FIN_DEFAULT_CATEGORIES=[
   try{const {data,error}=await SB.from('finance_records').select('kind,id,data').eq('user_id',window.SBUID);if(error)throw error;
   finData={account:[],category:[],entry:[],recurring:[],opening:[]};(data||[]).forEach(x=>{if(finData[x.kind])finData[x.kind].push({id:x.id,...(x.data||{})})});
   await finSeedCategories();
+  await finFixoCompleta();
   finLoading=false;if(tab==='f')rf();if(tab==='v')rv();
   }catch(e){finLoading=false;say('Não foi possível carregar o financeiro: '+(e.message||e));}
+ }
+ /* ----- Recorrente fixo (sem data de fim): regra em kind 'recurring', sempre 12 meses lançados à frente ----- */
+ const FIN_REP={week:'semanal',month:'mensal',year:'anual'};
+ const finFixoDe=e=>e&&e.group?(finData.recurring||[]).find(x=>x.id===e.group&&x.active):null;
+ function finPassos(a,b,unit){const p=a.split('-').map(Number),q=b.split('-').map(Number);if(unit==='year')return q[0]-p[0];if(unit==='month')return (q[0]-p[0])*12+q[1]-p[1];return Math.round((Date.UTC(q[0],q[1]-1,q[2])-Date.UTC(p[0],p[1]-1,p[2]))/604800000)}
+ function finFixoFalta(f,ate){
+  const L=[];let n=+f.n||0,seq=+f.seq||0;
+  for(let g=0;g<120;g++){const due=finDateAdd(f.start,n,f.unit);if(due>ate)break;seq++;n++;
+   L.push({id:f.id+'_fx'+seq,group:f.id,title:f.title,type:f.type,amount:+f.amount,due,status:'open',account_id:f.account_id||null,category_id:f.category_id||null,notes:f.notes||'',installment_no:null,installment_total:null,repeat_label:FIN_REP[f.unit],created_at:finToday()})}
+  return{L,n,seq}}
+ async function finFixoCompleta(){
+  const ate=finDateAdd(finToday(),12,'month');
+  for(const f of finData.recurring.filter(x=>x.active)){
+   const {L,n,seq}=finFixoFalta(f,ate);if(!L.length)continue;
+   const {error}=await SB.from('finance_records').upsert(L.map(e=>({user_id:window.SBUID,kind:'entry',id:e.id,data:e,updated_at:new Date().toISOString()})),{onConflict:'user_id,kind,id',ignoreDuplicates:true});
+   if(error)throw error;
+   L.forEach(e=>{if(!finData.entry.some(x=>x.id===e.id))finData.entry.push(e)});
+   if(!await finPut('recurring',f.id,{...f,n,seq}))return;
+  }}
+ async function finFixoEncerra(id){
+  const f=finData.recurring.find(x=>x.id===id);if(!f)return;
+  const hj=finToday(),ids=finData.entry.filter(e=>e.group===id&&e.status!=='paid'&&e.due>hj).map(e=>e.id);
+  if(!await askC('Encerrar "'+f.title+'"?\n\nOs '+ids.length+' lançamentos em aberto depois de hoje serão apagados. O que já foi pago e o que está vencido continuam.'))return;
+  if(!await finPut('recurring',id,{...f,active:false,ended_at:hj}))return;
+  if(ids.length){const {error}=await SB.from('finance_records').delete().eq('user_id',window.SBUID).eq('kind','entry').in('id',ids);if(error)return say('Erro ao apagar os próximos: '+error.message);
+   finData.entry=finData.entry.filter(e=>!ids.includes(e.id))}
+  rf();say('Recorrente encerrado.');
  }
  async function finPut(kind,id,obj){
  if(!window.SBUID)return say('Faça login novamente para salvar.');
@@ -518,13 +546,14 @@ function rf(){
  <h3 class="fsec">Resumo geral</h3><div class="fres">${(()=>{const ven=sum(over,'payable')+sum(over,'receivable'),it=(c,ic,l,v,x)=>'<div class="fr '+c+'"><i>'+ic+'</i><span><small>'+l+'</small><b>'+finMoney(v)+'</b>'+(x?'<em>'+x+'</em>':'')+'</span></div>';return it('fr-c','<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M16 14.5h2"/></svg>','Saldo das contas',saldo,A.length?'':'nenhuma conta cadastrada')+it('fr-p','<svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>','A pagar',sum(unpaid,'payable'),'')+it('fr-r','<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>','A receber',sum(unpaid,'receivable'),'')+it(ven>0?'fr-v on':'fr-v','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>','Vencidas',ven,ven>0?'':'nada vencido')})()}</div>
  <div class="c"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Minhas contas</h3><div style="display:flex;gap:6px"><button class="b s" onclick="finTransfer()">Transferir</button><button class="b s" onclick="finAccountNew()">Adicionar conta</button></div></div>
  ${A.map(a=>'<div class="row"><div><b>'+esc(a.name)+'</b><div class="mu">'+esc(a.bank||'Conta pessoal')+'</div></div><b>'+finMoney(finBal(a))+'</b><button class="b s" onclick="finDel(\'account\',\''+a.id+'\')">Excluir</button></div>').join('')||'<p class="mu">Cadastre sua conta bancária ou carteira para acompanhar os saldos.</p>'}</div>
+ ${(()=>{const F=(finData.recurring||[]).filter(f=>f.active).sort((a,b)=>String(a.title).localeCompare(String(b.title)));return F.length?'<details class="c"><summary style="cursor:pointer;font-weight:700">Contas fixas ('+F.length+')</summary>'+F.map(f=>{const px=E.filter(e=>e.group===f.id&&e.status!=='paid'&&e.due>=t).sort((a,b)=>a.due.localeCompare(b.due))[0];return '<div class="row"><div style="flex:1;min-width:0"><b>'+esc(f.title)+'</b><div class="mu">'+(f.type==='receivable'?'A receber':'A pagar')+' · '+FIN_REP[f.unit]+', sem data de fim'+(px?' · próxima '+fd(px.due):'')+'</div></div><b>'+finMoney(f.amount)+'</b><button class="b s" onclick="finFixoEncerra(\''+esc(f.id)+'\')">Encerrar</button></div>'}).join('')+'</details>':''})()}
  <div class="c"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Lançamentos</h3><button class="b s" onclick="finCategoryNew()">Nova categoria</button></div>
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px">${[['dia','Dia'],['mes','Mês'],['ano','Ano'],['tudo','Tudo']].map(x=>'<button class="b s" style="'+(finPer===x[0]?'background:var(--tx);color:var(--card)':'')+'" onclick="finPer=\''+x[0]+'\';rf()">'+x[1]+'</button>').join('')}</div>
   <div style="display:flex;gap:6px;flex-wrap:wrap"><input id="finQ" type="search" placeholder="Procurar nome, categoria ou observação" value="${esc(finQ)}" oninput="finBusca(this.value)" style="flex:2 1 200px;margin:0"><select onchange="finTipo=this.value;rf()" style="flex:1 1 120px;margin:0"><option value="">Entradas e saídas</option><option value="receivable" ${finTipo==='receivable'?'selected':''}>Só entradas</option><option value="payable" ${finTipo==='payable'?'selected':''}>Só saídas</option></select></div>
   <div class="mu" style="margin-top:8px">${flab} · ${filtered.length} lançamento${filtered.length===1?'':'s'}</div>
   <div class="g2" style="margin:6px 0"><div class="k"><small>Entrou (pago)</small><b>${finMoney(pe)}</b></div><div class="k r"><small>Saiu (pago)</small><b>${finMoney(ps)}</b></div><div class="k"><small>Resultado</small><b>${finMoney(pe-ps)}</b></div><div class="k"><small>Em aberto</small><b>${finMoney(pap)}${par?' / +'+finMoney(par):''}</b></div></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">${[['all','Todos'],['pending','Em aberto'],['overdue','Vencidos'],['paid','Pagos/recebidos']].map(x=>'<button class="b s" style="'+(finFilter===x[0]?'background:var(--ac);color:#fff':'')+'" onclick="finFilter=\''+x[0]+'\';rf()">'+x[1]+'</button>').join('')}</div>
- ${filtered.map(e=>{const cat=C.find(x=>x.id===e.category_id),acc=A.find(x=>x.id===e.account_id),late=e.status!=='paid'&&e.due<t;return '<div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>'+esc(e.title)+'</b><div class="mu">'+(e.type==='payable'?'A pagar':e.type==='receivable'?'A receber':'Transferência')+' · '+esc(cat?(cat.parent_name?cat.parent_name+' / '+cat.name:cat.name):'Sem categoria')+' · '+fd(finQuando(e)||e.due)+(e.installment_total?' · '+e.installment_no+'/'+e.installment_total:'')+'</div><div class="mu">'+esc(acc?acc.name:'Sem conta')+(e.repeat_label?' · Recorrente: '+esc(e.repeat_label):'')+'</div></div><div style="text-align:right;white-space:nowrap"><b style="color:'+(e.type==='payable'?'var(--rd)':'var(--gr)')+'">'+finMoney(e.amount)+'</b><div class="mu">'+(e.status==='paid'?'Concluído':late?'Vencido':'Em aberto')+'</div><div style="display:flex;gap:4px;justify-content:flex-end;margin-top:5px">'+(e.status==='paid'?'':'<button class="b s" onclick="finSettle(\''+e.id+'\')">Baixar</button>')+(e.type==='transfer_in'||e.type==='transfer_out'?'':'<button class="b s" onclick="finNew(\''+e.id+'\')">Editar</button>')+'<button class="b s" onclick="finDel(\'entry\',\''+e.id+'\')">Excluir</button></div></div></div>'}).join('')||'<p class="mu">Nenhum lançamento neste filtro.</p>'}
+ ${filtered.map(e=>{const cat=C.find(x=>x.id===e.category_id),acc=A.find(x=>x.id===e.account_id),late=e.status!=='paid'&&e.due<t;return '<div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>'+esc(e.title)+'</b><div class="mu">'+(e.type==='payable'?'A pagar':e.type==='receivable'?'A receber':'Transferência')+' · '+esc(cat?(cat.parent_name?cat.parent_name+' / '+cat.name:cat.name):'Sem categoria')+' · '+fd(finQuando(e)||e.due)+(e.installment_total?' · '+e.installment_no+'/'+e.installment_total:'')+'</div><div class="mu">'+esc(acc?acc.name:'Sem conta')+(e.repeat_label?(finFixoDe(e)?' · Fixo: ':' · Recorrente: ')+esc(e.repeat_label):'')+'</div></div><div style="text-align:right;white-space:nowrap"><b style="color:'+(e.type==='payable'?'var(--rd)':'var(--gr)')+'">'+finMoney(e.amount)+'</b><div class="mu">'+(e.status==='paid'?'Concluído':late?'Vencido':'Em aberto')+'</div><div style="display:flex;gap:4px;justify-content:flex-end;margin-top:5px">'+(e.status==='paid'?'':'<button class="b s" onclick="finSettle(\''+e.id+'\')">Baixar</button>')+(e.type==='transfer_in'||e.type==='transfer_out'?'':'<button class="b s" onclick="finNew(\''+e.id+'\')">Editar</button>')+'<button class="b s" onclick="finDel(\'entry\',\''+e.id+'\')">Excluir</button></div></div></div>'}).join('')||'<p class="mu">Nenhum lançamento neste filtro.</p>'}
  </div>`;
 }
 async function finTransfer(){
@@ -565,7 +594,7 @@ function finNew(editId){
  <label>Vencimento / recebimento</label><input id="finDue" type="date" value="${val(e?.due||finToday())}">
  <label>Conta</label><select id="finAccount"><option value="">Sem conta definida</option>${A.map(a=>'<option value="'+esc(a.id)+'" '+(e?.account_id===a.id?'selected':'')+'>'+esc(a.name)+'</option>').join('')}</select>
  <label>Categoria</label><select id="finCategory"><option value="">Sem categoria</option>${C.map(a=>'<option value="'+esc(a.id)+'" '+(e?.category_id===a.id?'selected':'')+'>'+esc(a.parent_name?a.parent_name+' / '+a.name:a.name)+'</option>').join('')}</select>
- ${editing?'<div class="mu" style="margin-top:8px">A edição altera somente este lançamento. As demais parcelas e recorrências permanecem iguais.</div>':'<label>Parcelas</label><input id="finParts" type="number" min="1" max="120" value="1"><label>Recorrência</label><select id="finRepeat"><option value="none">Não repetir</option><option value="week">Semanal</option><option value="month">Mensal</option><option value="year">Anual</option></select>'}
+ ${editing?'<div class="mu" style="margin-top:8px">'+(finFixoDe(e)?'Conta fixa: ao salvar, você escolhe se muda só este lançamento ou este e os próximos.':'A edição altera somente este lançamento. As demais parcelas e recorrências permanecem iguais.')+'</div>':'<label>Parcelas</label><input id="finParts" type="number" min="1" max="120" value="1"><label>Recorrência</label><select id="finRepeat"><option value="none">Não repetir</option><optgroup label="Fixo (sem data de fim)"><option value="fweek">Fixo semanal</option><option value="fmonth">Fixo mensal</option><option value="fyear">Fixo anual</option></optgroup><optgroup label="Só 12 vezes"><option value="week">Semanal, 12 vezes</option><option value="month">Mensal, 12 vezes</option><option value="year">Anual, 12 vezes</option></optgroup></select>'}
  <label>Observações</label><textarea id="finNotes" rows="2">${val(e?.notes)}</textarea>
  <button class="b" style="width:100%;margin-top:12px" onclick="finCreate(${editing?'\''+editId+'\'':'null'})">${editing?'Salvar alterações':'Salvar lançamento'}</button></div>`;
  document.body.appendChild(m);
@@ -575,6 +604,16 @@ async function finCreate(editId){
  if(!title||!(amount>0)||!due)return say('Preencha descrição, valor e data.');
  if(editId){
   const old=finData.entry.find(x=>x.id===editId);if(!old)return say('Lançamento não encontrado.');
+  const fx=finFixoDe(old);
+  if(fx){
+   const prox=finData.entry.filter(x=>x.group===old.group&&x.id!==editId&&x.status!=='paid'&&x.due>old.due);
+   const todos=await askC('Mudar também os próximos lançamentos desta conta fixa?\n\nConfirmar: este e os próximos.\nCancelar: só este.');
+   const mudou=due!==old.due,novo={title,amount,type,account_id,category_id,notes};
+   const res=await Promise.all([finPut('entry',old.id,{...old,...novo,due}),...(todos?prox.map(x=>finPut('entry',x.id,{...x,...novo,due:mudou?finDateAdd(due,finPassos(old.due,x.due,fx.unit),fx.unit):x.due})):[])]);
+   if(todos)res.push(await finPut('recurring',fx.id,{...fx,...novo,...(mudou?{start:due,n:finPassos(old.due,finDateAdd(fx.start,fx.n,fx.unit),fx.unit)}:{})}));
+   if(res.every(Boolean)){document.getElementById('finModal')?.remove();say(todos?'Este e os próximos foram atualizados.':'Lançamento atualizado.');rf()}
+   return;
+  }
   const series=old.group?finData.entry.filter(x=>x.group===old.group&&(x.type==='payable'||x.type==='receivable')):[old];
   const others=series.filter(x=>x.id!==editId);
   const applyOthers=others.length>0&&await askC('Deseja aplicar estas alterações automaticamente às outras '+(old.installment_total?'parcelas':'ocorrências')+' deste lançamento? Escolha cancelar para alterar somente esta.');
@@ -591,6 +630,12 @@ async function finCreate(editId){
  }
  const parts=Math.max(1,Math.min(120,+$('#finParts').value||1)),repeat=$('#finRepeat').value;
  if(repeat!=='none'&&parts>1)return say('Escolha parcelas ou recorrência; não use os dois juntos.');
+ if(repeat[0]==='f'){
+  const id=finUid(),f={title,type,amount:Math.round(amount*100)/100,account_id,category_id,notes,unit:repeat.slice(1),start:due,n:0,seq:0,active:true,created_at:finToday()};
+  if(!await finPut('recurring',id,f))return;
+  try{await finFixoCompleta()}catch(e){return say('Erro ao lançar a conta fixa: '+(e.message||e))}
+  document.getElementById('finModal').remove();say('Conta fixa salva.');rf();return;
+ }
  const group=finUid(),rows=[],count=repeat==='none'?parts:12,unit=repeat==='none'?'month':repeat;
  for(let i=0;i<count;i++){
   const v=repeat!=='none'?Math.round(amount*100)/100:i===count-1?Math.round((amount-(Math.round((amount/(repeat==='none'?parts:1))*100)/100)*(count-1))*100)/100:Math.round((amount/(repeat==='none'?parts:1))*100)/100;
