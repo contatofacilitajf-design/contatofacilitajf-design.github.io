@@ -75,10 +75,9 @@ TELAS.whatsapp = async (c) => {
   if (ass[x.lead_id] && ass[x.lead_id] !== "Você está conversando" && !SAIR_WA.test(t)) return "Robô passou para você";
   if (QUENTE.test(t) && !SAIR_WA.test(t) && (ehPagante(x) || ehInteressado(x) || ehCliente(x))) return "Pediu algo · robô respondeu";
   return ""; };
- const pesoPri = (x) => ({ "Sem resposta": 3, "Robô passou para você": 2, "Pediu algo · robô respondeu": 1 }[motivoPri(x)] || 0) + (ehPagante(x) ? 0.5 : 0);
  const G = { todas: ["Todas", () => true], prioridades: ["🔥 Prioridades", (x) => !!motivoPri(x)], aguardando: ["Não respondidas", (x) => x.novas > 0], pagantes: ["⭐ Pagantes", ehPagante], clientes: ["Clientes", ehCliente], precisando: ["Precisando de serviço", precisa], interessados: ["Interessados", ehInteressado], prestadores: ["Prospecção", (x) => ehPrestador(x) && !ehPagante(x) && !ehInteressado(x)], falhas: ["Com falha", falhou] };
- // pagante esperando resposta sobe para o topo
- lista.sort((a, b) => ((ehPagante(b) && b.novas > 0) - (ehPagante(a) && a.novas > 0)) || (new Date(b.ultima.criado) - new Date(a.ultima.criado)));
+ // sempre por horário, da mais recente para a mais antiga, em todas as etiquetas (ninguém fica preso no topo)
+ lista.sort((a, b) => new Date(b.ultima.criado) - new Date(a.ultima.criado));
  const busca = h("input", { class: "wal-q", type: "search", placeholder: "Pesquisar nome, telefone ou mensagem" }); busca.value = BUSCA_WA;
  const caixa = h("div", { class: "wal-list" });
  const menu = h("div", { class: "wa-menu", hidden: true }, h("button", { type: "button", onclick: () => { menu.hidden = true; novaConversa(); } }, ic("send"), "Nova conversa"),
@@ -114,7 +113,8 @@ TELAS.whatsapp = async (c) => {
   const naLista = new Set(lista.map((x) => x.tel));
   const extras = Object.values(ach).filter((m) => !naLista.has(m.telefone)).map((m) => ({ tel: m.telefone, lead_id: m.lead_id, ultima: m, n: 1, rec: 0, novas: 0 })).filter((x) => chave(x) !== "32988062217" && stl[x.lead_id] !== "lixeira" && !lixo.has(chave(x)));
   const l = lista.concat(extras).filter(G[f][1]).filter((x) => !t || porNome(x) || ach[x.tel]);
-  if (f === "prioridades") l.sort((a, b) => (pesoPri(b) - pesoPri(a)) || (horasRest(a) - horasRest(b)));
+  const quando = (x) => new Date(((t && !porNome(x) && ach[x.tel]) || x.ultima).criado); // o mesmo horário que aparece na linha
+  l.sort((a, b) => quando(b) - quando(a));
   caixa.replaceChildren(...(l.length ? l.map((x) => {
    const nome = nomeDe(x), k = cli[chave(x)], hit = t && !porNome(x) ? ach[x.tel] : null, u = hit || x.ultima, sai = u.direcao !== "recebida", aguard = !sai && x.novas > 0, auto = !sai && WA_AUTO.test(u.texto || "");
    const ini = String(nome).replace(/[()\d\s-]/g, "") ? String(nome).trim().split(/\s+/).slice(0, 2).map((p) => p[0].toUpperCase()).join("") : "";
