@@ -5,7 +5,8 @@
    O que muda configuração passa pela aba Aprovações, guarda o valor anterior e pode ser desfeito. */
 const LIA_PRIO = { 1: ["Urgente", "vermelho"], 2: ["Importante", "amarelo"], 3: ["Quando der", "azul"] };
 const LIA_DEC = { aprovada: ["Aprovada", "verde"], adiada: ["Adiada", "amarelo"], dispensada: ["Dispensada", "cinza"] };
-const liaAbrir = (tipo, id) => tipo === "envio" ? detEnvio(Number(id)) : detLead(id);
+const liaAbrir = (tipo, id) => { if (tipo === "conversa") { BUSCA_WA = id; return abrir("whatsapp"); } return tipo === "envio" ? detEnvio(Number(id)) : detLead(id); };
+const LIA_DESISTIU = { resolveu_sozinho: "Resolveu sozinho", achou_outro: "Achou outro profissional", preco: "Preço", demora: "Demora", so_curiosidade: "Só queria saber", sem_resposta: "Não respondeu", outro: "Outro motivo" };
 function liaSugestao(s, aoDecidir, comTexto, auto) {
  const p = LIA_PRIO[s.prioridade] || LIA_PRIO[3];
  const linha = h("div", { class: "lia-s" });
@@ -21,14 +22,17 @@ function liaSugestao(s, aoDecidir, comTexto, auto) {
   } else toast(decisao === "adiada" ? "Volto a lembrar amanhã." : "Dispensada por 30 dias.");
   aoDecidir(linha, decisao === "aprovada" ? s.mensagem : null);
  };
+ /* o cliente não quer mais: guarda o motivo e tira da lista */
+ const desistiu = () => { const k = h("select", { class: "sel", "aria-label": "Motivo da desistência" }, h("option", { value: "", text: "Desistiu porque…" }), Object.entries(LIA_DESISTIU).map(([v, t]) => h("option", { value: v, text: t })));
+  k.onchange = async () => { if (!k.value) return; try { await q(sb.rpc("lia_desistencia", { p_chave: s.chave, p_motivo: k.value })); toast("Motivo guardado."); aoDecidir(linha, null); } catch (e) { k.value = ""; erro(e); } }; return k; };
  linha.append(h("div", { class: "lia-t" }, pill(p[0], p[1]), h("b", { text: s.titulo }), h("small", { text: ha(s.desde) })),
   h("p", { text: s.motivo }), comTexto && s.mensagem ? h("blockquote", { text: s.mensagem }) : "",
   auto ? h("p", { class: "lia-a" }, pill(auto.motivo ? "Ainda não" : "A LIA vai enviar", auto.motivo ? "cinza" : "verde"), auto.motivo ? " " + auto.motivo : "") : "",
   h("div", { class: "chips" },
    h("button", { class: "btn sm green", type: "button", onclick: () => decidir("aprovada") }, ic("check"), s.mensagem ? "Aprovar e copiar o texto" : "Aprovar e abrir"),
-   h("button", { class: "btn sm sec", type: "button", onclick: () => liaAbrir(s.alvo_tipo, s.alvo_id) }, "Ver cadastro"),
+   h("button", { class: "btn sm sec", type: "button", onclick: () => liaAbrir(s.alvo_tipo, s.alvo_id) }, s.alvo_tipo === "conversa" ? "Ver conversa" : "Ver cadastro"),
    h("button", { class: "btn sm sec", type: "button", onclick: () => decidir("adiada") }, "Amanhã"),
-   h("button", { class: "btn sm sec", type: "button", onclick: () => decidir("dispensada") }, "Dispensar")));
+   h("button", { class: "btn sm sec", type: "button", onclick: () => decidir("dispensada") }, "Dispensar"), s.tipo === "pedido_incompleto" ? desistiu() : ""));
  return linha;
 }
 function liaRegra(r) {
@@ -170,13 +174,14 @@ async function liaGestao(c, p) {
  })));
  const corpo = h("div", { class: "lia-g" }), dias = h("select", { class: "sel", "aria-label": "Período" }, [7, 30, 90].map((n) => h("option", { value: n, selected: n === 30 }, "Últimos " + n + " dias")));
  const carregar = async () => {
-  corpo.replaceChildren(h("div", { class: "load", text: "Calculando…" })); let a; try { a = await q(sb.rpc("lia_analise", { p_dias: Number(dias.value) })); } catch (e) { corpo.replaceChildren(vazio("Não foi possível calcular.", e.message)); return; }
+  corpo.replaceChildren(h("div", { class: "load", text: "Calculando…" })); let a, radar, rec; try { [a, radar, rec] = await Promise.all([q(sb.rpc("lia_analise", { p_dias: Number(dias.value) })), q(sb.rpc("lia_radar_ver")), q(sb.rpc("lia_recuperacao"))]); } catch (e) { corpo.replaceChildren(vazio("Não foi possível calcular.", e.message)); return; }
   const n = a.agora, b = a.antes, f = a.financeiro, cmp = (k, fmt = N) => [fmt(n[k]), "antes: " + fmt(b[k])], tx = (x, y) => y ? Math.round(100 * x / y) + "%" : "—";
   corpo.replaceChildren(
    liaCard("chart", "Resultado do período", liaNumeros([["Pedidos", ...cmp("pedidos")], ["Pedidos concluídos", ...cmp("pedidos_concluidos")], ["Nota média", n.nota_media == null ? "—" : N(n.nota_media), N(n.avaliacoes) + " avaliações"], ["Interessados", ...cmp("interessados")], ["Aprovados", ...cmp("aprovados")], ["Pagamentos", ...cmp("pagamentos")], ["Recebido", ...cmp("recebido", BRL)], ["Pediram para parar", ...cmp("pararam_contato")]]), n.pedidos < 10 ? h("div", { class: "msg", text: "Ainda são poucos pedidos para tirar conclusão." }) : null),
    liaCard("wallet", "Mensalidades", liaNumeros([["Assinantes", N(f.assinantes)], ["Vencidas", N(f.vencidas)], ["Vencem em 7 dias", N(f.vencem_7_dias)], ["Vencem em 30 dias", N(f.vencem_30_dias), f.proximo_vencimento ? "próxima: " + DIA(f.proximo_vencimento) : null], ["Por mês, se todos renovarem", BRL(f.se_todos_renovarem), "é um teto, não uma previsão"], f.tem_gastos_anotados ? ["Gastos do período", BRL(f.gastos_no_periodo || 0)] : null]), f.tem_gastos_anotados ? null : h("div", { class: "msg", text: "Nenhum gasto foi anotado, então ainda não dá para calcular o lucro." })),
    liaCard("wrench", "Procura por serviço em 90 dias", tabela([["Serviço", (x) => x.servico], ["Pedidos", (x) => N(x.pedidos), "n"], ["Sem prestador", (x) => N(x.sem_prestador), "n"], ["Prestadores ativos", (x) => x.ativos ? N(x.ativos) : pill("Nenhum ativo", "vermelho"), "n"], ["Contatos na base", (x) => N(x.na_base), "n"]], a.demanda_90_dias)),
-   liaCard("pin", "Pedidos por bairro em 90 dias", tabela([["Bairro", (x) => x.bairro], ["Pedidos", (x) => N(x.pedidos), "n"]], a.bairros_90_dias)),
+   liaCard("pin", "Radar de demanda por bairro em 90 dias", tabela([["Bairro", (x) => x.bairro], ["Serviço", (x) => x.servico], ["Pedidos", (x) => N(x.pedidos), "n"], ["Parados", (x) => x.parados ? pill(N(x.parados), "vermelho") : "0", "n"], ["Prestadores ativos", (x) => N(x.ativos) + (x.ativos_no_bairro ? " (" + N(x.ativos_no_bairro) + " no bairro)" : ""), "n"], ["O que fazer", (x) => x.acao]], radar), radar.length < 20 ? h("div", { class: "msg", text: "Ainda são poucos pedidos. Use como pista, não como tendência." }) : null),
+   liaCard("users", "Clientes que não terminaram o pedido", h("p", { style: "margin:0 0 8px", text: rec.parados ? N(rec.parados) + (rec.parados === 1 ? " cliente parou" : " clientes pararam") + " no meio do pedido. Eles estão na aba Hoje." : "Ninguém parado no meio do pedido agora." }), rec.motivos.length ? tabela([["Motivo da desistência, 90 dias", (x) => LIA_DESISTIU[x.motivo] || x.motivo], ["Vezes", (x) => N(x.vezes), "n"]], rec.motivos) : null),
    liaCard("mega", "Resultado das mensagens do WhatsApp", tabela([["Mensagem", (x) => x.modelo], ["Enviadas", (x) => N(x.enviadas), "n"], ["Entregues", (x) => tx(x.entregues, x.enviadas), "n"], ["Não entregues", (x) => tx(x.nao_entregues, x.enviadas), "n"], ["Responderam em 3 dias", (x) => N(x.pessoas_que_responderam) + " (" + tx(x.pessoas_que_responderam, x.entregues) + ")", "n"]], a.mensagens)),
    liaCard("users", "Mercado: contatos e prestadores por área", tabela([["Área", (x) => x.categoria], ["Contatos não abordados", (x) => N(x.na_base), "n"], ["Prestadores ativos", (x) => N(x.ativos), "n"]], a.mercado)));
  };
