@@ -12,7 +12,7 @@
 | Migrações 01 a 05, funções `portal` e `backup`, `portal/index.html` e `painel/saude.html` | No ar desde 22/12 |
 | Painel dividido em `painel/modulos/` | No ar desde 22/12 |
 | Migração 07 (indicadores sem os itens da lixeira) | No ar desde 22/12 |
-| Conferência de assinatura do webhook | Pronta em modo de observação, não publicada |
+| Conferência de assinatura do webhook | No ar em observação desde 22/12 (robô, versão 36). Falta guardar `META_APP_SECRET` |
 
 O número 06 ficou reservado para a central da LIA, que segue em trabalho separado.
 
@@ -50,7 +50,7 @@ Nenhuma migração apaga ou altera cadastros, mensagens, pedidos ou pagamentos.
 ## Conferência das mensagens da Meta
 `supabase/functions/robo-whatsapp/webhook-assinatura.patch` liga a conferência de assinatura do webhook do WhatsApp.
 1. Guardar a chave secreta do aplicativo da Meta como `META_APP_SECRET` nos segredos das Edge Functions do Supabase. Nunca no repositório, na tabela `config` ou em conversa.
-2. Publicar o robô com o patch. Ele começa em observação: registra o que chega sem assinatura válida e não bloqueia nada.
+2. O robô já está publicado com o patch, em observação: registra o que chega sem assinatura válida e não bloqueia nada.
 3. Só depois de alguns dias em que todas as chamadas chegam como "ok", criar a configuração `webhook_assinatura` com o valor `exigir`. Sem a chave configurada, exigir faria o robô recusar mensagens verdadeiras.
 4. Voltar atrás: apagar o valor `exigir`, o que devolve o modo de observação na hora.
 
