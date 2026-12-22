@@ -5,7 +5,7 @@
 const LIA_PRIO = { 1: ["Urgente", "vermelho"], 2: ["Importante", "amarelo"], 3: ["Quando der", "azul"] };
 const LIA_DEC = { aprovada: ["Aprovada", "verde"], adiada: ["Adiada", "amarelo"], dispensada: ["Dispensada", "cinza"] };
 const liaAbrir = (tipo, id) => tipo === "envio" ? detEnvio(Number(id)) : detLead(id);
-function liaSugestao(s, aoDecidir) {
+function liaSugestao(s, aoDecidir, comTexto) {
  const p = LIA_PRIO[s.prioridade] || LIA_PRIO[3];
  const linha = h("div", { class: "lia-s" });
  const decidir = async (decisao) => {
@@ -21,7 +21,7 @@ function liaSugestao(s, aoDecidir) {
   aoDecidir(linha, decisao === "aprovada" ? s.mensagem : null);
  };
  linha.append(h("div", { class: "lia-t" }, pill(p[0], p[1]), h("b", { text: s.titulo }), h("small", { text: ha(s.desde) })),
-  h("p", { text: s.motivo }), s.mensagem ? h("blockquote", { text: s.mensagem }) : null,
+  h("p", { text: s.motivo }), comTexto && s.mensagem ? h("blockquote", { text: s.mensagem }) : "",
   h("div", { class: "chips" },
    h("button", { class: "btn sm green", type: "button", onclick: () => decidir("aprovada") }, ic("check"), s.mensagem ? "Aprovar e copiar o texto" : "Aprovar e abrir"),
    h("button", { class: "btn sm sec", type: "button", onclick: () => liaAbrir(s.alvo_tipo, s.alvo_id) }, "Ver cadastro"),
@@ -69,7 +69,15 @@ function liaHoje(c, d, p) {
   else linha.remove();
   semNada();
  };
- lista.append(...d.sugestoes.map((s) => liaSugestao(s, some))); semNada();
+ /* cartões do mesmo tipo ficam juntos, com o texto igual uma vez só */
+ const grupos = new Map(); d.sugestoes.forEach((s) => grupos.set(s.tipo, [...(grupos.get(s.tipo) || []), s]));
+ for (const [tipo, xs] of grupos) {
+  const texto = xs.length > 1 && xs.every((x) => x.mensagem === xs[0].mensagem) ? xs[0].mensagem : null, ct = h("span", { class: "pill p-cinza", text: N(xs.length) });
+  const g = h("details", { class: "lia-g", open: xs[0].prioridade === 1 || grupos.size === 1 }, h("summary", null, h("b", { text: (d.regras.find((r) => r.tipo === tipo) || {}).titulo || xs[0].titulo }), ct), texto ? h("div", { class: "lia-gt" }, "Texto para todos:", h("blockquote", { text: texto })) : "");
+  const tira = (linha, t) => { some(linha, t); const n = g.querySelectorAll(".lia-s:not(.feita)").length; ct.textContent = N(n); if (!g.querySelector(".lia-s")) { g.remove(); semNada(); } };
+  g.append(...xs.map((s) => liaSugestao(s, tira, !texto))); lista.append(g);
+ }
+ semNada();
  c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("clip"), "Com quem falar agora"), conta), lista));
  c.append(liaCard("chart", "Últimos 7 dias", liaNumeros(d.semana.map((x) => [x.nome, N(x.agora), "7 dias antes: " + N(x.antes)]))));
  c.append(liaCard("clock", "Resumos da LIA", p.relatorios.length ? p.relatorios.map((r) => {
