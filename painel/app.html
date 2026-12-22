@@ -545,11 +545,13 @@ function erro(e) { const m = (e && (e.message || e.error_description)) || String
 async function q(p) { const { data, error, count } = await p; if (error) throw error; return count != null && data == null ? count : data; }
 
 const STATUS = {
- novo: "Novo", enviada: "1ª mensagem enviada", "follow-up": "Follow-up", respondeu: "Respondeu", interessado: "Interessado", negociando: "Negociando",
- "quase-fechado": "Quase fechado", cadastro: "Pré-cadastro (falta a ficha)", liberado: "Liberado sem pagamento", ficha: "Ficha recebida", aprovado: "Aprovado, aguardando pagamento",
- assinou: "Pagante", nosite: "Publicado no site", "sem-interesse": "Sem interesse", recusado: "Recusado", "numero-errado": "Número errado",
- "nao-contatar": "Não contatar", "sem-whatsapp": "Sem WhatsApp", "fora-do-perfil": "Fora do perfil", lixeira: "Lixeira"
+ novo: "Novo", enviada: "Abordagem enviada", "follow-up": "Abordagem enviada (reforço)", respondeu: "Respondeu", interessado: "Interessado", negociando: "Negociando",
+ "quase-fechado": "Quase fechado", cadastro: "Cadastro iniciado (falta a ficha)", liberado: "Liberado sem pagamento", ficha: "Em análise", aprovado: "Aprovado, aguardando pagamento",
+ assinou: "Pago, a publicar", nosite: "Ativo no site", "sem-interesse": "Sem interesse", "sem-retorno": "Sem retorno", recusado: "Recusado", "numero-errado": "Falha de contato: número errado",
+ "nao-contatar": "Não contatar", "sem-whatsapp": "Falha de contato: sem WhatsApp", "fora-do-perfil": "Fora do perfil", lixeira: "Lixeira"
 };
+/* fora de uso no funil: só aparecem se alguém ainda estiver neles */
+const ST_ANTIGOS = ["negociando", "quase-fechado", "liberado"];
 const COR_ST = { nosite: "verde", assinou: "verde", liberado: "verde", aprovado: "azul", ficha: "amarelo", cadastro: "amarelo", interessado: "roxo", respondeu: "roxo", "quase-fechado": "roxo", negociando: "roxo", lixeira: "vermelho", "nao-contatar": "vermelho", recusado: "vermelho" };
 const ETAPA = { novo: ["Aguardando prestador", "amarelo"], sem_prestador: ["Sem prestador", "vermelho"], avisado: ["Prestadores avisados", "azul"], avisados: ["Prestadores avisados", "azul"],
  enviado: ["Indicado", "azul"], orcamento: ["Orçamento", "roxo"], aceito: ["Aceito", "verde"], feito: ["Concluído", "verde"], avaliado: ["Avaliado", "verde"], cancelado: ["Cancelado", "cinza"] };
@@ -1086,7 +1088,7 @@ function editLead(L, pf) {
  const [nome, fNome] = campo("Nome", L.nome), [tel, fTel] = campo("WhatsApp", L.tel, "tel"), [email, fEmail] = campo("E-mail", L.email, "email");
  const [sub, fSub] = campo("Serviço", L.sub), [cat, fCat] = campo("Categoria", L.categoria), [bairro, fBairro] = campo("Bairro", L.bairro);
  const [anot, fAnot] = campo("Anotação", L.anotacao, "area");
- const sit = h("select", { class: "sel" }, Object.entries(STATUS).map(([k, t]) => h("option", { value: k, text: t, selected: k === L.status })));
+ const sit = h("select", { class: "sel" }, Object.entries(STATUS).filter(([k]) => k === L.status || !ST_ANTIGOS.includes(k)).map(([k, t]) => h("option", { value: k, text: t, selected: k === L.status })));
  if (!STATUS[L.status]) sit.prepend(h("option", { value: L.status || "", text: L.status || "—", selected: true }));
  const selDe = (mapa, val, vazio) => h("select", { class: "sel" }, h("option", { value: "", text: vazio, selected: !val }), Object.entries(mapa).map(([k, t]) => h("option", { value: k, text: t, selected: k === val })));
  const vinc = selDe(VINC, L.vinculo, "Não definido"), cad = selDe(CAD, L.situacao_cadastral, "—"), oper = selDe(OPER, L.situacao_operacional, "—"), pub = selDe(PUB, L.publicacao, "—");
@@ -2072,7 +2074,7 @@ TELAS.site = async (c) => {
  const L = Object.fromEntries(ls.map((l) => [l.id, l]));
  const faltas = {}; await Promise.all(pf.map(async (p) => { faltas[p.lead_id] = await q(sb.rpc("falta_no_cadastro", { lid: p.lead_id })).catch(() => null); }));
  cab(c, "Publicação no site", "Perfis dos prestadores e o que falta para cada um aparecer no site.");
- c.append(h("div", { class: "al medio" }, ic("alert"), "Publicar aqui marca o prestador como “Publicado no site”: ele aparece na vitrine facilitajf.com.br/prestadores e recebe o e-mail de aviso."));
+ c.append(h("div", { class: "al medio" }, ic("alert"), "Publicar aqui marca o prestador como “Ativo no site”: ele aparece na vitrine facilitajf.com.br/prestadores e recebe o e-mail de aviso."));
  c.append(h("div", { class: "card" }, tabela([["Prestador", (p) => p.nome_exibicao || (L[p.lead_id] || {}).nome], ["Serviços", (p) => p.servicos], ["Situação", (p) => stPill((L[p.lead_id] || {}).status)], ["Revisado", (p) => p.revisado ? pill("Sim", "verde") : pill("Não", "amarelo")],
   ["Falta", (p) => (faltas[p.lead_id] || []).length ? (faltas[p.lead_id] || []).join(", ") : pill("Completo", "verde")], ["", (p) => {
    const st = (L[p.lead_id] || {}).status; const ok = !(faltas[p.lead_id] || []).length;
@@ -2115,7 +2117,7 @@ async function cardSegmento() {
 }
 TELAS.prospeccao = async (c) => {
  const st = await q(sb.rpc("resumo_status")); const cont = {}; st.filter((r) => r.categoria !== "Cliente (pedido de serviço)").forEach((r) => cont[r.status] = (cont[r.status] || 0) + Number(r.n));
- const ordem = ["novo", "enviada", "follow-up", "respondeu", "interessado", "negociando", "quase-fechado", "cadastro", "ficha", "aprovado", "assinou", "nosite", "sem-interesse", "numero-errado", "sem-whatsapp", "nao-contatar", "fora-do-perfil"];
+ const ordem = ["novo", "enviada", "follow-up", "respondeu", "interessado", "negociando", "quase-fechado", "cadastro", "ficha", "aprovado", "assinou", "nosite", "sem-interesse", "sem-retorno", "numero-errado", "sem-whatsapp", "nao-contatar", "fora-do-perfil"].filter((k) => cont[k] || !ST_ANTIGOS.includes(k));
  const max = Math.max(1, ...ordem.filter((k) => k !== "novo").map((k) => cont[k] || 0));
  const vl = lugar("prospeccao"); let filtro = vl ? vl.f : FILTRO.prospeccao || ""; delete FILTRO.prospeccao; let txt = vl ? vl.t : "", pg = vl ? vl.p : 0; const POR = 50;
  cab(c, "Funil de prestadores", admin() ? "Acompanhe os prestadores desde a primeira abordagem até a ativação. Cada mensagem enviada com sucesso movimenta o contato automaticamente." : "Os contatos que estão com você.");
