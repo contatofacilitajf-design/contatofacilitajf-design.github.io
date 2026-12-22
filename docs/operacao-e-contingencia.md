@@ -20,7 +20,7 @@
 | Aprovar um cartão da LIA envia a mensagem na hora ou põe na fila: migração 14 | Testado em banco isolado e nas telas. Não está no ar. Publicar depois da 12 e da 13 e antes da tela, que chama `lia_aprovar_envio` |
 | Radar de demanda por bairro e recuperação de pedidos não terminados: migração 13 | Testado em banco isolado e nas telas. Não está no ar. Publicar depois da 12 e junto com a tela |
 | Envio automático da LIA: migração 12, `lia.js` e `estilo.css` | Testado em banco isolado (280 conferências, contando as anteriores) e nas telas. **Ainda não está no ar**. Depois de publicar: uma mensagem de teste para um número da administração, conferir a entrega e só então ligar com 5 por dia. Publicar primeiro o banco e depois a tela, porque a tela chama `lia_auto_painel` |
-| Conferência de assinatura do webhook | No ar em observação desde 22/12 (robô, versão 36). Falta guardar `META_APP_SECRET` |
+| Conferência de assinatura do webhook | No ar em observação desde 22/12 (robô, desde a versão 36). Falta guardar `META_APP_SECRET` |
 
 As migrações 06, 08, 09 e 10 são da LIA. Em produção, a 08 aparece em três partes (`lia_gestao_1` a `lia_gestao_3`), com o mesmo conteúdo do arquivo.
 
