@@ -23,3 +23,20 @@ begin
   return 'enviada: ' || f.chave;
 end $function$;
 drop function if exists public.lia_envia_uma(text,boolean); drop function if exists public.lia_aprovado_bloqueio(text); drop function if exists public.lia_fila_calc(boolean);
+-- volta a forma de enviar que estava no ar antes
+create or replace function public.lia_enviar_inicio(p_chave text, p_texto text)
+returns jsonb language plpgsql security definer set search_path to 'public' as $function$
+declare s record; e jsonb; v_id bigint;
+begin
+  if not public.is_admin() then raise exception 'sem permissão'; end if;
+  if public.lia_pausada() then raise exception 'A LIA está pausada. Religue em Ajustes para enviar.'; end if;
+  perform pg_advisory_xact_lock(hashtext('lia'), hashtext(p_chave));
+  select * into s from public.lia_sugestoes() x where x.chave = p_chave;
+  if not found then raise exception 'Essa sugestão não está mais disponível. Atualize a página.'; end if;
+  e := public.lia_envio(s.tipo, s.alvo_tipo, s.alvo_id, s.mensagem);
+  if e is null or e->>'via' = 'nao' then raise exception '%', coalesce(e->>'motivo','Essa sugestão não tem mensagem para enviar.'); end if;
+  if e->>'texto' is distinct from p_texto then raise exception 'A mensagem mudou desde que a tela abriu. Atualize a página e confira de novo.'; end if;
+  insert into lia_acoes(chave, tipo, alvo_tipo, alvo_id, titulo, mensagem, decisao, por, envio)
+    values (s.chave, s.tipo, s.alvo_tipo, s.alvo_id, s.titulo, e->>'texto', 'aprovada', auth.uid(), 'enviando') returning id into v_id;
+  return e || jsonb_build_object('id', v_id);
+end $function$;

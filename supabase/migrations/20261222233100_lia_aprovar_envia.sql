@@ -1,4 +1,5 @@
 -- 14 · Aprovar um cartão da LIA envia a mensagem na hora. Depende da 12 e da 13.
+-- Substitui o envio da 20261222200245 (função lia-enviar), que não olhava limite do dia, horário nem lembrete já enviado: fica um caminho só.
 -- Quem aprova é a administração, uma mensagem por vez. Se não der para enviar agora, a mensagem espera na fila ou o cartão explica o motivo.
 create table if not exists public.lia_espera (
   id bigint generated always as identity primary key, chave text not null, titulo text not null, por uuid not null, quando timestamptz not null default now(),
@@ -86,6 +87,10 @@ begin
   perform public.lia_registra('pessoa', 'Tirou da fila', t);
 end $function$;
 
+-- a tela antiga, ainda aberta em algum aparelho, não envia mais por fora do limite
+create or replace function public.lia_enviar_inicio(p_chave text, p_texto text) returns jsonb language plpgsql security definer set search_path to 'public' as $function$
+begin perform public.lia_so_admin(); raise exception 'O painel foi atualizado. Recarregue a página e aprove de novo. Nada foi enviado.'; end $function$;
+
 -- as aprovadas saem primeiro, mesmo com o envio automático desligado
 create or replace function public.lia_auto_ciclo() returns text language plpgsql security definer set search_path to 'public' as $function$
 declare b text; k text;
@@ -119,8 +124,8 @@ begin
 end $mig$;
 
 do $$ declare f text; begin
-  foreach f in array array['lia_fila_calc(boolean)','lia_auto_fila()','lia_aprovado_bloqueio(text)','lia_envia_uma(text,boolean)','lia_auto_ciclo()','lia_auto_painel()','lia_aprovar_envio(text)','lia_aprovar_cancela(text)'] loop
+  foreach f in array array['lia_fila_calc(boolean)','lia_auto_fila()','lia_aprovado_bloqueio(text)','lia_envia_uma(text,boolean)','lia_auto_ciclo()','lia_auto_painel()','lia_aprovar_envio(text)','lia_aprovar_cancela(text)','lia_enviar_inicio(text,text)'] loop
     execute format('revoke execute on function public.%s from public, anon, authenticated', f); execute format('grant execute on function public.%s to service_role', f);
-    if f ~ '^lia_(auto_painel|aprovar_)' then execute format('grant execute on function public.%s to authenticated', f); end if;
+    if f ~ '^lia_(auto_painel|aprovar_|enviar_inicio)' then execute format('grant execute on function public.%s to authenticated', f); end if;
   end loop;
 end $$;

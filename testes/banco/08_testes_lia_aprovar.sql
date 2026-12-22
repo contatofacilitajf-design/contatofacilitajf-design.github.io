@@ -34,10 +34,11 @@ insert into perfis values ('00000000-0000-0000-0000-000000000001','Adm','a@t.inv
 \i :raiz/supabase/migrations/20261222180500_saude_operacional.sql
 \i :raiz/supabase/migrations/20261222190100_lia_central.sql
 \i :raiz/supabase/migrations/20261222200100_lia_gestao.sql
+\i :raiz/supabase/migrations/20261222200245_lia_aprovar_envia.sql
 create table sug_antes as select md5(prosrc) m from pg_proc where proname='lia_sugestoes';
 \i :raiz/supabase/migrations/20261222220100_lia_envio_automatico.sql
 \i :raiz/supabase/migrations/20261222230100_lia_crescimento.sql
-create table antes14 as select proname, md5(prosrc) m from pg_proc where proname in ('lia_auto_fila','lia_auto_painel','lia_auto_ciclo');
+create table antes14 as select proname, md5(prosrc) m from pg_proc where proname in ('lia_auto_fila','lia_auto_painel','lia_auto_ciclo','lia_enviar_inicio');
 \i :raiz/supabase/migrations/20261222233100_lia_aprovar_envia.sql
 \i :raiz/supabase/migrations/20261222233100_lia_aprovar_envia.sql
 
@@ -94,6 +95,7 @@ select confere('fica registrado quem aprovou', exists(select 1 from lia_atividad
 select nega('select lia_aprovar_envio(''interessado_parado:I1'')','%não está mais disponível%','clicar duas vezes não envia duas');
 select confere('a rotina não envia o que ninguém aprovou', lia_auto_ciclo()='O envio automático está desligado.' and saiu()=1);
 
+select nega('select lia_enviar_inicio(''interessado_parado:Q1'',''x'')','%Recarregue a página%','a forma antiga de enviar está fechada');
 -- o que não pode sair explica o motivo e não envia
 select confere('lembrete de pagamento não se repete, e diz quando saiu', aprova('aprovado_sem_pagar:P2')='nao_pode: O lembrete automático de pagamento já cuida deste. O último saiu em 05/01 às 09:28.');
 select confere('quem pediu para sair não recebe nem com aprovação', aprova('interessado_parado:I3') like 'nao_pode: Pediu para não receber%');
@@ -137,4 +139,4 @@ select lia_auto_ajusta(false,5);
 \i :raiz/supabase/migrations/20261222230100_lia_crescimento.sql
 \i :raiz/supabase/migrations/20261222233100_lia_aprovar_envia.sql
 \i :raiz/supabase/rollback/20261222233100_lia_aprovar_envia.sql
-select confere('volta atrás devolve o que havia antes', (select count(*)=3 and bool_and(a.m=md5(p.prosrc)) from antes14 a join pg_proc p using (proname)) and not exists(select 1 from pg_proc where proname ~ '^lia_aprova(r|do)_' or proname in ('lia_envia_uma','lia_fila_calc')) and (select count(*)>0 from lia_espera));
+select confere('volta atrás devolve o que havia antes', (select count(*)=4 and bool_and(a.m=md5(p.prosrc)) from antes14 a join pg_proc p using (proname)) and not exists(select 1 from pg_proc where proname ~ '^lia_aprova(r|do)_' or proname in ('lia_envia_uma','lia_fila_calc')) and (select count(*)>0 from lia_espera));

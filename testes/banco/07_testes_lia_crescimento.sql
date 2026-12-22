@@ -34,6 +34,7 @@ insert into perfis values ('00000000-0000-0000-0000-000000000001','Adm','a@t.inv
 \i :raiz/supabase/migrations/20261222180500_saude_operacional.sql
 \i :raiz/supabase/migrations/20261222190100_lia_central.sql
 \i :raiz/supabase/migrations/20261222200100_lia_gestao.sql
+\i :raiz/supabase/migrations/20261222200245_lia_aprovar_envia.sql
 create table sug_antes as select md5(prosrc) m from pg_proc where proname='lia_sugestoes';
 \i :raiz/supabase/migrations/20261222220100_lia_envio_automatico.sql
 create table antes13 as select proname, md5(prosrc) m from pg_proc where proname in ('lia_sugestoes','lia_auto_fila','lia_auto_painel');

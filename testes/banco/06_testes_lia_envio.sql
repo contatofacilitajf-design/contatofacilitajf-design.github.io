@@ -34,6 +34,7 @@ insert into perfis values ('00000000-0000-0000-0000-000000000001','Adm','a@t.inv
 \i :raiz/supabase/migrations/20261222180500_saude_operacional.sql
 \i :raiz/supabase/migrations/20261222190100_lia_central.sql
 \i :raiz/supabase/migrations/20261222200100_lia_gestao.sql
+\i :raiz/supabase/migrations/20261222200245_lia_aprovar_envia.sql
 create table sug_antes as select md5(prosrc) m from pg_proc where proname='lia_sugestoes';
 \i :raiz/supabase/migrations/20261222220100_lia_envio_automatico.sql
 \i :raiz/supabase/migrations/20261222220100_lia_envio_automatico.sql
@@ -81,7 +82,7 @@ select confere('mensagem há menos de 3 dias espera', motivo('interessado_parado
 select confere('cliente que pediu para parar não recebe', motivo('interessado_parado:I3')='Pediu para não receber mensagens.');
 select confere('"última mensagem" só vai uma vez na vida', motivo('interessado_parado:I4')='Já recebeu esta mesma mensagem.');
 select confere('outro cadastro do mesmo telefone que saiu também barra', motivo('interessado_parado:I5')='Pediu para não receber mensagens.');
-select confere('cliente não recebe mensagem de prestador', motivo('interessado_parado:cli-6') like 'É cliente%');
+select confere('cliente não recebe mensagem de prestador', motivo('interessado_parado:cli-6')='FORA DA LISTA');
 select confere('telefone fixo não recebe', motivo('interessado_parado:I7') like 'O telefone%');
 select confere('quem escreveu por último espera uma pessoa', motivo('interessado_parado:I8') like 'A última mensagem é da pessoa%');
 select confere('3 modelos sem resposta: não insiste', motivo('aprovado_sem_pagar:P1') like 'Recebeu 3 mensagens%');

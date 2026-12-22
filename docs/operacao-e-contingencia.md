@@ -15,6 +15,8 @@
 | Migração 07 (indicadores sem os itens da lixeira) | No ar desde 22/12 |
 | LIA: migrações 06, 08, 09 e 10, funções `lia` e `backup`, `painel/modulos/lia.js` | No ar desde 22/12. A conversa espera a chave da Anthropic |
 | LIA no WhatsApp em rascunho: migração 11, função `lia` (nova versão), `whatsapp.js`, `lia.js` e `estilo.css` | No ar desde 22/12, 16h30. Precisa da chave da Anthropic em LIA, Ajustes |
+| Aprovar um cartão envia na hora, primeira forma: migração 20261222200245, função `lia-enviar` e tela 7db60ff | No ar desde 22/12, 17h02. Não olha limite do dia, horário nem conversa assumida. A migração 14 fecha esse caminho e fica só o dela |
+| A LIA responde pelo robô: migração 15 e função `lia` (nova versão) | Testado em banco isolado e com a IA simulada. Não está no ar. Entra desligada (`lia_responde` = nao); falta o robô passar a chamar e a chave da Anthropic |
 | Aprovar um cartão da LIA envia a mensagem na hora ou põe na fila: migração 14 | Testado em banco isolado e nas telas. Não está no ar. Publicar depois da 12 e da 13 e antes da tela, que chama `lia_aprovar_envio` |
 | Radar de demanda por bairro e recuperação de pedidos não terminados: migração 13 | Testado em banco isolado e nas telas. Não está no ar. Publicar depois da 12 e junto com a tela |
 | Envio automático da LIA: migração 12, `lia.js` e `estilo.css` | Testado em banco isolado (280 conferências, contando as anteriores) e nas telas. **Ainda não está no ar**. Depois de publicar: uma mensagem de teste para um número da administração, conferir a entrega e só então ligar com 5 por dia. Publicar primeiro o banco e depois a tela, porque a tela chama `lia_auto_painel` |

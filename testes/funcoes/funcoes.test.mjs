@@ -97,3 +97,35 @@ test("webhook do WhatsApp: só aceita assinatura da Meta sobre o corpo exato", a
   assert.equal(await f(corpo, s, "seg"), "ok"); assert.equal(await f(corpo + " ", s, "seg"), "errada"); assert.equal(await f(corpo, s, "outro"), "errada");
   assert.equal(await f(corpo, null, "seg"), "ausente"); assert.equal(await f(corpo, "sha256=zz", "seg"), "errada"); assert.equal(await f(corpo, s, ""), "sem_segredo");
 });
+// ---------- LIA respondendo pelo robô ----------
+async function carregaLia(sb, ia) {
+  let handler; globalThis.__criar = () => sb; globalThis.__IA = ia;
+  globalThis.Deno = { env: { get: () => "x" }, serve: (f) => { handler = f; } };
+  const id = n++, guia = `guia-${id}.mjs`, le = (a) => readFileSync(`${raiz}supabase/functions/lia/${a}`, "utf8");
+  writeFileSync(join(dir, guia), stripTypeScriptTypes(le("guia.ts").replace(/^import .*$/gm, "")));
+  writeFileSync(join(dir, `lia-${id}.mjs`), stripTypeScriptTypes(le("index.ts")).replace(/import \{ createClient \} from "jsr:[^"]+";/, "const createClient = globalThis.__criar;").replace(/import Anthropic from "npm:[^"]+";/, "const Anthropic = globalThis.__IA;").replace("./guia.ts", "./" + guia));
+  await import(join(dir, `lia-${id}.mjs`)); return handler;
+}
+function cenarioLia({ inicio = { situacao: "novo", id: 7, modelo: "claude-opus-5-6", anterior: null, aprovadas: [], memoria: [], contexto: {} }, saida, falha }) {
+  const rpcs = [], pedidos = [];
+  class IA { constructor(o) { this.o = o; this.beta = { messages: { create: async (p, o2) => { pedidos.push({ p, o: this.o, o2 }); if (falha) throw new IA.APIConnectionTimeoutError("demorou"); return { model: p.model, stop_reason: "end_turn", usage: { input_tokens: 100, output_tokens: 50 }, content: [{ type: "text", text: JSON.stringify(saida) }] }; } } }; } }
+  for (const e of ["APIError", "AuthenticationError", "PermissionDeniedError", "RateLimitError", "BadRequestError", "APIConnectionTimeoutError"]) IA[e] = class extends Error {};
+  const sb = falso({ config: [{ chave: "chave_interna", valor: "seg" }, { chave: "lia_api_key", valor: "sk" }] }, { rpc: async (nome, args) => { rpcs.push([nome, args]); return { data: nome.endsWith("inicio") ? inicio : { situacao: args.p_situacao, texto: args.p_texto ?? null, motivo: args.p_motivo ?? args.p_erro ?? null } }; } });
+  return { rpcs, pedidos, abre: () => carregaLia(sb, IA) };
+}
+const entendido = { intencao: "pedido", servico: "eletricista", bairro: "São Pedro", quando: "" }, chama = (h, chave = "seg", tel = "32999998888") => post(h, "", { responder: { tel } }, { "x-chave": chave });
+test("LIA pelo robô: só com a chave interna, e só com telefone válido", async () => {
+  const c = cenarioLia({}); const h = await c.abre();
+  for (const k of ["", "errada"]) assert.equal((await chama(h, k)).status, 401);
+  assert.equal((await chama(h, "seg", "abc")).status, 400); assert.equal((await post(h, "", { responder: { tel: "32999998888" } })).status, 401); assert.equal(c.rpcs.length + c.pedidos.length, 0);
+});
+test("LIA pelo robô: devolve o texto e o que entendeu, uma tentativa e 20 segundos no máximo", async () => {
+  const c = cenarioLia({ saida: { acao: "responder", texto: "Qual o problema?", motivo: "", entendido } }); const r = await (await chama(await c.abre())).json();
+  assert.equal(r.situacao, "pronto"); assert.equal(r.texto, "Qual o problema?"); assert.deepEqual(r.entendido, entendido); assert.deepEqual(c.rpcs.map((x) => x[0]), ["lia_responde_inicio", "lia_responde_grava"]);
+  const { p, o, o2 } = c.pedidos[0]; assert.equal(o.maxRetries, 0); assert.equal(o2.timeout, 20000); assert.equal(p.output_config.effort, "low"); assert.ok(p.output_config.format.schema.required.includes("entendido"));
+  assert.match(p.system[0].text, /Você é a LIA, assistente virtual/); assert.match(p.system[0].text, /sem revisão/); assert.doesNotMatch(p.system[0].text, /J[eé]ssica|ajusta se quiser|aprovado logo/);
+});
+test("LIA pelo robô: desligada não gasta; demora vira erro para o robô seguir as regras dele", async () => {
+  const d = cenarioLia({ inicio: { situacao: "desligada" } }); assert.deepEqual(await (await chama(await d.abre())).json(), { situacao: "desligada" }); assert.equal(d.pedidos.length, 0);
+  const f = cenarioLia({ falha: true }); assert.equal((await (await chama(await f.abre())).json()).situacao, "erro");
+});

@@ -381,6 +381,7 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 /* Central da LIA */
 .lia-s{padding:14px 0;border-bottom:1px solid var(--line)}.lia-s:last-child{border-bottom:0}
 .lia-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.lia-t small{margin-left:auto}
+.lia-nome{border:0;background:none;padding:0;font:inherit;font-weight:700;color:inherit;text-align:left;cursor:pointer}
 .lia-s p{margin:6px 0}.lia-s blockquote{margin:8px 0 12px;padding:10px 12px;background:#F4F6FB;border-radius:10px;overflow-wrap:anywhere}
 .lia-al{display:grid;gap:8px}
 .lia-n{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px}.lia-n div{display:grid}.lia-n b{font-size:26px}
