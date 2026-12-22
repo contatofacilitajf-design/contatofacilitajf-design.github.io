@@ -7,7 +7,7 @@
    - Ao mudar este arquivo, trocar também a VERSAO em /sw.js, senão quem já visitou continua com o antigo. */
 (function () {
  "use strict";
- var GTM = ""; // código público do contêiner, no formato GTM-XXXXXXX
+ var GTM = "GTM-W84N28FF"; // código público do contêiner, no formato GTM-XXXXXXX
  var WHATS = "5532988062217", CHAVE = "fj-cookies", ORIGEM = "fj-origem", REVER = 180 * 864e5;
  var ligado = /^GTM-[A-Z0-9]+$/.test(GTM), carregou = false, espera = [], jaIniciou = {};
 
