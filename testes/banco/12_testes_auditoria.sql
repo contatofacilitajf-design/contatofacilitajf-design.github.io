@@ -84,6 +84,8 @@ select confere('P0 a P2 viram tarefa, P3 e P4 não', (select count(*) from lia_t
 select confere('rodar à mão não manda e-mail', not exists(select 1 from emails where tipo='admin_alerta'));
 select confere('o dia seguinte não repete nada', (select (r->>'novas')='0' and (r->>'reabertas')='0' from (select aud_rodar('rotina') r) x) and (select count(*)=count(distinct chave) from lia_tarefas where chave is not null) and not exists(select 1 from emails where tipo='admin_alerta'));
 
+update leads set conversa_dados='{"quer_pedido":{"envio_id":1,"quando":"2020-01-01T00:00:00Z"}}' where id='D'; select confere('registro de outro pedido, mais antigo, não vale', exists(select 1 from aud_checa('ate_aceite_sem_registro')));
+update leads set conversa_dados=jsonb_build_object('quer_pedido',jsonb_build_object('envio_id',1,'quando',now())) where id='D'; select confere('aceite gravado pelo robô conta como registrado', not exists(select 1 from aud_checa('ate_aceite_sem_registro')));
 -- só a verificação resolve
 select nega('select aud_situacao((oc(''fin_contas_vencidas'')).id,''resolvida'',''x'')','Só a verificação%','pessoa não marca como resolvida'), nega('select aud_situacao((oc(''fin_contas_vencidas'')).id,''aceita'')','Escreva o motivo.','aceitar risco pede motivo');
 update contas_pagar set pago_em=current_date; select aud_rodar('rotina');
