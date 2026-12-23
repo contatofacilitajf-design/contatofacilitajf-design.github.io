@@ -76,8 +76,8 @@ Das 23h16 de 21/12 às 7h de 22/12, cerca de 70% das execuções automáticas n�
 - **Gasto:** limite por dia em Ajustes (começa em US$ 2). A pergunta em andamento pode passar um pouco do limite; a próxima é recusada.
 
 ## Auditoria 360°
-- Migração `20261223010100_auditoria_360.sql`: só cria tabelas e funções `aud_*`. **Ainda não aplicada em produção.**
-- Roda todo dia às 6h20 (`auditoria-360`). O horário e o liga e desliga ficam em Auditoria 360° > Ajustes.
+- Migração `20261223010100_auditoria_360.sql`: só cria tabelas e funções `aud_*`. Em produção desde 23/12/2026, aplicada em seis partes (`auditoria_360_1_tabelas` a `auditoria_360_5_tela`) com as mesmas funções deste arquivo. Primeira verificação: 44 de 47 regras rodaram, 3 sem dados, nenhuma com erro.
+- Roda todo dia às 6h20 (`auditoria-360`). O horário e o liga e desliga ficam em Auditoria 360° > Ajustes. Para parar: desligar em Ajustes ou `cron.unschedule('auditoria-360')`. Para desfazer: `supabase/rollback/20261223010100_auditoria_360.sql`, que mantém o histórico.
 - Cada regra é um ramo de `aud_checa`. Para criar uma: incluir a linha em `aud_regras`, o ramo na função e um caso em `testes/banco/12_testes_auditoria.sql`.
 - Problemas P0 a P2 viram tarefa na LIA com chave `auditoria:`. Achados da LIA aparecem na auditoria, sem tarefa repetida.
 - Só uma nova verificação marca como resolvido. Regra com erro, desligada ou sem dados nunca resolve nada.
@@ -92,6 +92,7 @@ Das 23h16 de 21/12 às 7h de 22/12, cerca de 70% das execuções automáticas n�
 4. Voltar atrás: apagar o valor `exigir`, o que devolve o modo de observação na hora.
 
 ## Ainda não testado
+- Tela da Auditoria 360° com um login real de administração (a função da tela foi conferida no banco real com a permissão de uma conta de administração).
 - Conversa da LIA com a inteligência artificial real (falta a chave).
 - Tela da LIA com um login real de administração (as funções foram conferidas no banco real com a permissão de uma conta de administração).
 - Restauração completa de um backup em um banco vazio.
