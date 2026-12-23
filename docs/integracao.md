@@ -23,9 +23,9 @@ Nenhum ramo foi apagado.
 |---|---|---|
 | Aprovar um cartão envia a mensagem | Unificado no ramo (27315ce): a migração 14 fecha o caminho antigo. No ar ainda está a versão de 17h02, que não confere o limite do dia, o horário nem a conversa assumida por uma pessoa | Publicar banco e tela |
 | Migrações 12 a 15 | Só no ramo. Testadas por cima do que está no ar | Rodar quando a administração liberar |
-| Robô, versão 37 | No ar desde 22/12, com o código na área de arquivos do projeto (`robo/versao-37`) | Guardar cada versão nova em pasta própria |
+| Robô, versão 39 | No ar desde 22/12, com o código na área de arquivos do projeto (`robo/versao-39`) | Guardar cada versão nova em pasta própria |
 | Migração `classificacao_contatos_whatsapp` | No banco e na área de arquivos do projeto | Trazer para `supabase/migrations` |
-| Código das outras funções | Das 27 funções publicadas, só `portal`, `backup` e `lia` têm o código neste ramo | Guardar uma cópia fora do Supabase. O repositório é público: conferir cada uma antes de trazer |
+| Código das outras funções | (Feito em 23/12) As 30 funções publicadas têm cópia na área de arquivos do projeto, em `funcoes-supabase/`, com instruções de restauração. Não vão para este repositório, que é público | Atualizar a cópia a cada versão nova |
 
 ## Ordem para juntar
 1. (Feito) Trazer a `main` (7db60ff), a migração 20261222200245 e a função `lia-enviar` para `feat/lia-completa`, com um caminho de envio só.
