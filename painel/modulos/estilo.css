@@ -21,8 +21,14 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 /* ---------- login ---------- */
 .auth{min-height:100%;display:grid;place-items:center;padding:24px;background:linear-gradient(160deg,var(--navy) 0%,var(--navy-3) 100%)}
 .auth-box{width:100%;max-width:400px;background:#fff;border-radius:20px;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
-.auth-logo{background:var(--navy);border-radius:14px;padding:16px 18px;margin-bottom:22px}
-.auth-logo img{display:block;width:100%;max-width:240px;height:auto}
+/* logo: sempre PNG de fundo transparente, sem caixa atrás (colorida no claro, logo-escuro.png no azul-marinho) */
+.auth-logo{padding:4px 0 0;margin-bottom:24px}
+.auth-logo img{display:block;width:100%;max-width:220px;height:auto;margin:0 auto}
+.auth h1,.auth-logo+h1+p{text-align:center}
+.auth-box .btn.full{min-height:44px}.auth-box .btn.ghost.full{min-height:38px;font-size:14px}
+#aEntrar{margin:6px 0 8px}
+.auth .auth-pe{font-size:13px;margin:12px 0 0;padding-top:14px;border-top:1px solid var(--line);text-align:center}
+.auth .msg{text-align:center}.auth .msg:empty{display:none}
 .auth h1{font-size:22px;margin:0 0 4px}.auth p{color:var(--mut);margin:0 0 18px}
 .fld{display:grid;gap:6px;margin-bottom:12px}.fld label{font-size:13px;font-weight:600;color:var(--mut)}
 .inp{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:#fff}
