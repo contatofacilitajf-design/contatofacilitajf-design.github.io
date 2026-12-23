@@ -41,19 +41,34 @@ const WA_MIDIA = { "[audio]": "🎤 Áudio", "[image]": "📷 Foto", "[video]": 
 const waCheio = (m) => WA_MIDIA[m.texto] || String(m.texto_enviado || m.texto || "").replace(/\n(\[[^\]]+\]\s*)+$/, "");
 const WA_CORES = ["#F79009", "#7A5AF8", "#EE46BC", "#2E90FA", "#12B76A", "#F04438", "#0BA5EC", "#875BF7"];
 const WA_AUTO = /(agrade(c|ç)(e|o|emos) (o |seu |pelo |pela )?(seu )?contato|agrade(c|ç)emos (a |sua |pela )?mensagem|retorn(o|arei|aremos|ando) (sua mensagem|seu contato|o contato|assim que|o mais breve|em breve)|responde(rei|remos) (o mais breve|assim que|em breve)|n[aã]o (estou|estamos) dispon[ií]ve(l|is)|no momento n[aã]o (estamos|estou|podemos|posso) (atender|responder)|(estou|estamos) ausente|hor[aá]rio de (funcionamento|atendimento)|mensagem autom[aá]tica|assistente virtual|nosso atendimento (e|é) de|bem[- ]vind[oa])/i;
+/* Dados da lista de conversas. As consultas vão juntas, e trocar de etiqueta usa o que acabou de chegar (até 1 minuto). */
+let WA_GUARDA = null, WA_REUSA = false;
+async function dadosConversas() {
+ const lista = q(sb.rpc("conversas_whatsapp")).catch(() => q(sb.from("mensagens").select("id,lead_id,telefone,direcao,tipo,texto,situacao,erro,criado,texto_enviado").order("criado", { ascending: false }).limit(800)));
+ const pessoas = lista.then(async (ms) => { const dono = {}; for (const m of ms) { const k = m.telefone || "?"; if (!dono[k] && m.lead_id) dono[k] = m.lead_id; }
+  const ids = [...new Set(Object.values(dono))], partes = []; for (let i = 0; i < ids.length; i += 150) partes.push(q(sb.from("leads").select("id,nome,status,sub,categoria,vinculo,assumir,assumir_motivo").in("id", ids.slice(i, i + 150))));
+  return (await Promise.all(partes)).flat(); });
+ const [ms, leads, clientes, lixeira, ocultas, agenda] = await Promise.all([lista, pessoas,
+  q(sb.from("conversa_cliente").select("tel,etapa,funil_etapa,dados,nao_contatar,criado,atualizado").limit(2000)).catch(() => []),
+  q(sb.from("leads").select("tel").eq("status", "lixeira").limit(2000)).catch(() => []),
+  q(sb.from("config").select("valor").eq("chave", "conversas_ocultas").maybeSingle()).catch(() => null),
+  admin() ? q(sb.from("contatos_divulgacao").select("tel,nome").neq("nome", "").limit(1000)).catch(() => []) : []]);
+ return { ms, leads, clientes, lixeira, ocultas, agenda };
+}
 TELAS.whatsapp = async (c) => {
  const f = FILTRO.whatsapp || "todas"; delete FILTRO.whatsapp; LUGAR.whatsapp = { f };
  /* todas as conversas em que a pessoa respondeu + as mais recentes sem resposta; se a consulta falhar, usa as últimas mensagens */
- const ms = await q(sb.rpc("conversas_whatsapp")).catch(() => q(sb.from("mensagens").select("id,lead_id,telefone,direcao,tipo,texto,situacao,erro,criado,texto_enviado").order("criado", { ascending: false }).limit(800)));
+ const reusa = WA_REUSA && WA_GUARDA && Date.now() - WA_GUARDA.t < 60000; WA_REUSA = false;
+ if (!reusa) { WA_GUARDA = null; const d = await dadosConversas(); if (!c.isConnected) return; WA_GUARDA = { t: Date.now(), d }; }
+ const D = WA_GUARDA.d, ms = D.ms;
  const conv = {}; for (const m of ms) { const k = m.telefone || "?"; if (!conv[k]) conv[k] = { tel: k, lead_id: m.lead_id, ultima: m, n: 0, rec: 0, novas: 0, fechou: false }; const x = conv[k]; x.n++;
   if (m.direcao === "recebida") { x.rec++; if (!x.fechou && !WA_AUTO.test(m.texto || "")) x.novas++; if (!x.ultRec && !WA_AUTO.test(m.texto || "")) x.ultRec = m; } else x.fechou = true; if (!x.lead_id && m.lead_id) x.lead_id = m.lead_id; }
- const ids = [...new Set(Object.values(conv).map((x) => x.lead_id).filter(Boolean))];
- const nomes = {}, stl = {}, srv = {}, vin = {}, ass = {}; for (let i = 0; i < ids.length; i += 150) (await q(sb.from("leads").select("id,nome,status,sub,categoria,vinculo,assumir,assumir_motivo").in("id", ids.slice(i, i + 150)))).forEach((l) => { nomes[l.id] = l.nome; stl[l.id] = l.status; srv[l.id] = l.sub || l.categoria || ""; vin[l.id] = l.vinculo || ""; ass[l.id] = l.assumir ? String(l.assumir_motivo || "") || "sim" : ""; });
- const cli = {}; (await q(sb.from("conversa_cliente").select("tel,etapa,funil_etapa,dados,nao_contatar,criado,atualizado").limit(2000)).catch(() => [])).forEach((x) => { cli[soDig(x.tel).slice(-11)] = x; });
+ const nomes = {}, stl = {}, srv = {}, vin = {}, ass = {}; D.leads.forEach((l) => { nomes[l.id] = l.nome; stl[l.id] = l.status; srv[l.id] = l.sub || l.categoria || ""; vin[l.id] = l.vinculo || ""; ass[l.id] = l.assumir ? String(l.assumir_motivo || "") || "sim" : ""; });
+ const cli = {}; D.clientes.forEach((x) => { cli[soDig(x.tel).slice(-11)] = x; });
  const chave = (x) => soDig(x.tel).slice(-11);
  const falhou = (x) => /fail|falhou/.test(x.ultima.situacao || "");
- const lixo = new Set((await q(sb.from("leads").select("tel").eq("status", "lixeira").limit(2000)).catch(() => [])).map((l) => soDig(l.tel || "").slice(-11)));
- const oc = {}; String((await q(sb.from("config").select("valor").eq("chave", "conversas_ocultas").maybeSingle()).catch(() => null))?.valor || "").split(",").forEach((p) => { const [t, d] = p.split(":"); if (t) oc[t] = Number(d) || 0; });
+ const lixo = new Set(D.lixeira.map((l) => soDig(l.tel || "").slice(-11)));
+ const oc = {}; String(D.ocultas?.valor || "").split(",").forEach((p) => { const [t, d] = p.split(":"); if (t) oc[t] = Number(d) || 0; });
  let lista = Object.values(conv).filter((x) => chave(x) !== "32988062217" && stl[x.lead_id] !== "lixeira" && !lixo.has(chave(x)) && !(!x.lead_id && falhou(x) && /"code\\?":(131026|130472)/.test(x.ultima.erro || "")) && !(oc[chave(x)] && new Date(x.ultima.criado).getTime() <= oc[chave(x)]));
  const ehCliente = (x) => String(x.lead_id || "").startsWith("cli-") || (!!cli[chave(x)] && !x.lead_id);
  const ehPrestador = (x) => !!x.lead_id && !String(x.lead_id).startsWith("cli-");
@@ -63,7 +78,7 @@ TELAS.whatsapp = async (c) => {
  const precisa = (x) => { const k = cli[chave(x)]; if (!k || ehPrestador(x) || k.nao_contatar || /cancel/.test(k.etapa || "") || /cancel/.test(k.funil_etapa || "")) return false;
   return !!k.dados?.envio_id && Date.now() - new Date(k.atualizado || k.criado || 0).getTime() < 15 * 864e5; };
  /* nome salvo na agenda da Jessica, para quem ainda não tem cadastro */
- const agenda = {}; if (admin()) (await q(sb.from("contatos_divulgacao").select("tel,nome").neq("nome", "").limit(1000)).catch(() => [])).forEach((a) => { if (String(a.nome || "").trim()) agenda[soDig(a.tel).slice(-11)] = String(a.nome).trim(); });
+ const agenda = {}; D.agenda.forEach((a) => { if (String(a.nome || "").trim()) agenda[soDig(a.tel).slice(-11)] = String(a.nome).trim(); });
  const nomeOk = (n) => { const t = String(n || "").trim(); return /\p{L}{2}/u.test(t) && t !== "Cliente" ? t : ""; };
  const nomeSalvo = (x) => nomeOk(nomes[x.lead_id]) || nomeOk(cli[chave(x)]?.dados?.nome) || agenda[chave(x)] || nomes[x.lead_id] || cli[chave(x)]?.dados?.nome || "";
  const nomeDe = (x) => fmtNome(nomeSalvo(x)) || fmtTel(x.tel);
@@ -89,7 +104,7 @@ TELAS.whatsapp = async (c) => {
    admin() ? h("button", { class: "wa-ib", type: "button", "aria-label": "Nova conversa", title: "Nova conversa", onclick: novaConversa }, ic("plus")) : null,
    admin() ? h("button", { class: "wa-ib wal-mbt", type: "button", "aria-label": "Mais opções", onclick: () => { menu.hidden = !menu.hidden; } }, ic("more")) : null, menu),
   h("div", { class: "wal-busca" }, ic("search"), busca),
-  h("div", { class: "wal-et" }, Object.entries(G).map(([k, [t, fn]]) => { const n = lista.filter(fn).length; return h("button", { class: "wal-chip" + (k === f ? " on" : ""), type: "button", onclick: () => { FILTRO.whatsapp = k; abrir("whatsapp"); } }, t, k !== "todas" && n ? h("span", { text: String(n) }) : null); })),
+  h("div", { class: "wal-et" }, Object.entries(G).map(([k, [t, fn]]) => { const n = lista.filter(fn).length; return h("button", { class: "wal-chip" + (k === f ? " on" : ""), type: "button", onclick: () => { FILTRO.whatsapp = k; WA_REUSA = true; abrir("whatsapp"); } }, t, k !== "todas" && n ? h("span", { text: String(n) }) : null); })),
   f === "falhas" ? (() => { const cont = {}; lista.filter(falhou).forEach((x) => { const t = motivoFalha(x.ultima.erro)[0]; cont[t] = (cont[t] || 0) + 1; });
    return h("div", { class: "wa-sis", style: "margin:8px 12px;align-self:auto;text-align:left" }, h("b", { text: "Por que falharam: " }), Object.entries(cont).sort((a, b) => b[1] - a[1]).map(([t, n]) => t + " (" + n + ")").join(" · "), ". Quem não tem WhatsApp vai para a lixeira sozinho."); })() : null,
   caixa));
@@ -282,6 +297,7 @@ function waBolha(m, primeiro, foto, midias) {
    botoes.length ? h("div", { class: "wa-bts" }, botoes.map((b) => h("div", { class: "wa-bt", text: b }))) : null));
 }
 async function conversa(x, nome) {
+ WA_GUARDA = null; // o que mudar aqui precisa aparecer na lista depois
  if (!x.lead_id) { const ach = await q(sb.from("leads").select("id").eq("tel", soDig(x.tel).slice(-11)).limit(1)).catch(() => []); if (ach && ach[0]) x.lead_id = ach[0].id; }
  let LL = null, ms = [], assinatura = "";
  const anterior = document.activeElement;

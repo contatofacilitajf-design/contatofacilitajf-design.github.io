@@ -77,7 +77,7 @@ async function iniciar() {
   return tela("telaEspera");
  }
  tela("app"); montarCasca();
- if (admin()) await carregarResumo();
+ if (admin()) carregarResumo(); // não segura a abertura: cada tela carrega o que é dela
  abrir(location.hash.slice(2) || (admin() ? "visao" : "prospeccao"));
 }
 
@@ -127,9 +127,17 @@ function marcarMenu(id) {
  document.querySelectorAll("[data-mod]").forEach((e) => e.classList.toggle("on", e.dataset.mod === id));
  const a = document.querySelector('.nav-sub [data-mod="' + id + '"]'); if (a) a.closest(".nav-g").classList.add("open");
 }
-async function carregarResumo() {
- try { RES = await q(sb.rpc("painel_resumo", { dias: DIAS })); } catch (e) { RES = null; erro(e); }
- desenharMenu(); montarSino(); marcarMenu(atual());
+/* se o mesmo resumo já está sendo buscado, espera por ele em vez de pedir outra vez */
+let _resumo = null;
+function carregarResumo() {
+ if (_resumo && _resumo.dias === DIAS) return _resumo.p;
+ const eu = { dias: DIAS };
+ eu.p = (async () => {
+  let r = null; try { r = await q(sb.rpc("painel_resumo", { dias: eu.dias })); } catch (e) { erro(e); }
+  if (_resumo !== eu) return _resumo && _resumo.p; // mudou o período no meio: vale o pedido mais novo
+  _resumo = null; RES = r; desenharMenu(); montarSino(); marcarMenu(atual());
+ })();
+ _resumo = eu; return eu.p;
 }
 function montarSino() {
  const b = $("#btnSino"); b.replaceChildren(ic("bell"));
@@ -181,9 +189,10 @@ async function abrir(id) {
  if (!TELAS[id] || !pode(id)) id = admin() ? "visao" : "prospeccao";
  if (location.hash !== "#/" + id) history.replaceState(null, "", "#/" + id);
  marcarMenu(id); $("#side").classList.remove("aberta");
- const c = $("#tela"); c.replaceChildren(h("div", { class: "load", text: "Carregando…" }));
+ /* cada abertura usa uma área nova: se outra tela demorar a responder, ela não aparece por cima desta */
+ const c = h("main", { class: "content", id: "tela" }, h("div", { class: "load", text: "Carregando…" })); $("#tela").replaceWith(c);
  try { await TELAS[id](c); } catch (e) { c.replaceChildren(h("div", { class: "card empty" }, h("b", { text: "Não foi possível carregar esta tela." }), (e && e.message) || "")); }
- window.scrollTo(0, 0);
+ if (c.isConnected) window.scrollTo(0, 0);
 }
 function cab(c, t, sub, ...acts) { c.replaceChildren(h("div", { class: "mod-h" }, h("div", null, h("h1", { text: t }), sub ? h("p", { text: sub }) : null), acts.length ? h("div", { class: "acts" }, acts) : null)); }
 function vazio(t, s) { return h("div", { class: "empty" }, h("b", { text: t }), s || ""); }

@@ -6,11 +6,12 @@
 <style>body{margin:0;background:#0B1B3F;display:grid;place-items:center;min-height:100vh;font-family:system-ui,sans-serif;color:#fff}.c{width:34px;height:34px;border:4px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:g 1s linear infinite}@keyframes g{to{transform:rotate(360deg)}}</style>
 </head><body><div class="c" role="status" aria-label="Abrindo o painel"></div>
 <script>
-/* Esta página só carrega o painel (app.html) sempre na versão mais nova, sem guardar cópia velha no celular. */
+/* Esta página só carrega o painel (app.html) sempre na versão mais nova, sem guardar cópia velha no celular.
+   As partes do painel (__V__) só baixam de novo quando há publicação nova: a versão é a marca (ETag) que o servidor dá ao app.html. */
 (function abre(t) {
   fetch("/painel/app.html?v=" + Date.now(), { cache: "no-store" })
-    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-    .then(function (h) { document.open(); document.write(h.replaceAll("__V__", Date.now())); document.close(); })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); var v = (r.headers.get("etag") || "").replace(/[^a-z0-9]/gi, "") || Date.now(); return r.text().then(function (h) { return h.replaceAll("__V__", v); }); })
+    .then(function (h) { document.open(); document.write(h); document.close(); })
     .catch(function () { if (t < 2) setTimeout(function () { abre(t + 1); }, 1500); else document.body.innerHTML = '<p style="padding:24px;text-align:center">Sem conexão. <a style="color:#fff" href="/painel/">Tentar de novo</a></p>'; });
 })(0);
 </script>

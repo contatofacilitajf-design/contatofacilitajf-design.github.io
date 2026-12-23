@@ -1,6 +1,10 @@
 "use strict";
 /* ---------- 1. Visão geral ---------- */
 TELAS.visao = async (c) => {
+ /* tudo de uma vez, em vez de uma consulta esperar a outra */
+ const pAnalise = q(sb.rpc("analise_prospeccao", { dias: 30 })).catch((e) => { console.warn("Análise de prospecção indisponível", e); return null; });
+ const pStatus = q(sb.rpc("resumo_status")), pPeds = q(sb.from("envios").select("id,criado,dados,etapa").eq("tipo", "pedido").is("apagado_em", null).not("etapa", "in", "(feito,avaliado,cancelado)").order("criado", { ascending: false }).limit(5));
+ pStatus.catch(() => {}); pPeds.catch(() => {}); // o erro aparece no await de cada um
  await carregarResumo();
  if (!RES) { c.replaceChildren(vazio("Não foi possível carregar os indicadores.", "Confira a conexão e tente de novo.")); return; }
  const I = RES.indicadores, S = RES.series || [];
@@ -24,8 +28,7 @@ TELAS.visao = async (c) => {
  const pagantes = Number(I.prestadores_pagantes || 0);
  const faltam = Math.max(0, META_PAGANTES - pagantes);
  const progresso = Math.min(100, pagantes / META_PAGANTES * 100);
- let A30 = null;
- try { A30 = await q(sb.rpc("analise_prospeccao", { dias: 30 })); } catch (e) { console.warn("Análise de prospecção indisponível", e); }
+ const A30 = await pAnalise;
  const M30 = A30?.mensagens || {}, F30 = A30?.funil || {}, T30 = A30?.taxas || {};
  const metaCard = h("div", { class: "card meta500" },
   h("div", null,
@@ -103,7 +106,7 @@ TELAS.visao = async (c) => {
    : vazio("Sem movimento no período.", "Pedidos, cadastros e mensagens aparecem aqui assim que chegarem."));
 
  // situação dos prestadores (dados reais por status)
- const st = await q(sb.rpc("resumo_status")); const cont = {}; st.forEach((r) => cont[r.status] = (cont[r.status] || 0) + Number(r.n));
+ const st = await pStatus; const cont = {}; st.forEach((r) => cont[r.status] = (cont[r.status] || 0) + Number(r.n));
  const partes = [{ t: "Publicados no site", v: cont.nosite || 0, cor: "#1652F0" }, { t: "Pagantes não publicados", v: cont.assinou || 0, cor: "#12B76A" },
   { t: "Aprovados, aguardando pagamento", v: cont.aprovado || 0, cor: "#FDB022" }, { t: "Aguardando aprovação", v: (cont.cadastro || 0) + (cont.ficha || 0), cor: "#F04438" }];
  const sit = h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("ucheck"), "Situação dos prestadores")),
@@ -111,7 +114,7 @@ TELAS.visao = async (c) => {
  c.append(h("div", { class: "grid2" }, evol, sit));
 
  // pedidos em andamento + atividades
- const peds = await q(sb.from("envios").select("id,criado,dados,etapa").eq("tipo", "pedido").is("apagado_em", null).not("etapa", "in", "(feito,avaliado,cancelado)").order("criado", { ascending: false }).limit(5));
+ const peds = await pPeds;
  const corIco = ["#FFE9D6:#E8590C", "#EFE7FE:#7A3FF2", "#E3F7EC:#12B76A", "#FDE7EF:#D6336C", "#E6EEFF:#1652F0"];
  const cPed = h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Pedidos em andamento" }), h("button", { class: "lk", type: "button", onclick: () => abrir("pedidos") }, "Ver todos", ic("arrow"))),
   peds.length ? h("div", { class: "rows" }, peds.map((p, i) => { const d = p.dados || {}; const [bg, fg] = corIco[i % 5].split(":");
