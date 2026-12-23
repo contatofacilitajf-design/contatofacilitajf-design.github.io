@@ -34,6 +34,7 @@ TELAS.equipe = async (c) => {
 function motivoLixeira(l) {
  const a = String(l.anotacao || "");
  if (l.status_antes === "sem-whatsapp" || /sem WhatsApp|131026/i.test(a)) return "Número sem WhatsApp";
+ if (/duplicado \(mesmo nome\)|mesmo whatsapp de/i.test(a)) return "Cadastro repetido";
  const m = a.match(/(?:Excluído no painel|Motivo da exclusão)[^|]*/i); if (m) return m[0].trim();
  if (l.status_antes === "numero-errado") return "Número errado";
  if (l.status_antes === "nao-contatar" || /SAIR|não quer receber/i.test(a)) return "Pediu para não receber mensagens";
@@ -41,19 +42,34 @@ function motivoLixeira(l) {
  if (l.status_antes === "fora-do-perfil") return "Fora do perfil";
  return l.status_antes ? "Era: " + (STATUS[l.status_antes] || l.status_antes) : "Excluído (motivo não anotado)";
 }
+/* Grupos do filtro da Lixeira. A ordem importa: o primeiro que servir é o grupo do contato. */
+const GRUPOS_LIXEIRA = [
+ ["repetido", "Cadastro repetido", (l, a) => /duplicado \(mesmo nome\)|mesmo whatsapp de/i.test(a)],
+ ["saiu", "Não quer mais contato", (l, a) => l.status_antes === "nao-contatar" || /pediu para (não receber|sair)|não quer receber/i.test(a)],
+ ["semwhats", "Número sem WhatsApp", (l, a) => l.status_antes === "sem-whatsapp" || /sem WhatsApp|131026/i.test(a)],
+ ["errado", "Número errado", (l) => l.status_antes === "numero-errado"],
+ ["interesse", "Sem interesse", (l) => l.status_antes === "sem-interesse"],
+ ["perfil", "Fora do perfil", (l) => l.status_antes === "fora-do-perfil"],
+ ["outros", "Outros motivos", () => true]
+];
+const grupoLixeira = (l) => GRUPOS_LIXEIRA.find((g) => g[2](l, String(l.anotacao || "")))[0];
 TELAS.lixeira = async (c) => {
- cab(c, "Lixeira", "Contatos excluídos. Nada é apagado de vez: toque em um contato para ver e restaurar.");
- const busca = h("input", { class: "inp", type: "search", placeholder: "Nome, telefone ou serviço", value: (lugar("lixeira") || {}).t || "" }), lista = h("div");
- c.append(h("div", { class: "card" }, h("div", { class: "filtros" }, busca), h("div", { style: "height:12px" }), lista));
- const carregar = async () => {
-  let qq = sb.from("leads").select("id,nome,tel,sub,status_antes,apagado_em,anotacao", { count: "exact" }).eq("status", "lixeira").order("apagado_em", { ascending: false, nullsFirst: false }).limit(200);
-  const t = busca.value.trim(); LUGAR.lixeira = { t }; if (t) qq = qq.or("nome.ilike.%" + t.replace(/[%,()]/g, "") + "%,tel.ilike.%" + soDig(t) + "%,sub.ilike.%" + t.replace(/[%,()]/g, "") + "%");
-  const { data, error, count } = await qq; if (error) return erro(error);
-  lista.replaceChildren(h("p", { class: "msg", text: N(count || 0) + " na lixeira" + (count > 200 ? " (mostrando 200)" : "") }),
-   tabela([["Nome", (l) => l.nome], ["Motivo", (l) => pill(motivoLixeira(l), "vermelho")], ["Serviço", (l) => l.sub], ["Telefone", (l) => l.tel], ["Era", (l) => l.status_antes ? stPill(l.status_antes) : "—"], ["Excluído em", (l) => DT(l.apagado_em)]], data || [], (l) => detLead(l.id)));
+ cab(c, "Lixeira", "Contatos excluídos. Nada é apagado de vez: toque em um contato para ver e restaurar. Quem não quer mais contato vem para cá sozinho.");
+ const todos = [];
+ for (let i = 0; ; i += 1000) { const p = await q(sb.from("leads").select("id,nome,tel,sub,status_antes,apagado_em,anotacao").eq("status", "lixeira").order("apagado_em", { ascending: false, nullsFirst: false }).order("id").range(i, i + 999)); todos.push(...p); if (p.length < 1000) break; }
+ const cont = {}; todos.forEach((l) => { l.grupo = grupoLixeira(l); cont[l.grupo] = (cont[l.grupo] || 0) + 1; });
+ const vl = lugar("lixeira") || {}, busca = h("input", { class: "inp", type: "search", placeholder: "Nome, telefone ou serviço", value: vl.t || "" }), lista = h("div");
+ const sel = h("select", { class: "sel", "aria-label": "Filtrar por motivo" }, h("option", { value: "", text: "Todos os motivos (" + N(todos.length) + ")" }),
+  GRUPOS_LIXEIRA.filter(([k]) => cont[k]).map(([k, t]) => h("option", { value: k, text: t + " (" + N(cont[k]) + ")", selected: k === vl.f })));
+ c.append(h("div", { class: "card" }, h("div", { class: "filtros" }, busca, sel), h("div", { style: "height:12px" }), lista));
+ const carregar = () => {
+  const t = busca.value.trim(), f = sel.value, tx = t.toLowerCase(), d = soDig(t); LUGAR.lixeira = { t, f };
+  const ls = todos.filter((l) => (!f || l.grupo === f) && (!t || (l.nome || "").toLowerCase().includes(tx) || (l.sub || "").toLowerCase().includes(tx) || (d && (l.tel || "").includes(d))));
+  lista.replaceChildren(h("p", { class: "msg", text: N(ls.length) + (f || t ? " encontrados" : " na lixeira") + (ls.length > 200 ? " (mostrando 200)" : "") }),
+   tabela([["Nome", (l) => l.nome], ["Motivo", (l) => pill(motivoLixeira(l), "vermelho")], ["Serviço", (l) => l.sub], ["Telefone", (l) => l.tel], ["Era", (l) => l.status_antes ? stPill(l.status_antes) : "—"], ["Excluído em", (l) => DT(l.apagado_em)]], ls.slice(0, 200), (l) => detLead(l.id)));
  };
- let tt; busca.oninput = () => { clearTimeout(tt); tt = setTimeout(carregar, 300); };
- await carregar();
+ let tt; busca.oninput = () => { clearTimeout(tt); tt = setTimeout(carregar, 300); }; sel.onchange = carregar;
+ carregar();
 };
 
 /* ---------- 12. Histórico ---------- */

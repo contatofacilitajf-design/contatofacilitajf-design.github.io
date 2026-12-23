@@ -32,7 +32,7 @@ async function cardSegmento() {
 }
 TELAS.prospeccao = async (c) => {
  const st = await q(sb.rpc("resumo_status")); const cont = {}; st.filter((r) => r.categoria !== "Cliente (pedido de serviço)").forEach((r) => cont[r.status] = (cont[r.status] || 0) + Number(r.n));
- const ordem = ["novo", "enviada", "follow-up", "respondeu", "interessado", "negociando", "quase-fechado", "cadastro", "ficha", "aprovado", "assinou", "nosite", "sem-interesse", "sem-retorno", "numero-errado", "sem-whatsapp", "nao-contatar", "fora-do-perfil"].filter((k) => cont[k] || !ST_ANTIGOS.includes(k));
+ const ordem = ["novo", "enviada", "follow-up", "respondeu", "interessado", "negociando", "quase-fechado", "cadastro", "ficha", "aprovado", "assinou", "nosite", "sem-interesse", "sem-retorno", "numero-errado", "sem-whatsapp", "nao-contatar", "fora-do-perfil"].filter((k) => cont[k] || ![...ST_ANTIGOS, "nao-contatar", "sem-whatsapp"].includes(k)); /* esses dois vão direto para a Lixeira */
  const max = Math.max(1, ...ordem.filter((k) => k !== "novo").map((k) => cont[k] || 0));
  const vl = lugar("prospeccao"); let filtro = vl ? vl.f : FILTRO.prospeccao || ""; delete FILTRO.prospeccao; let txt = vl ? vl.t : "", pg = vl ? vl.p : 0; const POR = 50;
  cab(c, "Funil de prestadores", admin() ? "Acompanhe os prestadores desde a primeira abordagem até a ativação. Cada mensagem enviada com sucesso movimenta o contato automaticamente." : "Os contatos que estão com você.");
@@ -124,7 +124,7 @@ TELAS.funil_clientes = async (c) => {
  c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("target"), "Funil"), h("span", { class: "msg", text: N(todos.length) + " contatos no funil" + (admin() ? " · " + N(nAg.fila) + " ainda não contatados" : "") }), admin() ? h("button", { class: "btn sm sec", type: "button", style: "margin-left:auto", onclick: () => { filtro = "fila"; pg = 0; carregar(); lista.scrollIntoView({ block: "center" }); } }, "Ver não contatados") : null),
   h("div", { class: "funil" }, etapas.filter(([k]) => cont[k]).map(([k, l]) => h("button", { class: "fb", type: "button", style: "border:0;background:transparent;text-align:left;padding:0", onclick: () => { filtro = k; pg = 0; carregar(); } },
    h("span", { text: l }), h("span", { class: "bar" }, h("span", { style: "width:" + Math.max(2, cont[k] / max * 100) + "%" })), h("b", { text: N(cont[k]) }))))));
- const sel = h("select", { class: "sel" }, h("option", { value: "", text: "Todas as situações (já contatados)" }), admin() ? [h("option", { value: "fila", text: "Ainda não contatados (" + N(nAg.fila) + ")" }), h("option", { value: "fora", text: "Fora da fila de envio (" + N(nAg.fora) + ")" })] : null, etapas.map(([k, l]) => h("option", { value: k, text: l + " (" + N(cont[k] || 0) + ")" })));
+ const sel = h("select", { class: "sel" }, h("option", { value: "", text: "Todas as situações (já contatados)" }), admin() ? [h("option", { value: "fila", text: "Ainda não contatados (" + N(nAg.fila) + ")" }), h("option", { value: "fora", text: "Fora da fila de envio (" + N(nAg.fora) + ")" })] : null, etapas.filter(([k]) => cont[k] || k !== "nao_contatar").map(([k, l]) => h("option", { value: k, text: l + " (" + N(cont[k] || 0) + ")" })));
  const busca = h("input", { class: "inp", type: "search", placeholder: "Nome, telefone ou serviço" });
  busca.value = txt; const lista = h("div"), pag = h("div", { class: "pag" });
  c.append(h("div", { class: "card" }, h("div", { class: "filtros" }, busca, sel), h("div", { style: "height:12px" }), lista, pag));

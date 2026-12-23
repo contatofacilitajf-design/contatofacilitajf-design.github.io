@@ -4,6 +4,7 @@ let EU = null, PERFIL = null, RES = null, DIAS = 30;
 const MOD = [
  { id: "visao", t: "Visão geral", i: "home" },
  { id: "lia", t: "LIA | Central de Inteligência", curto: "LIA", i: "star" },
+ { id: "auditoria360", t: "Auditoria 360°", i: "shield" },
  { g: "Cadastros", i: "clip", itens: [
   { id: "cadastros", t: "Cadastros recebidos" },
   { id: "prestadores", t: "Prestadores" },
@@ -16,7 +17,8 @@ const MOD = [
  { g: "CRM e funil de campanhas", i: "target", itens: [
   { id: "prospeccao", t: "Funil de prestadores" },
   { id: "funil_clientes", t: "Funil de clientes" },
-  { id: "analise", t: "Análise e conversões" }
+  { id: "analise", t: "Análise e conversões" },
+  { id: "auditoria", t: "Auditoria de contatos" }
  ] },
  { g: "Marketing e campanhas", i: "mega", itens: [
   { id: "marketing", t: "Central de Marketing" },
