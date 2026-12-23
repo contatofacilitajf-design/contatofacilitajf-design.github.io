@@ -1,35 +1,78 @@
 "use strict";
 /* ---------- LIA | Central de Inteligência ----------
-   A LIA observa, explica, sugere e prepara. Aprovar uma sugestão com mensagem faz a robô enviar na hora pelo WhatsApp (função lia-enviar). Sem aprovação, nada sai.
+   A LIA observa, explica, sugere e prepara. Com o envio automático ligado, ela também manda as mensagens dos tipos liberados, uma por vez e dentro do limite do dia.
+   Autorizar um cartão faz na hora o que ele diz: envia a mensagem, publica o perfil, aprova o cadastro ou responde a conversa. Sem poder enviar agora, ela espera na fila ou o cartão explica o motivo.
    O que muda configuração passa pela aba Aprovações, guarda o valor anterior e pode ser desfeito. */
 const LIA_PRIO = { 1: ["Urgente", "vermelho"], 2: ["Importante", "amarelo"], 3: ["Quando der", "azul"] };
 const LIA_DEC = { aprovada: ["Aprovada", "verde"], adiada: ["Adiada", "amarelo"], dispensada: ["Dispensada", "cinza"] };
-const liaAbrir = (tipo, id) => tipo === "envio" ? detEnvio(Number(id)) : detLead(id);
-function liaSugestao(s, aoDecidir, comTexto) {
- const p = LIA_PRIO[s.prioridade] || LIA_PRIO[3], e = s.envio, envia = !!e && e.via !== "nao";
- const linha = h("div", { class: "lia-s" });
- const trava = (sim) => linha.querySelectorAll("button").forEach((b) => { b.disabled = sim; });
- const dispensar = async () => {
-  trava(true);
-  try { await q(sb.rpc("lia_decidir", { p_chave: s.chave, p_decisao: "dispensada" })); } catch (x) { trava(false); erro(x); return; }
-  toast("Dispensada por 30 dias."); aoDecidir(linha, null);
- };
- /* aprovar = a robô envia na hora */
- const aprovar = async () => {
-  trava(true); let r;
-  try {
-   const { data, error } = await sb.functions.invoke("lia-enviar", { body: { chave: s.chave, texto: e.texto } });
-   if (error) { if (!error.context || !error.context.json) throw error; r = await error.context.json(); } else r = data;
-  } catch { r = { ok: false, incerto: true, erro: "Sem conexão agora. Confira a conversa no WhatsApp antes de aprovar de novo." }; }
-  if (r.ok) { toast("Aprovada. A robô enviou a mensagem."); aoDecidir(linha, e.texto); return; }
-  toast(r.erro || "Não foi possível enviar."); if (!r.incerto) trava(false);
- };
+const liaAbrir = (tipo, id) => { if (tipo === "conversa") { BUSCA_WA = id; return abrir("whatsapp"); } return tipo === "envio" ? detEnvio(Number(id)) : detLead(id); };
+const LIA_DESISTIU = { resolveu_sozinho: "Resolveu sozinho", achou_outro: "Achou outro profissional", preco: "Preço", demora: "Demora", so_curiosidade: "Só queria saber", sem_resposta: "Não respondeu", outro: "Outro motivo" };
+const liaTextoDe = (s, cartao) => cartao && cartao.texto && cartao.pode ? cartao.texto : s.mensagem;
+const liaRobo = async (acao, corpo) => {
+ const { data: { session } } = await sb.auth.getSession();
+ const r = await fetch("https://xykztgmsdsztlljkruqx.supabase.co/functions/v1/robo-whatsapp?acao=" + acao, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify(corpo) });
+ const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.erro || "o robô não respondeu"); return j;
+};
+/* cartões sem mensagem pronta: mostram o que a autorização faz e o que ela muda. Devolve o conteúdo e o botão. */
+function liaConferir(s, x, pronto) {
+ const itens = (xs) => h("dl", { class: "lia-d" }, xs.map((i) => [h("dt", null, i.nome, i.mudou ? pill("Mudou", "amarelo") : ""), h("dd", null, i.valor || "Apagado", i.mudou ? h("small", { text: "Antes: " + (i.antes || "vazio") }) : "")]));
+ const autorizar = (fazer) => { const b = liaBt("", "green", fazer); b.append(ic("check"), "Autorizar"); return b; };
+ if (x.tipo === "conversa") {
+  const t = h("textarea", { class: "inp", rows: "3", maxlength: "3000", placeholder: "Escreva a resposta", "aria-label": "Resposta para a pessoa" });
+  const recebida = [h("p", { class: "msg", text: "A pessoa escreveu:" }), h("blockquote", { text: x.texto || "Mandou foto, áudio ou arquivo. Abra a conversa para ver." })];
+  if (!x.janela) return { corpo: [...recebida, h("p", { class: "lia-a", text: "Passaram as 24 horas da Meta. Abra a conversa para mandar um modelo aprovado." })], botoes: [h("button", { class: "btn sm green", type: "button", onclick: () => liaAbrir("conversa", x.telefone) }, "Abrir a conversa")] };
+  let rascunho = null;
+  return { corpo: [...recebida, t], botoes: [autorizar(async () => {
+   const texto = t.value.trim(); if (!texto) return toast("Escreva a resposta ou peça uma para a LIA.");
+   await liaRobo("responder", { lead_id: x.lead_id, texto }); if (rascunho) sb.rpc("lia_rascunho_uso", { p_id: rascunho, p_uso: "enviado", p_final: texto }).then(() => {}, () => {}); toast("Resposta enviada."); pronto();
+  }), liaBt("LIA, escreva", "sec", async () => {
+   const { data, error } = await sb.functions.invoke("lia", { body: { rascunho: { tel: x.telefone, nova: !!rascunho } } });
+   if (error || !data || data.situacao !== "pronto") return toast((data && data.motivo) || "A LIA não conseguiu escrever agora. Você pode responder aqui mesmo.");
+   rascunho = data.id; t.value = data.texto;
+  })] };
+ }
+ const mudou = x.itens.filter((i) => i.mudou), resto = x.itens.filter((i) => !i.mudou), perfil = x.tipo === "perfil";
+ const urls = (x.fotos || []).map((k) => /^https?:/.test(k) ? k : sb.storage.from("fotos-prestadores").getPublicUrl(k).data.publicUrl);
+ const corpo = [
+  perfil && !x.novo ? h("p", { class: "msg", text: mudou.length || x.fotos_mudaram ? "O que mudou desde a última conferência:" : "Nada mudou nos dados que aparecem no site." }) : h("p", { class: "msg", text: perfil ? "Primeira conferência deste perfil. É isto que o cliente vai ver:" : "O que a pessoa informou:" }),
+  itens(perfil && !x.novo ? mudou : x.itens),
+  urls.length ? h("div", { class: "lia-ft" }, urls.map((u) => h("a", { href: u, target: "_blank", rel: "noopener" }, h("img", { src: u, alt: "Foto do prestador", loading: "lazy" })))) : perfil ? h("p", { class: "msg", text: "Sem foto." }) : "",
+  perfil && !x.novo && resto.length ? h("details", null, h("summary", { text: "Ver o perfil inteiro" }), itens(resto)) : "",
+  h("p", { class: "lia-a", text: x.motivo || (perfil ? (x.pago ? "Ao autorizar, o perfil aparece no site." : "Ao autorizar, o perfil fica pronto. Ele entra no site quando a assinatura for ativada.") : x.manda_link ? "Ao autorizar, a LIA aprova o cadastro e manda o link de pagamento pelo WhatsApp." : "Ao autorizar, a ficha fica como aprovada. Nenhuma mensagem é enviada.") })];
+ return { corpo, botoes: x.motivo ? [] : [autorizar(async () => {
+  const r = await q(sb.rpc("lia_autorizar", { p_chave: s.chave, p_versao: x.versao }));
+  if (r.aprovar) try { await liaRobo("aprovar", { lead_id: r.aprovar }); r.aviso = "Cadastro aprovado. O link de pagamento foi enviado."; } catch (e) {
+   if (await q(sb.rpc("lia_autorizar_volta", { p_chave: s.chave }))) throw new Error("O cadastro não foi aprovado: " + e.message); r.aviso = "Cadastro aprovado, mas a mensagem não saiu: " + e.message; }
+  toast(r.aviso); pronto();
+ })] };
+}
+function liaSugestao(s, aoDecidir, comTexto, auto, cartao, conferir) {
+ const p = LIA_PRIO[s.prioridade] || LIA_PRIO[3], linha = h("div", { class: "lia-s" }), aviso = h("p", { class: "lia-a" }), ultima = s.envio && s.envio.ultima;
+ /* o texto do cartão é sempre o que vai sair: fora das 24 horas, o do modelo aprovado */
+ const texto = liaTextoDe(s, cartao), envia = cartao && cartao.pode;
+ const mostra = (rotulo, cor, t) => aviso.replaceChildren(pill(rotulo, cor), t ? " " + t : "");
+ const naoVai = (motivo) => aviso.replaceChildren("A LIA não consegue enviar agora. " + motivo);
+ /* aprovar = a LIA envia na hora ou, sem poder agora, põe na fila */
+ const aprovar = liaBt("", "green", async () => {
+  const x = await q(sb.rpc("lia_aprovar_envio", { p_chave: s.chave }));
+  if (x.situacao === "enviada") { toast("Autorizada. A mensagem está saindo agora."); return aoDecidir(linha, texto); }
+  if (x.situacao === "na_fila") { toast("Autorizada. Ela está na fila."); mostra("Na fila", "azul", x.motivo + " A LIA envia assim que puder."); aprovar.replaceWith(tirar); return; }
+  naoVai(x.motivo); aprovar.remove();
+ });
+ aprovar.append(ic("check"), "Autorizar");
+ const tirar = liaBt("Tirar da fila", "sec", async () => { await q(sb.rpc("lia_aprovar_cancela", { p_chave: s.chave })); toast("Saiu da fila. Nada foi enviado."); aviso.replaceChildren(); tirar.replaceWith(aprovar); });
+ const dispensar = liaBt("Dispensar", "sec", async () => { await q(sb.rpc("lia_decidir", { p_chave: s.chave, p_decisao: "dispensada" })); toast("Dispensada por 30 dias."); aoDecidir(linha, null); });
+ /* o cliente não quer mais: guarda o motivo e tira da lista */
+ const desistiu = () => { const k = h("select", { class: "sel", "aria-label": "Motivo da desistência" }, h("option", { value: "", text: "Desistiu porque…" }), Object.entries(LIA_DESISTIU).map(([v, t]) => h("option", { value: v, text: t })));
+  k.onchange = async () => { if (!k.value) return; try { await q(sb.rpc("lia_desistencia", { p_chave: s.chave, p_motivo: k.value })); toast("Motivo guardado."); aoDecidir(linha, null); } catch (e) { k.value = ""; erro(e); } }; return k; };
+ if (cartao && cartao.na_fila) mostra("Na fila", "azul", (cartao.motivo || cartao.espera || "") + " A LIA envia assim que puder.");
+ else if (cartao && !envia) naoVai(cartao.motivo);
+ else if (auto && !auto.motivo) mostra("A LIA vai enviar", "verde", "");
+ else if (envia && (cartao.motivo || cartao.espera)) mostra("Vai para a fila", "cinza", cartao.motivo || cartao.espera);
+ const caso = !cartao && conferir ? liaConferir(s, conferir, () => aoDecidir(linha, null)) : null;
  linha.append(h("div", { class: "lia-t" }, pill(p[0], p[1]), h("button", { class: "lia-nome", type: "button", title: "Ver detalhes", onclick: () => liaAbrir(s.alvo_tipo, s.alvo_id) }, s.titulo), h("small", { text: ha(s.desde) })),
-  h("p", { text: s.motivo }), e && e.ultima ? h("p", { class: "msg", text: "Última mensagem enviada para a pessoa: " + DT(e.ultima) + "." }) : "",
-  envia && comTexto ? h("blockquote", { text: e.texto }) : "", e && !envia ? h("p", { class: "msg", text: "A robô não consegue enviar agora. " + e.motivo }) : "",
-  h("div", { class: "chips" },
-   envia ? h("button", { class: "btn sm green", type: "button", onclick: aprovar }, ic("check"), "Aprovar") : e ? "" : h("button", { class: "btn sm green", type: "button", onclick: () => liaAbrir(s.alvo_tipo, s.alvo_id) }, "Abrir"),
-   h("button", { class: "btn sm sec", type: "button", onclick: dispensar }, "Dispensar")));
+  h("p", { text: s.motivo }), ultima ? h("p", { class: "msg", text: "Última mensagem enviada para a pessoa: " + DT(ultima) + "." }) : "", envia && comTexto && texto ? h("blockquote", { text: texto }) : "", ...(caso ? caso.corpo : []), aviso,
+  h("div", { class: "chips" }, cartao && cartao.na_fila ? tirar : envia ? aprovar : cartao ? "" : caso ? caso.botoes : h("button", { class: "btn sm green", type: "button", onclick: () => liaAbrir(s.alvo_tipo, s.alvo_id) }, "Abrir"), dispensar, s.tipo === "pedido_incompleto" ? desistiu() : ""));
  return linha;
 }
 function liaRegra(r) {
@@ -59,26 +102,38 @@ const liaBt = (txt, classe, fazer) => { const b = h("button", { class: "btn sm "
 const liaFaz = (nome, args, aviso) => async () => { await q(sb.rpc(nome, args)); if (aviso) toast(aviso); await reabrir(); };
 const liaNumeros = (xs) => h("div", { class: "lia-n" }, xs.filter(Boolean).map(([n, v, p]) => h("div", null, h("b", { text: v }), h("span", { text: n }), p ? h("small", { text: p }) : null)));
 let LIA_ABA = "hoje", LIA_OCUPADA = false;
+const LIA_ENVIO = { enviando: ["Enviando", "azul"], enviada: ["Enviada", "azul"], entregue: ["Entregue", "azul"], lida: ["Lida", "azul"], nao_entregue: ["Não entregue", "vermelho"], falhou: ["Não saiu", "vermelho"], incerta: ["Sem confirmação", "amarelo"] };
+/* envio automático: liga, pausa, mostra o que vai sair e o que já saiu */
+function liaAuto(a) {
+ const vao = a.fila.filter((f) => !f.motivo), muda = (liga) => liaFaz("lia_auto_ajusta", { p_ligada: liga, p_limite: a.limite }, liga ? "Envio automático ligado." : "Envio automático desligado.");
+ const vaoSair = h("details", { class: "lia-g" }, h("summary", null, h("b", { text: a.ligada ? "Próximas mensagens" : "O que ela enviaria" }), h("span", { class: "pill p-cinza", text: N(vao.length) })),
+  vao.length ? vao.map((f) => h("div", { class: "lia-s" }, h("div", { class: "lia-t" }, h("b", { text: f.titulo })), h("blockquote", { text: f.texto }))) : h("div", { class: "msg", text: "Ninguém pode receber mensagem agora. O motivo está em cada sugestão." }));
+ const jaForam = a.envios.length ? h("details", { class: "lia-g" }, h("summary", null, h("b", { text: "O que ela já enviou" }), h("span", { class: "pill p-cinza", text: N(a.envios.length) })),
+  tabela([["Quando", (x) => DT(x.criado)], ["Assunto", (x) => x.titulo], ["Mensagem", (x) => x.texto], ["Situação", (x) => { const k = x.resolveu ? ["Resolvido", "verde"] : x.respondeu ? ["Respondeu", "verde"] : LIA_ENVIO[x.situacao]; return pill(k[0], k[1]); }]], a.envios, (x) => liaAbrir(x.alvo_tipo, x.alvo_id))) : "";
+ return liaCard("send", "Envio automático", h("p", { style: "margin:0 0 10px" }, pill(a.ligada ? "Ligado" : "Desligado", a.ligada ? "verde" : "cinza"), " " + (a.ligada ? N(a.hoje) + " de " + N(a.limite) + " mensagens hoje." + (a.bloqueio ? " " + a.bloqueio : "") : "A LIA só envia o que você autorizar nos cartões abaixo.")),
+  h("div", { class: "chips" }, a.ligada ? liaBt("Parar os envios", "sec", muda(false)) : liaBt("Ligar", "", async () => { if (confirm("Ligar o envio automático? A LIA vai enviar até " + N(a.limite) + " mensagens por dia, uma por vez, das 8h às 20h. Elas saem do mesmo limite do robô, que continua em " + N(a.total) + " por dia no total.")) await muda(true)(); }), h("button", { class: "btn sm sec", type: "button", onclick: () => liaIr("ajustes") }, "Ajustar")), vaoSair, jaForam);
+}
 
-function liaHoje(c, d, p) {
+function liaHoje(c, d, p, a) {
  const graves = p.achados.filter((a) => a.situacao === "aberto" && a.nivel === "alto"), espera = p.aprovacoes.filter((a) => a.situacao === "pendente").length;
- if (p.ajustes.pausada) c.append(h("div", { class: "al medio" }, ic("alert"), "A LIA está pausada: não verifica a operação, não conversa e não propõe nada. Religue em Ajustes."));
+ if (p.ajustes.pausada) c.append(h("div", { class: "al medio" }, ic("alert"), "A LIA está pausada: não verifica a operação, não conversa, não envia e não propõe nada. Religue em Ajustes."));
  if (graves.length || espera) c.append(liaCard("alert", "Precisa de você", h("div", { class: "lia-al" },
   graves.map((a) => h("button", { class: "al alto", type: "button", onclick: () => liaIr("operacao") }, ic("alert"), a.titulo)), espera ? h("button", { class: "al medio", type: "button", onclick: () => liaIr("aprovacoes") }, ic("clock"), espera + (espera === 1 ? " pedido espera" : " pedidos esperam") + " a sua aprovação") : null)));
+ c.append(liaAuto(a)); const auto = Object.fromEntries(a.ligada ? a.fila.map((f) => [f.chave, f]) : []);
  const conta = h("span", { class: "pill p-azul" }), lista = h("div");
  const semNada = () => { const n = lista.querySelectorAll(".lia-s:not(.feita)").length; conta.textContent = N(n); if (!lista.children.length) lista.append(vazio("Tudo em dia.", "Quando aparecer algo para fazer, a LIA mostra aqui.")); };
  const some = (linha, texto) => {
-  if (texto) { linha.classList.add("feita"); linha.replaceChildren(h("div", { class: "lia-t" }, pill("Enviada pela robô", "verde")), h("blockquote", { text: texto })); }
+  if (texto) { linha.classList.add("feita"); linha.replaceChildren(h("div", { class: "lia-t" }, pill("Enviando", "verde"), h("small", { text: "O resultado aparece em O que ela já enviou." })), h("blockquote", { text: texto })); }
   else linha.remove();
   semNada();
  };
  /* cartões do mesmo tipo ficam juntos, com o texto igual uma vez só */
  const grupos = new Map(); d.sugestoes.forEach((s) => grupos.set(s.tipo, [...(grupos.get(s.tipo) || []), s]));
  for (const [tipo, xs] of grupos) {
-  const texto = xs.length > 1 && xs.every((x) => x.envio && x.envio.via !== "nao" && x.envio.texto === xs[0].envio.texto) ? xs[0].envio.texto : null, ct = h("span", { class: "pill p-cinza", text: N(xs.length) });
+  const t0 = liaTextoDe(xs[0], a.cartoes[xs[0].chave]), texto = xs.length > 1 && xs.every((x) => liaTextoDe(x, a.cartoes[x.chave]) === t0) ? t0 : null, ct = h("span", { class: "pill p-cinza", text: N(xs.length) });
   const g = h("details", { class: "lia-g", open: xs[0].prioridade === 1 || grupos.size === 1 }, h("summary", null, h("b", { text: (d.regras.find((r) => r.tipo === tipo) || {}).titulo || xs[0].titulo }), ct), texto ? h("div", { class: "lia-gt" }, "Texto para todos:", h("blockquote", { text: texto })) : "");
   const tira = (linha, t) => { some(linha, t); const n = g.querySelectorAll(".lia-s:not(.feita)").length; ct.textContent = N(n); if (!g.querySelector(".lia-s")) { g.remove(); semNada(); } };
-  g.append(...xs.map((s) => liaSugestao(s, tira, !texto))); lista.append(g);
+  g.append(...xs.map((s) => liaSugestao(s, tira, !texto, auto[s.chave], a.cartoes[s.chave], (a.conferir || {})[s.chave]))); lista.append(g);
  }
  semNada();
  c.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("clip"), "Com quem falar agora"), conta), lista));
@@ -159,13 +214,14 @@ async function liaGestao(c, p) {
  })));
  const corpo = h("div", { class: "lia-g" }), dias = h("select", { class: "sel", "aria-label": "Período" }, [7, 30, 90].map((n) => h("option", { value: n, selected: n === 30 }, "Últimos " + n + " dias")));
  const carregar = async () => {
-  corpo.replaceChildren(h("div", { class: "load", text: "Calculando…" })); let a; try { a = await q(sb.rpc("lia_analise", { p_dias: Number(dias.value) })); } catch (e) { corpo.replaceChildren(vazio("Não foi possível calcular.", e.message)); return; }
+  corpo.replaceChildren(h("div", { class: "load", text: "Calculando…" })); let a, radar, rec; try { [a, radar, rec] = await Promise.all([q(sb.rpc("lia_analise", { p_dias: Number(dias.value) })), q(sb.rpc("lia_radar_ver")), q(sb.rpc("lia_recuperacao"))]); } catch (e) { corpo.replaceChildren(vazio("Não foi possível calcular.", e.message)); return; }
   const n = a.agora, b = a.antes, f = a.financeiro, cmp = (k, fmt = N) => [fmt(n[k]), "antes: " + fmt(b[k])], tx = (x, y) => y ? Math.round(100 * x / y) + "%" : "—";
   corpo.replaceChildren(
    liaCard("chart", "Resultado do período", liaNumeros([["Pedidos", ...cmp("pedidos")], ["Pedidos concluídos", ...cmp("pedidos_concluidos")], ["Nota média", n.nota_media == null ? "—" : N(n.nota_media), N(n.avaliacoes) + " avaliações"], ["Interessados", ...cmp("interessados")], ["Aprovados", ...cmp("aprovados")], ["Pagamentos", ...cmp("pagamentos")], ["Recebido", ...cmp("recebido", BRL)], ["Pediram para parar", ...cmp("pararam_contato")]]), n.pedidos < 10 ? h("div", { class: "msg", text: "Ainda são poucos pedidos para tirar conclusão." }) : null),
    liaCard("wallet", "Mensalidades", liaNumeros([["Assinantes", N(f.assinantes)], ["Vencidas", N(f.vencidas)], ["Vencem em 7 dias", N(f.vencem_7_dias)], ["Vencem em 30 dias", N(f.vencem_30_dias), f.proximo_vencimento ? "próxima: " + DIA(f.proximo_vencimento) : null], ["Por mês, se todos renovarem", BRL(f.se_todos_renovarem), "é um teto, não uma previsão"], f.tem_gastos_anotados ? ["Gastos do período", BRL(f.gastos_no_periodo || 0)] : null]), f.tem_gastos_anotados ? null : h("div", { class: "msg", text: "Nenhum gasto foi anotado, então ainda não dá para calcular o lucro." })),
    liaCard("wrench", "Procura por serviço em 90 dias", tabela([["Serviço", (x) => x.servico], ["Pedidos", (x) => N(x.pedidos), "n"], ["Sem prestador", (x) => N(x.sem_prestador), "n"], ["Prestadores ativos", (x) => x.ativos ? N(x.ativos) : pill("Nenhum ativo", "vermelho"), "n"], ["Contatos na base", (x) => N(x.na_base), "n"]], a.demanda_90_dias)),
-   liaCard("pin", "Pedidos por bairro em 90 dias", tabela([["Bairro", (x) => x.bairro], ["Pedidos", (x) => N(x.pedidos), "n"]], a.bairros_90_dias)),
+   liaCard("pin", "Radar de demanda por bairro em 90 dias", tabela([["Bairro", (x) => x.bairro], ["Serviço", (x) => x.servico], ["Pedidos", (x) => N(x.pedidos), "n"], ["Parados", (x) => x.parados ? pill(N(x.parados), "vermelho") : "0", "n"], ["Prestadores ativos", (x) => N(x.ativos) + (x.ativos_no_bairro ? " (" + N(x.ativos_no_bairro) + " no bairro)" : ""), "n"], ["O que fazer", (x) => x.acao]], radar), radar.length < 20 ? h("div", { class: "msg", text: "Ainda são poucos pedidos. Use como pista, não como tendência." }) : null),
+   liaCard("users", "Clientes que não terminaram o pedido", h("p", { style: "margin:0 0 8px", text: rec.parados ? N(rec.parados) + (rec.parados === 1 ? " cliente parou" : " clientes pararam") + " no meio do pedido. Eles estão na aba Hoje." : "Ninguém parado no meio do pedido agora." }), rec.motivos.length ? tabela([["Motivo da desistência, 90 dias", (x) => LIA_DESISTIU[x.motivo] || x.motivo], ["Vezes", (x) => N(x.vezes), "n"]], rec.motivos) : null),
    liaCard("mega", "Resultado das mensagens do WhatsApp", tabela([["Mensagem", (x) => x.modelo], ["Enviadas", (x) => N(x.enviadas), "n"], ["Entregues", (x) => tx(x.entregues, x.enviadas), "n"], ["Não entregues", (x) => tx(x.nao_entregues, x.enviadas), "n"], ["Responderam em 3 dias", (x) => N(x.pessoas_que_responderam) + " (" + tx(x.pessoas_que_responderam, x.entregues) + ")", "n"]], a.mensagens)),
    liaCard("users", "Mercado: contatos e prestadores por área", tabela([["Área", (x) => x.categoria], ["Contatos não abordados", (x) => N(x.na_base), "n"], ["Prestadores ativos", (x) => N(x.ativos), "n"]], a.mercado)));
  };
@@ -179,16 +235,20 @@ function liaMemoria(c, p) {
   p.memoria.length ? p.memoria.map((m) => h("div", { class: "tog" }, h("div", null, h("b", { text: m.texto }), h("div", { class: "msg", style: "margin:2px 0 0", text: LIA_TEMA[m.tema] + " · " + LIA_QUEM[m.origem] + " · " + DT(m.criado) })), liaBt("Arquivar", "sec", liaFaz("lia_memoria_arquivar", { p_id: m.id }, "Arquivado.")))) : vazio("Nada guardado ainda.", "")));
 }
 
-function liaAjustes(c, d, p) {
+function liaAjustes(c, d, p, x) {
  const a = p.ajustes, lim = h("input", { class: "inp", type: "number", min: "0", max: "20", step: "0.5", value: a.limite, "aria-label": "Limite de gasto por dia, em dólares" }), mod = h("select", { class: "sel", "aria-label": "Modelo" }, Object.entries(LIA_MODELO).map(([v, n]) => h("option", { value: v, selected: v === a.modelo }, n))), liga = h("input", { type: "checkbox", checked: !a.pausada, "aria-label": "LIA ligada" });
  const salvar = async () => { if (lim.value === "") return toast("Digite o limite, de 0 a 20 dólares."); await liaFaz("lia_ajustes", { p_pausada: !liga.checked, p_limite: Number(lim.value), p_modelo: mod.value }, "Ajustes salvos.")(); };
  liga.onchange = () => salvar().catch((e) => { liga.checked = !liga.checked; erro(e); });
  const ch = h("input", { class: "inp", type: "password", placeholder: "sk-ant-...", autocomplete: "off", "aria-label": "Chave da Anthropic" });
- c.append(liaCard("gear", "Funcionamento", h("div", { class: "tog" }, h("div", null, h("b", { text: "LIA ligada" }), h("div", { class: "msg", style: "margin:2px 0 0", text: "Desligar pausa na hora as verificações, os resumos, a conversa e as propostas. Não mexe no robô do WhatsApp." })), h("label", { class: "sw" }, liga, h("span"))),
+ c.append(liaCard("gear", "Funcionamento", h("div", { class: "tog" }, h("div", null, h("b", { text: "LIA ligada" }), h("div", { class: "msg", style: "margin:2px 0 0", text: "Desligar pausa na hora as verificações, os resumos, a conversa, as propostas e o envio automático. Não mexe no robô do WhatsApp." })), h("label", { class: "sw" }, liga, h("span"))),
   h("div", { class: "tog" }, h("div", null, h("b", { text: "Limite de gasto por dia, em dólares" }), h("div", { class: "msg", style: "margin:2px 0 0", text: "Hoje: " + US(a.gasto_hoje) + ". Neste mês: " + US(a.gasto_mes) + ". A conversa para ao chegar no limite." })), h("div", { class: "lia-r" }, lim)),
   h("div", { class: "tog lia-w" }, h("b", { text: "Inteligência" }), mod), h("div", { style: "margin-top:12px" }, liaBt("Salvar", "", salvar))));
  c.append(liaCard("shield", "Chave da inteligência artificial", h("div", { class: "msg", style: "margin:0 0 10px", text: a.chave ? "Chave guardada. Para trocar, cole a nova e salve." : "Crie a chave em console.anthropic.com, em API Keys, e cole aqui. Ela fica guardada e não aparece mais na tela." }), h("div", { class: "lia-p" }, ch, liaBt("Salvar", "", async () => { const v = ch.value.trim(); if (!/^sk-ant-[\w-]{20,}$/.test(v)) return toast("Cole a chave inteira. Ela começa com sk-ant-."); await q(sb.rpc("salvar_segredo", { p_chave: "lia_api_key", p_valor: v })); ch.value = ""; toast("Chave guardada."); await reabrir(); })),
   h("div", { class: "msg", text: "As perguntas e os dados consultados são processados pela Anthropic e podem ficar guardados lá por até 30 dias. Nomes podem ir junto; telefone, documento e e-mail dos cadastros são escondidos antes." })));
+ const porDia = h("input", { class: "inp", type: "number", min: "1", max: "20", value: x.limite, "aria-label": "Mensagens automáticas por dia" });
+ c.append(liaCard("send", "O que a LIA envia sozinha", h("div", { class: "tog" }, h("div", null, h("b", { text: "Mensagens por dia" }), h("div", { class: "msg", style: "margin:2px 0 0", text: "Saem do limite do robô. O total do número continua em " + N(x.total) + " por dia." })), h("div", { class: "lia-r" }, porDia, liaBt("Salvar", "", async () => { const n = Number(porDia.value); if (!Number.isInteger(n) || n < 1 || n > 20) return toast("O limite vai de 1 a 20 por dia."); await liaFaz("lia_auto_ajusta", { p_ligada: x.ligada, p_limite: n }, "Limite salvo.")(); }))),
+  x.tipos.map((t) => { const k = h("input", { type: "checkbox", checked: t.auto, "aria-label": "Enviar sozinha: " + t.titulo }); k.onchange = async () => { try { await q(sb.rpc("lia_auto_tipo", { p_tipo: t.tipo, p_auto: k.checked })); toast(k.checked ? "A LIA envia." : "Fica com você."); } catch (e) { k.checked = !k.checked; erro(e); } }; return h("div", { class: "tog" }, h("b", { text: t.titulo }), h("label", { class: "sw" }, k, h("span"))); }),
+  h("div", { class: "msg", text: "Nota baixa, cadastro para analisar, perfil para revisar e conversa esperando resposta ficam sempre com você." })));
  c.append(liaCard("clip", "O que a LIA pode sugerir", h("div", { class: "msg", style: "margin:0 0 6px", text: "O limite vale para quantas sugestões de cada tipo podem ser aprovadas por dia." }), d.regras.map(liaRegra)));
  c.append(liaCard("clock", "Decisões sobre sugestões", tabela([["Quando", (x) => DT(x.quando)], ["Sugestão", (x) => x.titulo], ["Decisão", (x) => { const k = LIA_DEC[x.decisao] || [x.decisao, "cinza"]; return pill(k[0], k[1]); }], ["Por", (x) => x.quem]], d.historico, (x) => liaAbrir(x.alvo_tipo, x.alvo_id))));
  c.append(liaCard("clock", "Registro de atividades", tabela([["Quando", (x) => DT(x.quando)], ["Quem", (x) => x.quem === "pessoa" ? x.nome || "Administração" : LIA_QUEM[x.quem]], ["O que", (x) => x.acao], ["Detalhe", (x) => x.detalhe], ["Situação", (x) => pill(x.ok ? "Certo" : "Com erro", x.ok ? "verde" : "vermelho")]], p.atividades)));
@@ -196,10 +256,10 @@ function liaAjustes(c, d, p) {
 
 const liaIr = (aba) => { LIA_ABA = aba; return abrir("lia"); };
 TELAS.lia = async (c) => {
- const [d, p] = await Promise.all([q(sb.rpc("lia_central")), q(sb.rpc("lia_painel"))]);
- cab(c, "LIA | Central de Inteligência", "A LIA observa a operação, explica e prepara. Nada é enviado nem muda sem você.", h("button", { class: "btn sm sec", type: "button", onclick: () => reabrir() }, ic("refresh"), "Atualizar"));
+ const [d, p, a] = await Promise.all([q(sb.rpc("lia_central")), q(sb.rpc("lia_painel")), q(sb.rpc("lia_auto_painel"))]);
+ cab(c, "LIA | Central de Inteligência", "A LIA observa a operação, explica e prepara. " + (a.ligada ? "Ela envia sozinha as mensagens que você liberou." : "Nada é enviado nem muda sem você."), h("button", { class: "btn sm sec", type: "button", onclick: () => reabrir() }, ic("refresh"), "Atualizar"));
  const n = { operacao: p.achados.filter((a) => a.situacao === "aberto").length, tarefas: p.tarefas.filter((t) => t.situacao === "aberta").length, aprovacoes: p.aprovacoes.filter((a) => a.situacao === "pendente").length };
  const abas = h("div", { class: "chips rolar", role: "tablist" }, LIA_ABAS.map(([id, t]) => h("button", { class: "chip" + (id === LIA_ABA ? " on" : ""), type: "button", role: "tab", "aria-selected": String(id === LIA_ABA), onclick: () => liaIr(id) }, t, n[id] ? h("span", { class: "ct", text: N(n[id]) }) : null)), h("span"));
  c.append(abas); const on = abas.querySelector(".on"); abas.scrollLeft = on.offsetLeft - 40;
- await ({ hoje: () => liaHoje(c, d, p), conversa: () => liaConversa(c, p), operacao: () => liaOperacao(c, p), tarefas: () => liaTarefas(c, p), aprovacoes: () => liaAprovacoes(c, p), gestao: () => liaGestao(c, p), memoria: () => liaMemoria(c, p), ajustes: () => liaAjustes(c, d, p) })[LIA_ABA]();
+ await ({ hoje: () => liaHoje(c, d, p, a), conversa: () => liaConversa(c, p), operacao: () => liaOperacao(c, p), tarefas: () => liaTarefas(c, p), aprovacoes: () => liaAprovacoes(c, p), gestao: () => liaGestao(c, p), memoria: () => liaMemoria(c, p), ajustes: () => liaAjustes(c, d, p, a) })[LIA_ABA]();
 };
