@@ -61,7 +61,10 @@ select confere('só a chave de serviço alcança', not exists(select 1 from pg_p
 select confere('nasce desligada', pede('32988880001')='desligada'); update config set valor='sim' where chave='lia_responde';
 select confere('sem chave o robô segue as regras dele', pede('32988880001')='sem_chave'); insert into config values ('lia_api_key','sk-ant-00000000000000000000');
 update config set valor='sim' where chave='lia_pausada'; select confere('pausada não responde', pede('32988880001')='pausada'); update config set valor='nao' where chave='lia_pausada';
-select confere('fora das 24 horas não', pede('32988880003')='fora_da_janela'), confere('quem pediu para sair vai para a pessoa', pede('32988880002')='humano'), confere('conversa assumida é da pessoa', pede('32988880005')='humano');
+select confere('fora das 24 horas não', pede('32988880003')='fora_da_janela'), confere('quem pediu para sair vai para a pessoa', pede('32988880002')='humano'), confere('o robô não entendeu: a LIA responde', pede('32988880005')='novo');
+insert into leads(id,nome,primeiro,categoria,sub,tel,status,assumir,assumir_motivo,assumir_quando) select 'Y'||n,'Y','Y','Casa','x','3298888001'||n,'interessado',true,m,q from (values (1,'Você está conversando',now()-interval '5 minutes'),(2,'Você está conversando',now()-interval '21 minutes'),(3,'Você pegou a conversa',now()-interval '3 days'),(4,'Assunto delicado: reclamação',now()-interval '3 days')) v(n,m,q);
+insert into mensagens(direcao,situacao,telefone,lead_id,texto) select 'recebida','recebida','3298888001'||n,'Y'||n,'oi' from generate_series(1,4) n;
+select confere('a pessoa escreveu há pouco: a LIA espera', pede('32988880011')='humano'), confere('depois de 20 minutos a LIA volta', pede('32988880012')='novo'), confere('conversa que a pessoa pegou continua dela', pede('32988880013')='humano'), confere('assunto delicado nunca é da LIA', pede('32988880014')='humano');
 create temp table r1 as select lia_responde_inicio('32988880001') c;
 select confere('contexto sem documento, telefone, chave ou link', c->>'situacao'='novo' and c::text like '%[número]%' and c::text not like '%123.456%' and c::text not like '%32988880001%' and c::text not like '%tok1%' and c::text not like '%sk-ant%') from r1;
 select confere('aviso repetido da Meta não gera segunda resposta', pede('32988880001')='respondida');

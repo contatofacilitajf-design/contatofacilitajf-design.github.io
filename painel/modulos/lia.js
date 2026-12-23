@@ -46,6 +46,22 @@ function liaConferir(s, x, pronto) {
   toast(r.aviso); pronto();
  })] };
 }
+/* o que a LIA não soube responder: a resposta vai para a pessoa e, se marcado, a LIA passa a saber */
+function liaPergunta(x) {
+ const linha = h("div", { class: "lia-s" }), t = h("textarea", { class: "inp", rows: "3", maxlength: "3000", placeholder: "Escreva a resposta", "aria-label": "Resposta para " + x.nome });
+ const aprende = h("input", { type: "checkbox", checked: true, "aria-label": "Ensinar esta resposta para a LIA" }), pode = x.janela && x.lead_id;
+ const responder = liaBt("", "green", async () => {
+  const texto = t.value.trim(); if (!texto) return toast("Escreva a resposta.");
+  await liaRobo("responder", { lead_id: x.lead_id, texto }); linha.remove();
+  const r = await q(sb.rpc("lia_pergunta_fecha", { p_id: x.id, p_resposta: texto, p_aprende: aprende.checked })); toast("Resposta enviada. " + r.aviso);
+ }); responder.append(ic("check"), "Responder");
+ linha.append(h("div", { class: "lia-t" }, h("button", { class: "lia-nome", type: "button", title: "Abrir a conversa", onclick: () => liaAbrir("conversa", x.telefone) }, x.nome), h("small", { text: ha(x.criado) })),
+  h("blockquote", { text: x.pergunta || "Mandou foto, áudio ou arquivo. Abra a conversa para ver." }), x.motivo ? h("p", { class: "msg", text: x.motivo }) : "",
+  pode ? t : h("p", { class: "lia-a", text: x.janela ? "Este número ainda não tem cadastro. Responda pela conversa." : "Passaram as 24 horas da Meta. Abra a conversa para mandar um modelo aprovado." }),
+  pode ? h("div", { class: "tog" }, h("b", { text: "Ensinar para a LIA" }), h("label", { class: "sw" }, aprende, h("span"))) : "",
+  h("div", { class: "chips" }, pode ? responder : h("button", { class: "btn sm green", type: "button", onclick: () => liaAbrir("conversa", x.telefone) }, "Abrir a conversa"), liaBt("Dispensar", "sec", async () => { await q(sb.rpc("lia_pergunta_fecha", { p_id: x.id, p_resposta: null, p_aprende: false })); linha.remove(); toast("Dispensada."); })));
+ return linha;
+}
 function liaSugestao(s, aoDecidir, comTexto, auto, cartao, conferir) {
  const p = LIA_PRIO[s.prioridade] || LIA_PRIO[3], linha = h("div", { class: "lia-s" }), aviso = h("p", { class: "lia-a" }), ultima = s.envio && s.envio.ultima;
  /* o texto do cartão é sempre o que vai sair: fora das 24 horas, o do modelo aprovado */
@@ -119,6 +135,7 @@ function liaHoje(c, d, p, a) {
  if (p.ajustes.pausada) c.append(h("div", { class: "al medio" }, ic("alert"), "A LIA está pausada: não verifica a operação, não conversa, não envia e não propõe nada. Religue em Ajustes."));
  if (graves.length || espera) c.append(liaCard("alert", "Precisa de você", h("div", { class: "lia-al" },
   graves.map((a) => h("button", { class: "al alto", type: "button", onclick: () => liaIr("operacao") }, ic("alert"), a.titulo)), espera ? h("button", { class: "al medio", type: "button", onclick: () => liaIr("aprovacoes") }, ic("clock"), espera + (espera === 1 ? " pedido espera" : " pedidos esperam") + " a sua aprovação") : null)));
+ const pergs = a.perguntas || []; if (pergs.length) c.append(liaCard("alert", "A LIA não soube responder", pergs.map(liaPergunta)));
  c.append(liaAuto(a)); const auto = Object.fromEntries(a.ligada ? a.fila.map((f) => [f.chave, f]) : []);
  const conta = h("span", { class: "pill p-azul" }), lista = h("div");
  const semNada = () => { const n = lista.querySelectorAll(".lia-s:not(.feita)").length; conta.textContent = N(n); if (!lista.children.length) lista.append(vazio("Tudo em dia.", "Quando aparecer algo para fazer, a LIA mostra aqui.")); };

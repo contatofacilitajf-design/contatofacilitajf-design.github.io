@@ -18,7 +18,8 @@ begin
   if coalesce((select valor from config where chave = ''lia_responde''), ''nao'') <> ''sim'' then return ''{"situacao":"desligada"}''; end if;'],
     ['if not public.segredo_definido(''lia_api_key'') then', 'if not exists (select 1 from config where chave = ''lia_api_key'' and length(coalesce(valor,'''')) >= 20) then'],
     ['if r.situacao = ''escrevendo'' then return ''{"situacao":"escrevendo"}''; end if;', 'if r.id is not null then return ''{"situacao":"respondida"}''; end if; -- uma resposta por mensagem recebida, mesmo se a Meta avisar duas vezes'],
-    ['if l.status = ''nao-contatar'' or', 'if l.assumir then return ''{"situacao":"humano","motivo":"Uma pessoa já cuida desta conversa."}''; end if;
+    ['if l.status = ''nao-contatar'' or', '-- só fica com a pessoa quem ela pegou de propósito ou para quem escreveu há menos de 20 minutos; assunto delicado é visto logo abaixo
+  if l.assumir and (l.assumir_motivo = ''Você pegou a conversa'' or l.assumir_motivo = ''Você está conversando'' and l.assumir_quando > now() - interval ''20 minutes'') then return ''{"situacao":"humano","motivo":"Uma pessoa já cuida desta conversa."}''; end if;
   if l.status = ''nao-contatar'' or'],
     ['then raise exception ''o limite de gasto de hoje foi atingido''; end if;', 'then return ''{"situacao":"limite"}''; end if;']];
   foreach t slice 1 in array troca loop
