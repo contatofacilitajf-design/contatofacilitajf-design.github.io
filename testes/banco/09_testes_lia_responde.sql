@@ -69,7 +69,7 @@ create temp table r1 as select lia_responde_inicio('32988880001') c;
 select confere('contexto sem documento, telefone, chave ou link', c->>'situacao'='novo' and c::text like '%[número]%' and c::text not like '%123.456%' and c::text not like '%32988880001%' and c::text not like '%tok1%' and c::text not like '%sk-ant%') from r1;
 select confere('aviso repetido da Meta não gera segunda resposta', pede('32988880001')='respondida');
 select confere('link certo no texto', gravou('32988880001','pronto',0.01,'É por aqui: [LINK_PAGAMENTO]')->>'texto' like '%/pagar/?t=tok1');
-select confere('fica marcada como automática, sem dono', (select uso='automatico' and por is null and lead_id='W' from lia_rascunhos where telefone='32988880001')); select confere('depois de pronta também não repete', pede('32988880001')='respondida');
+select confere('fica marcada como automática, sem dono', (select uso='enviado' and por is null and lead_id='W' from lia_rascunhos where telefone='32988880001')); select confere('depois de pronta também não repete', pede('32988880001')='respondida');
 select nega('select gravou(''32988880001'',''pronto'',0,''de novo'')','%não encontrada%','grava uma vez só');
 select confere('promessa vai para a pessoa', pede('32988880006')='novo'); select confere('e o texto não sai', x->>'situacao'='humano' and x->>'texto' is null) from (select gravou('32988880006','pronto',0.01,'Você vai ter clientes garantidos!') x) y;
 insert into mensagens(direcao,situacao,telefone,texto) values ('recebida','recebida','32988880006','Quanto custa?'); select pede('32988880006'); insert into mensagens(direcao,situacao,telefone,texto) values ('recebida','recebida','32988880006','É no Centro');

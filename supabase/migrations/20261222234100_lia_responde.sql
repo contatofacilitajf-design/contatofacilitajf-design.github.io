@@ -2,8 +2,7 @@
 -- O robô pede a resposta à função lia e envia pelo caminho de sempre. Sem chave, sem saldo, pausada ou com erro, ele segue com as regras atuais.
 insert into public.config(chave, valor) values ('lia_responde','nao') on conflict (chave) do nothing;
 alter table public.lia_rascunhos alter column por drop not null; -- nulo: a resposta foi direto, pelo robô
-alter table public.lia_rascunhos drop constraint if exists lia_rascunhos_uso_check;
-alter table public.lia_rascunhos add constraint lia_rascunhos_uso_check check (uso in ('enviado','editado','ignorado','dispensado','automatico'));
+-- resposta automática = uso 'enviado' com "por" nulo
 
 -- mesmo contexto e mesmas travas da sugestão, sem login e só para a chave de serviço
 do $mig$
@@ -34,7 +33,7 @@ begin
     update lia_rascunhos set situacao = ''erro'', erro = ''chegou outra mensagem'', custo_usd = greatest(custo_usd, p_custo), modelo = p_modelo, usos = coalesce(p_usos,''{}''), fim = now() where id = p_id and por is null and situacao = ''escrevendo'';
     return ''{"situacao":"superada"}'';
   end if;'],
-    ['fim = now() where id = p_id and por = auth.uid()', 'uso = case when s = ''pronto'' then ''automatico'' end, uso_em = case when s = ''pronto'' then now() end, fim = now() where id = p_id and por is null']];
+    ['fim = now() where id = p_id and por = auth.uid()', 'uso = case when s = ''pronto'' then ''enviado'' end, uso_em = case when s = ''pronto'' then now() end, fim = now() where id = p_id and por is null']];
   foreach t slice 1 in array troca loop
     if position(t[1] in d) = 0 then raise exception 'lia_rascunho_grava mudou: revisar antes de aplicar (%)', t[1]; end if;
     d := replace(d, t[1], t[2]);
