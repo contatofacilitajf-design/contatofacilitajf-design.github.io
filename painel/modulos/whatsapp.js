@@ -37,7 +37,8 @@ async function tentarReenvio131042() {
 let BUSCA_WA = "";
 const WA_QUANDO = (s) => { const d = WA_DIA(s); return d === WA_DIA(Date.now()) ? WA_HORA(s) : d === WA_DIA(Date.now() - 864e5) ? "Ontem" : d.slice(0, 6) + d.slice(8); };
 /* texto que a pessoa recebeu (sem a linha dos botões), no lugar do código interno do modelo */
-const waCheio = (m) => String(m.texto_enviado || m.texto || "").replace(/\n(\[[^\]]+\]\s*)+$/, "");
+const WA_MIDIA = { "[audio]": "🎤 Áudio", "[image]": "📷 Foto", "[video]": "🎬 Vídeo", "[document]": "📎 Documento" };
+const waCheio = (m) => WA_MIDIA[m.texto] || String(m.texto_enviado || m.texto || "").replace(/\n(\[[^\]]+\]\s*)+$/, "");
 const WA_CORES = ["#F79009", "#7A5AF8", "#EE46BC", "#2E90FA", "#12B76A", "#F04438", "#0BA5EC", "#875BF7"];
 const WA_AUTO = /(agrade(c|ç)(e|o|emos) (o |seu |pelo |pela )?(seu )?contato|agrade(c|ç)emos (a |sua |pela )?mensagem|retorn(o|arei|aremos|ando) (sua mensagem|seu contato|o contato|assim que|o mais breve|em breve)|responde(rei|remos) (o mais breve|assim que|em breve)|n[aã]o (estou|estamos) dispon[ií]ve(l|is)|no momento n[aã]o (estamos|estou|podemos|posso) (atender|responder)|(estou|estamos) ausente|hor[aá]rio de (funcionamento|atendimento)|mensagem autom[aá]tica|assistente virtual|nosso atendimento (e|é) de|bem[- ]vind[oa])/i;
 TELAS.whatsapp = async (c) => {
@@ -245,22 +246,27 @@ function btAbrirAnexo(m, nome) {
  bt.onclick = async () => { bt.disabled = true;
   try { const r = await anexoPede("abrir", JSON.stringify({ mensagem_id: m.id }), { "Content-Type": "application/json" });
    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erro || "não consegui abrir o arquivo");
-   const b = await r.blob(), ext = { "application/pdf": ".pdf", "image/jpeg": ".jpg", "image/png": ".png" }[b.type] || "";
+   const b = await r.blob(), ext = { "application/pdf": ".pdf", "image/jpeg": ".jpg", "image/png": ".png", "video/mp4": ".mp4" }[b.type] || "";
    const f = new File([b], nome || "arquivo-" + m.id + ext, { type: b.type });
    if (ehIphone() && podeCompartilhar(f)) { try { await navigator.share({ files: [f] }); } catch (e) { if (!e || e.name !== "AbortError") baixarFoto(f); } } else baixarFoto(f);
   } catch (e) { erro(e); } finally { bt.disabled = false; } };
  return h("div", { class: "ft-acoes" }, bt);
 }
-function waBolha(m, primeiro, foto) {
+function waBolha(m, primeiro, foto, midias) {
  const sai = m.direcao !== "recebida";
  let texto = m.texto_enviado || m.texto || "[" + (m.tipo || "mensagem") + "]";
  let botoes = [];
  const linhas = texto.split("\n"); const ult = (linhas[linhas.length - 1] || "").trim();
  if (/^(\[[^\]]+\]\s*)+$/.test(ult)) { botoes = [...ult.matchAll(/\[([^\]]+)\]/g)].map((x) => x[1]); linhas.pop(); texto = linhas.join("\n").replace(/\s+$/, ""); }
  const docChegou = !sai && String(m.texto || "").trim() === "[document]", docSaiu = sai && /^(documento|imagem)$/.test(m.tipo || "");
+ const falhou = /fail|falhou/.test(m.situacao || ""), veio = sai ? "" : String(m.texto || "").trim();
+ const temAudio = midias && m.id && (veio === "[audio]" || (m.tipo === "audio" && sai && !falhou)), videoChegou = veio === "[video]";
  if (docChegou) { texto = "📎 Documento recebido"; botoes = []; }
+ if (videoChegou) { texto = "🎬 Vídeo recebido" + (m.legenda_video ? "\n" + m.legenda_video : ""); botoes = []; }
+ if (temAudio) { texto = ""; botoes = []; }
+ const midia = temAudio ? midias.de(m, false) : midias && m.id && sai && m.tipo === "imagem" && !falhou ? midias.de(m, true) : null;
  const corpo = h("div", { class: "wa-tx" }); corpo.innerHTML = waFormata(texto);
- const abre = m.id && (docChegou || (docSaiu && !/fail|falhou/.test(m.situacao || ""))) ? btAbrirAnexo(m, docSaiu ? texto.split("\n")[0].replace(/^📎\s*/, "") : "") : null;
+ const abre = m.id && (docChegou || videoChegou || (docSaiu && !/fail|falhou/.test(m.situacao || ""))) ? btAbrirAnexo(m, docSaiu ? texto.split("\n")[0].replace(/^📎\s*/, "") : "") : null;
  const meta = h("span", { class: "wa-meta" }, WA_HORA(m.criado), sai ? waTicks(m.situacao) : null);
  const falha = /fail|falhou/.test(m.situacao || "") ? h("div", { class: "wa-falha", text: "Não entregue: " + motivoFalha(m.erro).join(": ") }) : null;
  const et = m.texto_enviado ? (String(m.texto || "").match(/^\[([^\]]*)\]/) || [])[1] || "" : "", rot = /^(fj_|modelo|reenvio|teste)/.test(et) ? "" : et;
@@ -268,11 +274,11 @@ function waBolha(m, primeiro, foto) {
  if (!sai && (/^\[image\]$/.test(String(m.texto || "").trim()) || (foto && foto.caminho))) {
   const url = foto && foto.caminho ? FOTO_URL(foto.caminho) : "";
   return h("div", { class: "wa-l in" }, h("div", { class: "wa-b" + (primeiro ? " cauda" : "") },
-   url ? h("a", { class: "wa-foto", href: url, target: "_blank", rel: "noopener" }, h("img", { src: url, alt: "Foto recebida", loading: "lazy", width: 240, height: 240 })) : h("div", { class: "wa-tx", text: foto && foto.erro ? "Foto não disponível." : "Foto recebida. Ela aparece aqui em até 5 minutos." }),
-   url ? acoesFoto(url) : null, meta));
+   url ? h("a", { class: "wa-foto", href: url, target: "_blank", rel: "noopener" }, h("img", { src: url, alt: "Foto recebida", loading: "lazy", width: 240, height: 240 })) : midias && m.id ? midias.de(m, true) : h("div", { class: "wa-tx", text: "Foto recebida." }),
+   url ? acoesFoto(url) : null, m.legenda ? h("div", { class: "wa-tx", text: m.legenda }) : null, meta));
  }
  return h("div", { class: "wa-l " + (sai ? "out" : "in") },
-  h("div", { class: "wa-b" + (primeiro ? " cauda" : "") }, auto, corpo, abre, meta, falha,
+  h("div", { class: "wa-b" + (primeiro ? " cauda" : "") }, auto, midia, corpo, abre, meta, falha,
    botoes.length ? h("div", { class: "wa-bts" }, botoes.map((b) => h("div", { class: "wa-bt", text: b }))) : null));
 }
 async function conversa(x, nome) {
@@ -288,7 +294,8 @@ async function conversa(x, nome) {
  const menu = h("div", { class: "wa-menu", hidden: true });
  let timer = null;
  let mudouTipo = false;
- const fechar = () => { clearInterval(timer); o.remove(); document.removeEventListener("keydown", tecla); if (mudouTipo) { document.querySelectorAll(".ovl").forEach((e) => e.remove()); reabrir(); return; } if (anterior && anterior.isConnected) anterior.focus(); };
+ const midias = midiasDaConversa(); let voz = null;
+ const fechar = () => { clearInterval(timer); if (voz) voz.cancelar(); midias.fim(); o.remove(); document.removeEventListener("keydown", tecla); if (mudouTipo) { document.querySelectorAll(".ovl").forEach((e) => e.remove()); reabrir(); return; } if (anterior && anterior.isConnected) anterior.focus(); };
  const tecla = (e) => { if (e.key === "Escape") { if (!menu.hidden) menu.hidden = true; else fechar(); } };
  const btMenu = h("button", { class: "wa-ib", type: "button", "aria-label": "Mais opções", onclick: (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; } }, ic("more"));
  const o = h("div", { class: "ovl wa-ovl", onclick: (e) => { if (e.target === o) fechar(); if (!menu.contains(e.target)) menu.hidden = true; } },
@@ -337,16 +344,23 @@ async function conversa(x, nome) {
  /* anexo: escolhe o arquivo, confere e envia; o que estiver escrito na caixa vai junto como legenda */
  const arq = h("input", { type: "file", accept: ANEXO_TIPOS, hidden: true });
  const clipe = h("button", { class: "wa-ib", type: "button", "aria-label": "Anexar documento ou foto", title: "Anexar documento ou foto", onclick: () => arq.click() }, ic("anexo"));
+ const mic = h("button", { class: "wa-ib", type: "button", "aria-label": "Gravar áudio", title: "Gravar áudio", onclick: () => voz.gravar() }, ic("mic"));
  const pre = h("div", { class: "wa-lia", hidden: true });
  arq.onchange = () => { const f = arq.files[0]; arq.value = ""; if (!f) return; aviso.hidden = true;
   const manda = h("button", { type: "button", class: "btn sm green" }, ic("send"), "Enviar arquivo"), tira = h("button", { type: "button", class: "btn sm sec", onclick: () => { pre.hidden = true; } }, "Cancelar");
   pre.replaceChildren(h("b", null, ic("anexo"), "Enviar para " + titulo + "?"), h("p", { text: f.name + " · " + (f.size < 1048576 ? Math.max(1, Math.round(f.size / 1024)) + " KB" : (f.size / 1048576).toFixed(1).replace(".", ",") + " MB") + (txt.value.trim() ? ". A mensagem escrita abaixo vai junto." : "") }), h("div", { class: "chips" }, manda, tira));
   pre.hidden = false;
-  manda.onclick = async () => { manda.disabled = tira.disabled = enviar.disabled = clipe.disabled = true; aviso.hidden = true; const t = txt.value.trim();
+  manda.onclick = async () => { manda.disabled = tira.disabled = enviar.disabled = clipe.disabled = mic.disabled = true; aviso.hidden = true; const t = txt.value.trim();
    try { const fd = new FormData(); fd.append("lead_id", x.lead_id); fd.append("legenda", t); fd.append("arquivo", f, f.name);
     const r = await anexoPede("enviar", fd), j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.erro || "tente de novo");
     pre.hidden = true; if (txt.value.trim() === t) { txt.value = ""; txt.style.height = "auto"; } sugFim(sugUsou && t ? "enviado" : "ignorado", t); toast("Arquivo enviado."); await carregar(true);
-   } catch (e) { aviso.hidden = false; aviso.textContent = "Não enviou o arquivo: " + e.message; } finally { manda.disabled = tira.disabled = enviar.disabled = clipe.disabled = false; } }; };
+   } catch (e) { aviso.hidden = false; aviso.textContent = "Não enviou o arquivo: " + e.message; } finally { manda.disabled = tira.disabled = enviar.disabled = clipe.disabled = mic.disabled = false; } }; };
+
+ /* áudio: grava, ouve antes e só sai quando tocar em Enviar áudio */
+ voz = gravadorDeVoz({ caixa: pre, para: titulo, aviso: (t) => { aviso.textContent = t; aviso.hidden = !t; }, ocupado: (s) => { clipe.disabled = mic.disabled = s; },
+  mandar: async (f, seg) => { const fd = new FormData(); fd.append("lead_id", x.lead_id); fd.append("duracao", seg); fd.append("arquivo", f, f.name);
+   const r = await anexoPede("enviar", fd), j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.erro || "tente de novo");
+   sugFim("ignorado"); toast("Áudio enviado."); carregar(true).catch(() => {}); } });
 
  /* Prestador ou cliente: muda o lado no painel e quem o robô acha que é */
  function montaTipo() {
@@ -377,12 +391,12 @@ async function conversa(x, nome) {
   if (!x.lead_id) { pe.append(h("div", { class: "wa-nota", text: "Este número não está ligado a um contato, então não dá para responder por aqui. Use “Abrir no meu WhatsApp”." })); return; }
   if (foraJanela) { pe.append(h("div", { class: "wa-nota" }, "Passaram mais de 24 horas desde a última mensagem desta pessoa. A Meta só deixa mandar um modelo aprovado agora. ",
    h("button", { class: "btn sm green", type: "button", onclick: () => { fechar(); novaConversa(soDig(x.tel)); } }, ic("send"), "Mandar modelo"))); return; }
-  pe.append(sug, pre, aviso, h("div", { class: "wa-bar" }, clipe, txt, enviar), arq);
+  pe.append(sug, pre, aviso, h("div", { class: "wa-bar" }, clipe, txt, mic, enviar), arq); carregaGravador().catch(() => {});
  }
  async function carregar(forcar) {
   const [L, M] = await Promise.all([
    x.lead_id ? q(sb.from("leads").select("id,assumir,assumir_motivo").eq("id", x.lead_id).maybeSingle()).catch(() => null) : null,
-   q(sb.from("mensagens").select("id,direcao,texto,situacao,erro,criado,tipo,texto_enviado").eq("telefone", x.tel).order("criado").limit(300)).catch((e) => { if (forcar) erro(e); return null; })]);
+   q(sb.from("mensagens").select("id,direcao,texto,situacao,erro,criado,tipo,texto_enviado,legenda:bruto->entry->0->changes->0->value->messages->0->image->>caption,legenda_video:bruto->entry->0->changes->0->value->messages->0->video->>caption").eq("telefone", x.tel).order("criado").limit(300)).catch((e) => { if (forcar) erro(e); return null; })]);
   if (!M) return;
   const idsFoto = M.filter((m) => m.direcao === "recebida" && /^\[(image|document)\]$/.test(String(m.texto || "").trim())).map((m) => m.id);
   const fotos = new Map((idsFoto.length ? await q(sb.from("fotos_whatsapp").select("mensagem_id,caminho,erro").in("mensagem_id", idsFoto)).catch(() => []) : []).map((f) => [f.mensagem_id, f]));
@@ -396,7 +410,7 @@ async function conversa(x, nome) {
   let dia = "", ant = null;
   for (const m of ms) {
    const d = WA_DIA(m.criado); if (d !== dia) { dia = d; ant = null; corpo.append(h("div", { class: "wa-dia" }, h("span", { text: waRotuloDia(m.criado) }))); }
-   const lado = m.direcao === "recebida" ? "in" : "out"; corpo.append(waBolha(m, ant !== lado, fotos.get(m.id))); ant = lado;
+   const lado = m.direcao === "recebida" ? "in" : "out"; corpo.append(waBolha(m, ant !== lado, fotos.get(m.id), midias)); ant = lado;
   }
   const ultRec = ms.filter((m) => m.direcao === "recebida").map((m) => new Date(m.criado).getTime()).sort((a, b) => b - a)[0] || 0;
   montaMenu(); if (forcar || !pe.childNodes.length || pe.dataset.fj !== String(Date.now() - ultRec > 24 * 3600e3)) { pe.dataset.fj = String(Date.now() - ultRec > 24 * 3600e3); montaPe(Date.now() - ultRec > 24 * 3600e3); }
