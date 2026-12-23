@@ -141,6 +141,7 @@ insert into aud_modulos(id, nome, local, setor, finalidade, esperado, dados, int
  ('prospeccao','Funil de prestadores','Painel','comercial','Acompanhar os contatos até o pagamento.','Mostra cada etapa e a próxima ação.','{leads,contatos_divulgacao,config,mensagens}','WhatsApp, e-mail','Cadastros e receita','Administração e equipe','A tela é aberta em computador e celular, com dados inventados, antes de cada publicação.','{com_interessado_parado,com_aprovado_sem_link,com_aprovado_sem_pagar,crm_cadastro_incompleto}'),
  ('funil_clientes','Funil de clientes','Painel','comercial','Acompanhar o contato até o pedido.','Mostra quem conversou e não terminou o pedido.','{contatos_divulgacao,conversa_cliente,leads,mensagens}','WhatsApp','Pedidos','Administração','A tela é aberta em computador e celular, com dados inventados, antes de cada publicação.','{}'),
  ('analise','Análise e conversões','Painel','dados','Medir a prospecção.','Mostra envios, respostas e conversões.','{leads,mensagens}','','Decisões comerciais','Administração','A tela é aberta em computador e celular, com dados inventados, antes de cada publicação.','{}'),
+ ('contatos','Auditoria de contatos','Painel','dados','Conferir telefone, WhatsApp e e-mail dos contatos.','Só mostra o resultado. Não envia nem altera contato.','{valida_contatos,valida_historico,valida_execucoes,valida_dominios}','','Campanhas e prospecção','Administração','A tela é aberta em computador e celular, com dados inventados, antes de cada publicação.','{mkt_email_devolvido}'),
  ('marketing','Central de Marketing','Painel','marketing','Planejar campanhas e posts.','Rascunho não envia nada. Envio depende de decisão.','{posts,emails,crm_campanhas}','Instagram, e-mail','Funil de prestadores','Administração','A tela é aberta em computador e celular, com dados inventados, antes de cada publicação.','{mkt_campanha_parada,mkt_email_devolvido,mkt_sem_posts}'),
  ('criador','Criador de imagens com IA','Painel','marketing','Criar imagens para posts.','Gera a imagem pedida e permite baixar.','{}','Serviço de imagens','Posts','Administração','A tela é aberta em computador e celular, com dados inventados, antes de cada publicação.','{}'),
  ('instagram','Instagram','Painel','marketing','Ver e publicar posts.','Publica na hora marcada e mostra o erro, se houver.','{posts,prestador_perfil}','Instagram','Divulgação','Administração','A tela é aberta em computador e celular, com dados inventados, antes de cada publicação.','{mkt_post_atrasado}'),
@@ -342,19 +343,18 @@ end $function$;
 
 -- Inventário automático da estrutura. Guarda só uma marca do conteúdo, nunca o comando ou o código.
 create or replace function public.aud_inventaria() returns void language plpgsql security definer set search_path to 'public' as $function$
+declare agora jsonb;
 begin
-  create temp table if not exists aud_agora(tipo text, nome text, marca text) on commit drop;
-  truncate aud_agora;
-  insert into aud_agora
+  select jsonb_agg(jsonb_build_object('tipo', x.tipo, 'nome', x.nome, 'marca', x.marca)) into agora from (
     select 'tabela', c.relname, md5(string_agg(a.attname || ' ' || format_type(a.atttypid, a.atttypmod), ',' order by a.attnum)) from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped where c.relnamespace = 'public'::regnamespace and c.relkind in ('r','p','v','m') group by c.relname
     union all select 'função', p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')', md5(p.prosrc) from pg_proc p where p.pronamespace = 'public'::regnamespace and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
     union all select 'rotina', j.jobname::text, md5(j.schedule || j.command || j.active) from cron.job j where j.jobname is not null
     union all select 'permissão', p.tablename || ': ' || p.policyname, md5(concat(p.cmd, p.roles::text, p.qual, p.with_check)) from pg_policies p where p.schemaname = 'public'
-    union all select 'gatilho', c.relname || ': ' || t.tgname, md5(pg_get_triggerdef(t.oid)) from pg_trigger t join pg_class c on c.oid = t.tgrelid where c.relnamespace = 'public'::regnamespace and not t.tgisinternal;
-  insert into aud_itens as i(tipo, nome, marca) select tipo, nome, marca from aud_agora
-    on conflict (tipo, nome) do update set mudou_em = case when i.marca <> excluded.marca or i.sumiu_em is not null then now() else i.mudou_em end, marca = excluded.marca, sumiu_em = null
-    where i.marca <> excluded.marca or i.sumiu_em is not null;
-  update aud_itens i set sumiu_em = now() where i.sumiu_em is null and not exists (select 1 from aud_agora a where a.tipo = i.tipo and a.nome = i.nome);
+    union all select 'gatilho', c.relname || ': ' || t.tgname, md5(pg_get_triggerdef(t.oid)) from pg_trigger t join pg_class c on c.oid = t.tgrelid where c.relnamespace = 'public'::regnamespace and not t.tgisinternal
+  ) x(tipo, nome, marca);
+  insert into aud_itens as i(tipo, nome, marca) select a.tipo, a.nome, a.marca from jsonb_to_recordset(agora) a(tipo text, nome text, marca text)
+    on conflict (tipo, nome) do update set mudou_em = now(), marca = excluded.marca, sumiu_em = null where i.marca <> excluded.marca or i.sumiu_em is not null;
+  update aud_itens i set sumiu_em = now() where i.sumiu_em is null and not exists (select 1 from jsonb_to_recordset(agora) a(tipo text, nome text) where a.tipo = i.tipo and a.nome = i.nome);
 end $function$;
 
 create or replace function public.aud_rodar(p_gatilho text default 'rotina') returns jsonb language plpgsql security definer set search_path to 'public' as $function$

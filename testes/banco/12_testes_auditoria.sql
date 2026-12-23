@@ -17,6 +17,7 @@ create table crm_campanhas(id uuid primary key default gen_random_uuid(), nome t
 create table conversa_cliente(tel text primary key, nao_contatar boolean not null default false, atualizado timestamptz default now(), etapa text, funil_etapa text, dados jsonb default '{}');
 create table posts(id bigserial, status text, publicar_em timestamptz, erro text);
 create table eventos_cakto(id bigserial, evento text, lead_id text, resultado text);
+create table if not exists valida_contatos(id int); create table if not exists valida_historico(id int); create table if not exists valida_execucoes(id int); create table if not exists valida_dominios(id int);
 create function impede_exclusao() returns trigger language plpgsql as $$ begin raise exception 'não pode excluir'; end $$;
 create function segredo_definido(p_chave text) returns boolean language sql stable security definer set search_path to 'public' as $$ select public.is_admin() and exists(select 1 from config where chave = p_chave and length(coalesce(valor,'')) >= 20) $$;
 create function salvar_segredo(p_chave text, p_valor text) returns void language plpgsql security definer set search_path to 'public' as $function$
@@ -116,7 +117,7 @@ select aud_rotina(); select aud_relatar('semanal'); select aud_relatar('mensal')
 select confere('relatórios com números', (select count(*)>=3 and bool_and(dados ? 'abertas' and dados ? 'numeros') from aud_relatorios));
 select aud_ajustes(false,22); select confere('desligada não roda', aud_rotina()->>'desligada'='true' and (select schedule='20 1 * * *' from cron.job where jobname='auditoria-360'));
 select nega('select aud_ajustes(true,30)','A hora%','hora válida');
-select confere('painel completo', (select jsonb_array_length(p->'setores')=25 and jsonb_array_length(p->'regras')=47 and jsonb_array_length(p->'modulos')=35 and jsonb_array_length(p->'ocorrencias')>30 and (p->'ajustes'->>'hora')='22' from (select aud_painel() p) x) and jsonb_array_length(aud_historia((oc('fin_contas_vencidas')).id))>=5);
+select confere('painel completo', (select jsonb_array_length(p->'setores')=25 and jsonb_array_length(p->'regras')=47 and jsonb_array_length(p->'modulos')=36 and jsonb_array_length(p->'ocorrencias')>30 and (p->'ajustes'->>'hora')='22' from (select aud_painel() p) x) and jsonb_array_length(aud_historia((oc('fin_contas_vencidas')).id))>=5);
 select confere('nenhuma mensagem de WhatsApp saiu', not exists(select 1 from net.chamadas));
 \i :raiz/supabase/rollback/20261223010100_auditoria_360.sql
 select confere('volta atrás: sem rotina e sem funções, com o histórico guardado e protegido', not exists(select 1 from cron.job where jobname='auditoria-360') and (select count(*)=1 from pg_proc where proname like 'aud\_%') and exists(select 1 from aud_historico));

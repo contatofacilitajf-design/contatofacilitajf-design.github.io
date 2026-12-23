@@ -8,7 +8,7 @@ const AUD_RES = { ok: ["Tudo certo", "verde"], ocorrencia: ["Encontrou", "amarel
 const AUD_ABAS = [["painel", "Painel"], ["ocorrencias", "Ocorrências"], ["setores", "Setores"], ["inventario", "Inventário"], ["relatorios", "Relatórios"], ["regras", "Regras"], ["ajustes", "Ajustes"]];
 const AUD_REL = { diaria: "Dia", semanal: "Semana até", mensal: "Mês até" };
 let AUD_ABA = "painel", AUD_FIL = { sit: "abertas", setor: "" };
-const audIr = (aba, fil) => { AUD_ABA = aba; if (fil) AUD_FIL = { ...AUD_FIL, ...fil }; return abrir("auditoria"); };
+const audIr = (aba, fil) => { AUD_ABA = aba; if (fil) AUD_FIL = { ...AUD_FIL, ...fil }; return abrir("auditoria360"); };
 const audAberta = (o) => o.situacao !== "resolvida" && o.situacao !== "aceita";
 const audSetor = (d, id) => (d.setores.find((s) => s.id === id) || {}).nome || id;
 const audFicha = (pares) => h("dl", { class: "lia-d" }, pares.filter((x) => x[1] != null && x[1] !== "").map(([n, v]) => [h("dt", { text: n }), h("dd", null, v)]));
@@ -96,7 +96,7 @@ function audAjustes(c, d) {
   nivel(2, "Precisa da sua autorização", ["Mudar limites e ligar ou desligar o robô.", "Criar campanha.", "Aceitar um risco ou desligar uma regra."]),
   nivel(3, "Nunca faz", ["Pagar, transferir ou devolver dinheiro.", "Apagar dados de vez.", "Assinar documento ou enviar declaração."])));
 }
-TELAS.auditoria = async (c) => {
+TELAS.auditoria360 = async (c) => {
  const d = await q(sb.rpc("aud_painel"));
  cab(c, "Auditoria 360°", "Verifica cada setor, mostra a prova e acompanha até resolver.", liaBt("Verificar agora", "", async () => { const r = await q(sb.rpc("aud_rodar_agora")); toast(r.ocupada ? "Já há uma verificação em andamento." : "Verificado: " + N(r.novas) + (r.novas === 1 ? " nova, " : " novas, ") + N(r.resolvidas) + (r.resolvidas === 1 ? " resolvida" : " resolvidas") + (r.erros ? ", " + N(r.erros) + " com erro" : "") + "."); await reabrir(); }));
  const n = { ocorrencias: d.ocorrencias.filter(audAberta).length };

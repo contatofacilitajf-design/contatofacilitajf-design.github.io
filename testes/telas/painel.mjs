@@ -110,7 +110,7 @@ async function telas(app, papel, tam, falta) {
     await p.getByRole("tab", { name: "Ajustes" }).click(); await p.getByLabel("Chave da Anthropic").fill("errada"); await p.locator(".lia-p button").click(); await p.getByText("Cole a chave inteira").waitFor(); assert.equal(await chamou("salvar_segredo"), undefined);
   }
   if (papel === "admin" && !antigo) { // Auditoria 360°
-    await p.evaluate(() => { document.querySelectorAll(".ovl").forEach((o) => o.remove()); return abrir("auditoria"); });
+    await p.evaluate(() => { document.querySelectorAll(".ovl").forEach((o) => o.remove()); return abrir("auditoria360"); });
     const conta = (n) => p.evaluate((x) => window.RPCS.filter((r) => r[0] === x).map((r) => r[1]), n), tela = p.locator("#tela");
     for (const aba of ["Ocorrências", "Setores", "Inventário", "Relatórios", "Regras", "Ajustes", "Painel"]) {
       await p.getByRole("tab", { name: aba }).click(); await p.waitForFunction((a) => document.querySelector("#tela .chip.on")?.textContent.startsWith(a) && document.querySelectorAll("#tela .card").length, aba); await p.evaluate(() => document.querySelectorAll("#tela details").forEach((d, i) => { d.open = i < 3; })); await p.waitForTimeout(80);
