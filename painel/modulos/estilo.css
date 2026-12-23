@@ -405,3 +405,5 @@ details.lia-g{border-bottom:1px solid var(--line)}details.lia-g:last-child{borde
 .wa-lia b{display:flex;align-items:center;gap:6px;font-size:13px}
 .wa-lia b svg{width:15px;height:15px}
 .wa-lia p{margin:6px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
+/* Auditoria 360° */
+.aud-o>summary{line-height:1.7}.aud-o .lia-d{gap:0}.aud-o .lia-d dt{margin-top:10px}.aud-o>summary .pill:first-child{margin-left:0!important}.aud-o>.chips{margin:10px 0 16px}.aud-m .lia-r .inp{width:min(240px,50vw)}.aud-m .lia-r[hidden]{display:none}.aud-h{margin:0;padding-left:18px;display:grid;gap:8px;overflow-wrap:anywhere}.aud-h small{color:var(--mut)}
