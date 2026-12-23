@@ -20,7 +20,7 @@
 | A LIA responde pelo robô: migração 15 e função `lia` (nova versão) | Testado em banco isolado e com a IA simulada. Não está no ar. Entra desligada (`lia_responde` = nao); falta o robô passar a chamar e a chave da Anthropic |
 | Aprovar um cartão da LIA envia a mensagem na hora ou põe na fila: migração 14 | No ar desde 22/12, 23h30 (conferido função por função com o testado). |
 | Radar de demanda por bairro e recuperação de pedidos não terminados: migração 13 | No ar desde 22/12, 23h30 (conferido função por função com o testado). |
-| Envio automático da LIA: migração 12, `lia.js` e `estilo.css` | No ar desde 22/12, 23h30 (conferido função por função com o testado). Desligado até a mensagem de teste chegar; depois, ligar com 5 por dia. As migrações 12, 13, 14 e 16 entraram juntas, com os nomes `lia_modelos`, `lia_completa_autorizar` e `lia_registros_protegidos`. A 15 ficou de fora: troca uma restrição, o Supabase pede confirmação e o aplicativo do iPhone não mostra esse pedido |
+| Envio automático da LIA: migração 12, `lia.js` e `estilo.css` | No ar desde 22/12, 23h30 (conferido função por função com o testado). Ligado em 22/12, 23h32, com 5 por dia (robô 15), depois de a mensagem de teste ser lida. As migrações 12, 13, 14 e 16 entraram juntas, com os nomes `lia_modelos`, `lia_completa_autorizar` e `lia_registros_protegidos`. A 15 ficou de fora: troca uma restrição, o Supabase pede confirmação e o aplicativo do iPhone não mostra esse pedido |
 | Conferência de assinatura do webhook | No ar em observação desde 22/12 (robô, desde a versão 36). Falta guardar `META_APP_SECRET` |
 
 As migrações 06, 08, 09 e 10 são da LIA. Em produção, a 08 aparece em três partes (`lia_gestao_1` a `lia_gestao_3`), com o mesmo conteúdo do arquivo.
