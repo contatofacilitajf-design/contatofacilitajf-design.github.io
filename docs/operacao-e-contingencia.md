@@ -75,6 +75,15 @@ Das 23h16 de 21/12 às 7h de 22/12, cerca de 70% das execuções automáticas n�
 - **Chave:** `lia_api_key`, separada de `ia_api_key`. Assim, ligar a conversa da LIA não liga a inteligência artificial do robô de WhatsApp.
 - **Gasto:** limite por dia em Ajustes (começa em US$ 2). A pergunta em andamento pode passar um pouco do limite; a próxima é recusada.
 
+## Auditoria 360°
+- Migração `20261223010100_auditoria_360.sql`: só cria tabelas e funções `aud_*`. Em produção desde 23/12/2026, aplicada em seis partes (`auditoria_360_1_tabelas` a `auditoria_360_5_tela`) com as mesmas funções deste arquivo. Primeira verificação: 44 de 47 regras rodaram, 3 sem dados, nenhuma com erro.
+- Roda todo dia às 6h20 (`auditoria-360`). O horário e o liga e desliga ficam em Auditoria 360° > Ajustes. Para parar: desligar em Ajustes ou `cron.unschedule('auditoria-360')`. Para desfazer: `supabase/rollback/20261223010100_auditoria_360.sql`, que mantém o histórico.
+- Cada regra é um ramo de `aud_checa`. Para criar uma: incluir a linha em `aud_regras`, o ramo na função e um caso em `testes/banco/12_testes_auditoria.sql`.
+- Problemas P0 a P2 viram tarefa na LIA com chave `auditoria:`. Achados da LIA aparecem na auditoria, sem tarefa repetida.
+- Só uma nova verificação marca como resolvido. Regra com erro, desligada ou sem dados nunca resolve nada.
+- `aud_historico` não aceita mudança nem exclusão pelo sistema. As tabelas `aud_*` ainda não entram no backup semanal.
+- Não envia WhatsApp, não paga, não exclui e não muda cadastro. Problema novo P0 ou P1 da rotina manda um e-mail para a administração.
+
 ## Conferência das mensagens da Meta
 `supabase/functions/robo-whatsapp/webhook-assinatura.patch` liga a conferência de assinatura do webhook do WhatsApp.
 1. Guardar a chave secreta do aplicativo da Meta como `META_APP_SECRET` nos segredos das Edge Functions do Supabase. Nunca no repositório, na tabela `config` ou em conversa.
@@ -83,6 +92,7 @@ Das 23h16 de 21/12 às 7h de 22/12, cerca de 70% das execuções automáticas n�
 4. Voltar atrás: apagar o valor `exigir`, o que devolve o modo de observação na hora.
 
 ## Ainda não testado
+- Tela da Auditoria 360° com um login real de administração (a função da tela foi conferida no banco real com a permissão de uma conta de administração).
 - Conversa da LIA com a inteligência artificial real (falta a chave).
 - Tela da LIA com um login real de administração (as funções foram conferidas no banco real com a permissão de uma conta de administração).
 - Restauração completa de um backup em um banco vazio.
