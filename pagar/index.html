@@ -9,7 +9,9 @@ const fala=(h)=>{m.innerHTML=h+'<p>Dúvidas: <a href="https://wa.me/553298806221
 if(!/^[a-f0-9]{12,40}$/.test(t)){fala("<p>Este link de pagamento está incompleto. Peça um novo para a equipe da Facilita JF pelo WhatsApp (32) 98806-2217.</p>");return;}
 try{const r=await fetch("https://xykztgmsdsztlljkruqx.supabase.co/functions/v1/abacate-pay?acao=link",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t})});
 const j=await r.json();
-if(j.url){m.innerHTML='<p><strong>1º mês por R$ 9,90</strong>, já com o desconto de Profissional Fundador.</p><p>Depois, R$ 29,90 por mês. Sem fidelidade, cancele quando quiser.</p><a class="b" href="'+encodeURI(j.url)+'">Ir para o pagamento seguro</a><p style="font-size:.85rem;color:#6b7280;margin-top:14px">🔒 Pagamento seguro.</p>';setTimeout(()=>location.href=j.url,2500);return;}
+if(j.url){const v=Number(j.valor)>0?"R$ "+Number(j.valor).toFixed(2).replace(".",","):""; // o preço vem do servidor, igual ao cobrado
+const preco=v&&j.primeiro===true?'<p><strong>1º mês por '+v+'</strong>, já com o desconto de Profissional Fundador.</p><p>Depois, R$ 29,90 por mês. Sem fidelidade, cancele quando quiser.</p>':v?'<p><strong>Mensalidade: '+v+'</strong></p><p>Sem fidelidade, cancele quando quiser.</p>':'<p>Confira o valor na próxima tela, antes de pagar.</p><p>Sem fidelidade, cancele quando quiser.</p>';
+m.innerHTML=preco+'<a class="b" href="'+encodeURI(j.url)+'">Ir para o pagamento seguro</a><p style="font-size:.85rem;color:#6b7280;margin-top:14px">🔒 Pagamento seguro.</p>';setTimeout(()=>location.href=j.url,2500);return;}
 if(j.erro==="pago"){fala("<p><strong>Seu pagamento já está confirmado.</strong> Obrigada!</p>");return;}
 fala("<p>Não consegui abrir o pagamento agora ("+String(j.erro||"erro").replace(/[<>&]/g,"")+"). Tente de novo em alguns minutos.</p>");
 }catch(e){fala("<p>Sem conexão. Tente de novo em alguns minutos.</p>");}})();
