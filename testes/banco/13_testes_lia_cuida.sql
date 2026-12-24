@@ -49,6 +49,8 @@ create table com_segredo(id int primary key, api_key text); create table sem_cha
 insert into com_segredo values (1,'x'); insert into sem_chave values (1); insert into nova_boa values (1,2); insert into bkp_velha values (1); analyze com_segredo; analyze sem_chave; analyze nova_boa; analyze bkp_velha;
 \i :raiz/supabase/migrations/20261224120100_lia_cuida.sql
 \i :raiz/supabase/migrations/20261224120100_lia_cuida.sql
+\i :raiz/supabase/migrations/20261224123000_lia_cuida_ajustes.sql
+\i :raiz/supabase/migrations/20261224123000_lia_cuida_ajustes.sql
 do $$ declare t text; begin for t in select relname from pg_class where relnamespace='public'::regnamespace and relkind='r' loop execute format('alter table %I enable row level security', t); end loop; end $$;
 
 insert into leads(id,nome,primeiro,categoria,sub,tel,bairro,status,temperatura,assumir,atualizado) values
@@ -85,6 +87,10 @@ select lia_cuidar(); select confere('rodar de novo não repete pedido de aprova�
 update lia_aprovacoes set situacao='recusada'; select lia_cuidar(); select confere('recusou: não insiste por 7 dias', (select count(*)=1 from lia_aprovacoes) and (tar('tec_whatsapp_entrega')).dono='espera');
 update config set valor='15' where chave='robo_limite_dia'; update lia_tarefas set vence=current_date-5 where chave='auditoria:tec_whatsapp_entrega:7dias'; select lia_cuidar();
 select confere('limite baixo: só acompanha e não vira atraso', (tar('tec_whatsapp_entrega')).dono='espera' and (tar('tec_whatsapp_entrega')).vence>=current_date-1);
+create table nova_dois(id int primary key); insert into nova_dois values (1); analyze nova_dois; alter table nova_dois enable row level security; analyze com_segredo; analyze sem_chave; select aud_rodar('rotina');
+create table nova_tres(id int primary key); insert into nova_tres values (1); analyze nova_tres; alter table nova_tres enable row level security; select lia_cuidar();
+select confere('age sobre a lista de agora, não a da manhã', exists(select 1 from backup_extra where tabela='nova_dois') and exists(select 1 from backup_extra where tabela='nova_tres')); create table n_at as select count(*) n from lia_atividades where acao='Incluiu no backup'; alter table n_at enable row level security; select lia_cuidar();
+select confere('sem novidade, não registra de novo', (select count(*) from lia_atividades where acao='Incluiu no backup')=(select n from n_at));
 -- decisão da pessoa com um toque
 drop table bkp_velha; select aud_rodar('rotina'); select lia_cuidar();
 select confere('sumiço pede só um toque', (tar('sft_item_sumiu')).acao='proposito' and (tar('sft_item_sumiu')).dono='voce');
@@ -92,6 +98,9 @@ set teste.uid='00000000-0000-0000-0000-000000000003'; select nega('select lia_ta
 set teste.uid='00000000-0000-0000-0000-000000000001'; select nega('select lia_tarefa_proposito((tar(''tec_whatsapp_entrega'')).id)','essa tarefa já saiu%','outra tarefa não se encerra por aqui');
 create table idt as select (tar('sft_item_sumiu')).id; alter table idt enable row level security; select lia_tarefa_proposito((select id from idt));
 select confere('foi de propósito: fecha e guarda quem decidiu', (select situacao='cancelada' and encerrada_por is not null from lia_tarefas where id=(select id from idt)) and exists(select 1 from aud_historico where acao='Risco aceito' and por is not null));
+insert into leads(id,nome,categoria,tel,status) values ('R1','R','x','32977770001','numero-errado'),('R2','R','x','32977770001','numero-errado');
+select confere('telefone repetido só entre cadastros encerrados não incomoda', not exists(select 1 from lia_achados_calc() where chave='cadastros_repetidos'));
+update leads set status='interessado' where id='R2'; select confere('com um cadastro ativo, avisa', exists(select 1 from lia_achados_calc() where chave='cadastros_repetidos'));
 -- tarefa criada de um achado passa a ser acompanhada
 insert into lia_achados(chave,tipo,nivel,titulo,impacto,sugestao,situacao) values ('cadastros_repetidos','problema','medio','1 telefone repetido','x','y','aberto'); insert into lia_tarefas(titulo) values ('1 telefone repetido'),('Comprar café'); select lia_cuidar();
 select confere('adota a tarefa do achado e não toca na tarefa da pessoa', (select chave='achado:cadastros_repetidos' and dono='voce' from lia_tarefas where titulo='1 telefone repetido') and (select chave is null and dono is null and situacao='aberta' from lia_tarefas where titulo='Comprar café'));

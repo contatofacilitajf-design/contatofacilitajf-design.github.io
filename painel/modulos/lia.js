@@ -219,7 +219,11 @@ function liaTarefas(c, p) {
    sua ? h("div", { class: "chips" }, x.acao === "proposito" ? liaBt("Foi de propósito", "green", liaFaz("lia_tarefa_proposito", { p_id: x.id }, "Anotado. A tarefa saiu da lista.")) : null, ir ? liaBt(ir[0], "", ir[1]) : null,
     x.acao === "proposito" ? null : liaBt("Feita", ir ? "sec" : "green", liaFaz("lia_tarefa_situacao", { p_id: x.id, p_situacao: "feita" }, "Tarefa feita.")), liaBt("Cancelar", "sec", liaFaz("lia_tarefa_situacao", { p_id: x.id, p_situacao: "cancelada" }))) : null); };
  const suas = ab.filter(liaSua), dela = ab.filter((x) => x.dono === "lia"), espera = ab.filter((x) => x.dono === "espera");
- c.append(liaCard("clip", "Precisa de você", form, suas.length ? suas.map(linha) : vazio("Nada depende de você agora.", "A LIA cuida do resto e avisa aqui quando precisar de uma decisão.")));
+ /* vários sumiços de uma vez costumam ser a mesma limpeza: uma decisão só, com a lista à vista */
+ const sumiu = suas.filter((x) => x.acao === "proposito"), junta = sumiu.length > 1 ? h("div", { class: "lia-s" }, h("div", { class: "lia-t" }, h("b", { text: N(sumiu.length) + " itens sumiram do sistema" })), h("p", { text: "Foi você quem mandou retirar? Se foi, um toque encerra todos." }),
+  h("details", { class: "lia-g" }, h("summary", null, "Ver a lista"), h("ul", null, sumiu.map((x) => h("li", { text: x.titulo.replace("Sumiu do sistema: ", "") })))),
+  h("div", { class: "chips", style: "margin-top:12px" }, liaBt("Foi de propósito, encerrar todos", "green", async () => { for (const x of sumiu) await q(sb.rpc("lia_tarefa_proposito", { p_id: x.id })); toast("Anotado. As tarefas saíram da lista."); await reabrir(); }))) : null;
+ c.append(liaCard("clip", "Precisa de você", form, suas.length ? [junta, suas.filter((x) => !junta || x.acao !== "proposito").map(linha)] : vazio("Nada depende de você agora.", "A LIA cuida do resto e avisa aqui quando precisar de uma decisão.")));
  if (dela.length) c.append(liaCard("refresh", "A LIA está cuidando", dela.map(linha)));
  if (espera.length) c.append(liaCard("clock", "A LIA está acompanhando", espera.map(linha)));
  if (fe.length) c.append(liaCard("check", "Encerradas nos últimos 14 dias", tabela([["Tarefa", (x) => x.titulo], ["Situação", (x) => pill(x.situacao === "feita" ? "Feita" : "Cancelada", x.situacao === "feita" ? "verde" : "cinza")], ["Resultado", (x) => x.resultado], ["Quando", (x) => DT(x.encerrada_em)]], fe)));
