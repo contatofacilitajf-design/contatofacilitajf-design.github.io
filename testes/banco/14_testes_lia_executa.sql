@@ -14,6 +14,8 @@ begin
 end $f$;
 \i :raiz/supabase/migrations/20261224130100_lia_executa.sql
 \i :raiz/supabase/migrations/20261224130100_lia_executa.sql
+\i :raiz/supabase/migrations/20261224131500_lia_executa_ordem.sql
+\i :raiz/supabase/migrations/20261224131500_lia_executa_ordem.sql
 set teste.uid='00000000-0000-0000-0000-000000000001';
 update config set valor='15' where chave='robo_limite_dia'; insert into config values ('robo_prioridade_sub',''),('robo_categorias','Casa;Fretes') on conflict (chave) do update set valor=excluded.valor;
 insert into leads(id,nome,categoria,sub,tel,tipo,status) select 'm'||n,'M','Casa','montagem de móveis','3298'||(1000000+n),'MEI/individual','novo' from generate_series(1,30) n;
@@ -28,6 +30,7 @@ insert into mensagens(lead_id,telefone,direcao,situacao,modelo,texto) select 'f'
 select confere('depois passa a vez', lia_prioridade_servico()='mudou: montagem de móveis');
 insert into mensagens(lead_id,telefone,direcao,situacao,modelo,texto) select 'm'||n,'y'||n,'enviada','read','fj_abordagem_3','oi' from generate_series(1,12) n;
 select confere('no limite do dia não mexe', lia_prioridade_servico()='limite do dia'); select confere('nenhum limite mudou', (select valor='15' from config where chave='robo_limite_dia'));
+insert into lia_tarefas(titulo,origem,chave,situacao) values ('Teste de ordem','rotina','achado:demanda:Montador','aberta'); select confere('serviço com tarefa aberta passa na frente', lia_prioridade_servico(true) like '%montagem de móveis'); update lia_tarefas set situacao='cancelada' where titulo='Teste de ordem';
 insert into mensagens(telefone,direcao,situacao,modelo,texto) values ('a1','enviada','failed','fj_pedido_lista','[pedido para a lista #203] frete'),('a2','enviada','read','fj_pedido_lista','[pedido #203 · frio] Ana'),('a3','enviada','read','fj_pedido_lista','[pedido #2031 · frio] Ana');
 insert into lia_achados(chave,tipo,nivel,titulo,impacto,sugestao,situacao) values ('demanda:Frete','oportunidade','medio','1 pedido de Frete','x','y','aberto'),('saude:pedidos','problema','medio','1 pedido parado','x','y','aberto'),('demanda:Fotógrafo','oportunidade','medio','1 pedido de Fotógrafo','x','y','aberto'),('saude:whatsapp','problema','medio','23% não entregues','x','y','aberto');
 update config set valor='25' where chave='divulgacao_limite_dia';
