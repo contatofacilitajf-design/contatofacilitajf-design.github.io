@@ -1,6 +1,40 @@
 "use strict";
 /* ---------- 9. Prospecção e CRM ---------- */
+/* andamento de hoje: quantas já saíram, quantas faltam e, se nada estiver saindo, por quê */
+const MOTIVO_ENVIO = {
+ pausado: () => "Pausado. Toque em Salvar para ligar.",
+ limite: () => "Terminou por hoje: chegou à quantidade do dia.",
+ horario: (d) => "Fora do horário. Envia das " + d.das + "h às " + d.ate + "h.",
+ sem_noticia: () => "O robô não deu sinal nos últimos 30 minutos.",
+ sem_confirmado: () => "Nenhum contato novo tem o WhatsApp confirmado, e o robô só manda para número confirmado.",
+ limite_zero: (d) => d.seguro ? "O modo seguro está com limite 0 por dia. A quantidade salva abaixo não vale enquanto ele estiver ligado." : "A quantidade por dia está em 0.",
+ devolucoes: (d) => d.voltaram + " dos últimos " + d.dos + " e-mails voltaram. O envio espera até ficar em 10% ou menos.",
+ fila_vazia: () => "Não há mais contatos para receber.",
+ rodadas: () => "Envia em três rodadas: " + DIV_CLIENTES.horas.join(", ") + ".",
+ fim_do_dia: () => "As rodadas de hoje terminaram. Volta amanhã às " + DIV_CLIENTES.horas[0] + "."
+};
+function painelEnvio(fem) {
+ const num = h("b"), pct = h("b"), ok = h("span", { class: "ok" }), ruim = h("span", { class: "ruim" }), st = h("span", { class: "pill p-cinza", text: "Consultando…" }), txt = h("div", { class: "msg" }), det = h("div", { class: "msg" });
+ const barra = h("div", { class: "env-b", role: "progressbar", "aria-label": "Envios de hoje", "aria-valuemin": "0", "aria-valuemax": "100" }, ok, ruim);
+ const el = h("div", { class: "env" }, h("div", { class: "env-t" }, num, pct), barra, st, txt, det);
+ el.pinta = (d) => { const L = d.limite, p = (n) => L > 0 ? Math.min(100, n / L * 100) : 0, v = Math.round(p(d.enviadas));
+  num.textContent = N(d.enviadas) + " de " + N(L) + (fem ? " enviadas hoje" : " enviados hoje"); pct.textContent = v + "%";
+  ok.style.width = p(d.enviadas) + "%"; ruim.style.width = Math.max(0, p(d.usadas) - p(d.enviadas)) + "%"; barra.setAttribute("aria-valuenow", v);
+  const m = d.motivo, fim = m === "limite", espera = ["horario", "rodadas", "fim_do_dia"].includes(m);
+  st.className = "pill p-" + (!m || fim ? "verde" : espera ? "cinza" : "vermelho"); st.textContent = !m ? "Enviando" : fim ? "Concluído hoje" : espera ? "Aguardando horário" : m === "pausado" ? "Pausado" : "Parado";
+  txt.textContent = m ? (Object.hasOwn(MOTIVO_ENVIO, m) ? MOTIVO_ENVIO[m](d) : "Motivo: " + m + ".") : (fem ? "Faltam " + N(Math.max(0, L - d.usadas)) + " mensagens." : "Faltam " + N(Math.max(0, L - d.usadas)) + " e-mails.");
+  det.textContent = [d.ultimo ? "Último envio " + ha(d.ultimo).toLowerCase() : "Nenhum envio hoje", d.falhas ? N(d.falhas) + (fem ? " não entregues" : " voltaram ou falharam") : ""].filter(Boolean).join(" · "); };
+ el.falha = () => { st.className = "pill p-cinza"; st.textContent = "Sem atualização"; txt.textContent = "Não consegui consultar agora. Tento de novo em alguns segundos."; };
+ return el;
+}
+/* atualiza sozinho a cada 10 segundos enquanto o cartão está na tela */
+function acompanhaEnvio(card, atualiza) {
+ atualiza(); const timer = setInterval(() => { if (!card.isConnected) return clearInterval(timer); if (document.visibilityState === "visible") atualiza(); }, 10000);
+ return card;
+}
 async function cardSegmento() {
+ const prog = { WhatsApp: painelEnvio(true), "E-mail": painelEnvio(false) };
+ const atualiza = async () => { try { const r = await q(sb.rpc("progresso_envios")); prog.WhatsApp.pinta(r.whatsapp); prog["E-mail"].pinta(r.email); return r; } catch (_) { prog.WhatsApp.falha(); prog["E-mail"].falha(); } };
  const [segs, cf] = await Promise.all([q(sb.rpc("segmentos_prospeccao")).catch(() => []), q(sb.from("config").select("chave,valor").in("chave", ["robo_prioridade_sub", "robo_limite_dia", "robo_ligado", "email_segmento", "email_prosp_limite", "email_prosp_ligado"]))]);
  const C = Object.fromEntries(cf.map((x) => [x.chave, x.valor]));
  const bloco = (canal, chSeg, chQtd, chLig, campo, rot) => {
@@ -18,17 +52,19 @@ async function cardSegmento() {
    if (!confirm(canal + ": " + (sel.value ? "segmento “" + sel.value + "”" : "todos os segmentos") + ", " + n + " por dia. Confirmar?")) return;
    try { const r = await q(sb.rpc("salvar_segmento", { p_canal: canal === "WhatsApp" ? "whatsapp" : "email", p_sub: sel.value, p_qtd: n }));
     if (r && r !== "ok") { toast(canal + ": " + r); st.textContent = r; return; }
-    st.textContent = canal + " ligado, mandando para " + (sel.value ? "“" + sel.value + "”" : "todos os segmentos") + ", até " + n + " por dia.";
-    toast(canal + ": salvo e os envios já começaram."); } catch (e) { erro(e); } };
-  return h("div", { class: "fld", style: "margin:0" }, h("h4", { text: rot, style: "margin:0 0 8px" }),
+    st.textContent = canal + " salvo para " + (sel.value ? "“" + sel.value + "”" : "todos os segmentos") + ", até " + n + " por dia.";
+    const a = await atualiza(), m = a && a[canal === "WhatsApp" ? "whatsapp" : "email"].motivo;
+    toast(canal + ": salvo." + (!a ? "" : !m ? " Os envios estão saindo." : m === "horario" ? " Começa no próximo horário." : m === "limite" ? " A quantidade de hoje já foi atingida." : " Mas nada está saindo: veja o motivo na barra.")); } catch (e) { erro(e); } };
+  return h("div", { class: "fld", style: "margin:0" }, h("h4", { text: rot, style: "margin:0 0 8px" }), prog[canal],
    h("label", { text: "Segmento (contatos disponíveis)" }), sel,
    h("label", { text: "Quantidade por dia", style: "margin-top:8px;display:block" }), h("div", { style: "display:flex;gap:8px;align-items:center" }, qtd, bt), st);
  };
- return h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("target"), "O que trabalhar agora")),
-  h("p", { class: "msg", style: "margin:0 0 12px", text: "Escolha o segmento e quantos contatos por dia. Ao salvar, os envios começam na hora e seguem ao longo do dia, dentro do horário, até a quantidade. Com um segmento escolhido, o robô manda só para ele; quando o segmento acabar, ele pausa e te avisa por e-mail." }),
-  h("div", { class: "grid2 ed-g", style: "display:grid;grid-template-columns:1fr 1fr;gap:18px" },
+ const card = h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("target"), "O que trabalhar agora")),
+  h("p", { class: "msg", style: "margin:0 0 12px", text: "Escolha o segmento e quantos contatos por dia. Os envios seguem ao longo do dia, dentro do horário, até a quantidade. A barra se atualiza sozinha a cada 10 segundos. Com um segmento escolhido, o robô manda só para ele; quando o segmento acabar, ele pausa e te avisa por e-mail." }),
+  h("div", { class: "grid2 ed-g seg-g", style: "display:grid;grid-template-columns:1fr 1fr;gap:18px" },
    bloco("WhatsApp", "robo_prioridade_sub", "robo_limite_dia", "robo_ligado", "whatsapp", "WhatsApp (robô)"),
    bloco("E-mail", "email_segmento", "email_prosp_limite", "email_prosp_ligado", "email", "E-mail de prospecção")));
+ return acompanhaEnvio(card, atualiza);
 }
 TELAS.prospeccao = async (c) => {
  const st = await q(sb.rpc("resumo_status")); const cont = {}; st.filter((r) => r.categoria !== "Cliente (pedido de serviço)").forEach((r) => cont[r.status] = (cont[r.status] || 0) + Number(r.n));
@@ -77,23 +113,25 @@ async function cardClientesDia() {
  let ligada = (C.divulgacao_contatos_ligada || "sim") === "sim", max = lim == null || lim === "" ? DIV_CLIENTES.teto : Math.min(DIV_CLIENTES.teto, Number(lim) || 0);
  const dias = Array.from({ length: 7 }, (_, i) => DIA_SP(Date.now() - i * 864e5)); const D = Object.fromEntries(dias.map((d) => [d, { ok: 0, falhou: 0 }]));
  env.forEach((x) => { const d = D[DIA_SP(x.criado)]; if (d) d[/fail|falhou/.test(x.situacao || "") ? "falhou" : "ok"]++; });
- const hoje = D[dias[0]], st = h("div", { class: "msg" }), maxV = h("div", { class: "v" }), pausa = h("button", { class: "btn sm sec", type: "button" }), bt = h("button", { class: "btn sm", type: "button" }, ic("check"), "Salvar");
+ const st = h("div", { class: "msg" }), pausa = h("button", { class: "btn sm sec", type: "button" }), bt = h("button", { class: "btn sm", type: "button" }, ic("check"), "Salvar");
  const qtd = h("input", { class: "inp", type: "number", min: "0", max: String(DIV_CLIENTES.teto), inputmode: "numeric", value: String(max), id: "qtdClientes" });
- const pinta = () => { st.textContent = ligada ? "WhatsApp ligado: até " + max + " por dia, divididas entre " + DIV_CLIENTES.horas.join(", ") + "." : "WhatsApp pausado. Ao salvar, ele liga de novo."; pausa.hidden = !ligada; pausa.textContent = "Pausar"; maxV.textContent = N(ligada ? max : 0); };
+ const prog = painelEnvio(true), atualiza = async () => { try { prog.pinta(await q(sb.rpc("progresso_clientes"))); } catch (_) { prog.falha(); } };
+ const pinta = () => { st.textContent = ligada ? "WhatsApp ligado: até " + max + " por dia, divididas entre " + DIV_CLIENTES.horas.join(", ") + "." : "WhatsApp pausado. Ao salvar, ele liga de novo."; pausa.hidden = !ligada; pausa.textContent = "Pausar"; };
  const grava = async (linhas) => { bt.disabled = pausa.disabled = true; try { await q(sb.from("config").upsert(linhas, { onConflict: "chave" })); return true; } catch (e) { erro(e); return false; } finally { bt.disabled = pausa.disabled = false; } };
  bt.onclick = async () => { const n = Number(qtd.value);
   if (qtd.value.trim() === "" || !Number.isInteger(n) || n < 0 || n > DIV_CLIENTES.teto) return toast("Quantidade por dia entre 0 e " + DIV_CLIENTES.teto + ".");
   if (!confirm(n ? "WhatsApp: até " + n + " clientes novos por dia. Confirmar?" : "Com 0, o envio para clientes fica pausado. Confirmar?")) return;
-  if (await grava([...(n ? [{ chave: "divulgacao_limite_dia", valor: String(n) }] : []), { chave: "divulgacao_contatos_ligada", valor: n ? "sim" : "nao" }])) { ligada = n > 0; if (n) max = n; pinta(); toast(n ? "Salvo: até " + n + " por dia." : "Envio pausado."); } };
- pausa.onclick = async () => { if (!confirm("Pausar o envio para novos clientes?")) return; if (await grava([{ chave: "divulgacao_contatos_ligada", valor: "nao" }])) { ligada = false; pinta(); toast("Envio pausado."); } };
+  if (await grava([...(n ? [{ chave: "divulgacao_limite_dia", valor: String(n) }] : []), { chave: "divulgacao_contatos_ligada", valor: n ? "sim" : "nao" }])) { ligada = n > 0; if (n) max = n; pinta(); atualiza(); toast(n ? "Salvo: até " + n + " por dia." : "Envio pausado."); } };
+ pausa.onclick = async () => { if (!confirm("Pausar o envio para novos clientes?")) return; if (await grava([{ chave: "divulgacao_contatos_ligada", valor: "nao" }])) { ligada = false; pinta(); atualiza(); toast("Envio pausado."); } };
  pinta();
- return h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("target"), "O que trabalhar agora")),
-  h("p", { class: "msg", style: "margin:0 0 12px", text: "Escolha quantos contatos novos recebem a apresentação da Facilita JF por dia. A lista são os contatos da agenda. Os envios saem às " + DIV_CLIENTES.horas.join(", ") + "." }),
-  h("div", { class: "mini" }, [["Enviadas hoje", hoje.ok], ["Máximo por dia", maxV], ["Na fila", fila], ["Fora da fila", fora], ["Falharam hoje", hoje.falhou]].map(([l, v]) => h("div", { class: "mk" }, v instanceof Node ? v : h("div", { class: "v", text: N(v) }), h("div", { class: "l", text: l })))),
-  h("div", { class: "fld", style: "margin:14px 0" }, h("h4", { text: "WhatsApp (robô)", style: "margin:0 0 8px" }), h("label", { for: "qtdClientes", text: "Quantidade por dia (até " + DIV_CLIENTES.teto + ")" }),
-   h("div", { style: "display:flex;gap:8px;align-items:center;max-width:460px" }, qtd, bt, pausa), st),
+ const card = h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("target"), "O que trabalhar agora")),
+  h("p", { class: "msg", style: "margin:0 0 12px", text: "Escolha quantos contatos novos recebem a apresentação da Facilita JF por dia. A lista são os contatos da agenda. Os envios saem às " + DIV_CLIENTES.horas.join(", ") + ". A barra se atualiza sozinha a cada 10 segundos." }),
+  h("div", { class: "seg-g" }, h("div", { class: "fld", style: "margin:0 0 14px" }, h("h4", { text: "WhatsApp (robô)", style: "margin:0 0 8px" }), prog, h("label", { for: "qtdClientes", text: "Quantidade por dia (até " + DIV_CLIENTES.teto + ")" }),
+   h("div", { style: "display:flex;gap:8px;align-items:center;max-width:460px" }, qtd, bt, pausa), st)),
+  h("div", { class: "msg", style: "margin:0 0 14px", text: N(fila) + " contatos na fila · " + N(fora) + " fora da fila" }),
   h("h4", { text: "Enviadas nos últimos 7 dias", style: "margin:0 0 8px" }),
   h("div", { class: "funil" }, dias.map((d) => h("div", { class: "fb" }, h("span", { text: d.slice(8) + "/" + d.slice(5, 7) + (d === dias[0] ? " (hoje)" : "") }), h("span", { class: "bar" }, h("span", { style: "width:" + Math.min(100, D[d].ok / DIV_CLIENTES.teto * 100) + "%" })), h("b", { text: N(D[d].ok) })))));
+ return acompanhaEnvio(card, atualiza);
 }
 TELAS.funil_clientes = async (c) => {
  const etapas = [["apresentacao", "Apresentação enviada", "azul"], ["novo", "Novos contatos", "cinza"], ["primeira_mensagem", "1ª mensagem enviada", "azul"], ["coleta_pedido", "Coletando o pedido", "amarelo"], ["pedido_estruturado", "Pedido estruturado", "roxo"], ["em_atendimento", "Em atendimento", "verde"], ["concluido", "Concluídos", "verde"], ["cancelado", "Cancelados", "vermelho"], ["nao_contatar", "Não contatar", "vermelho"]];
