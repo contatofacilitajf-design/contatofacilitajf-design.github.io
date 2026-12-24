@@ -3,8 +3,8 @@
 TELAS.visao = async (c) => {
  /* tudo de uma vez, em vez de uma consulta esperar a outra */
  const pAnalise = q(sb.rpc("analise_prospeccao", { dias: 30 })).catch((e) => { console.warn("Análise de prospecção indisponível", e); return null; });
- const pStatus = q(sb.rpc("resumo_status")), pPeds = q(sb.from("envios").select("id,criado,dados,etapa").eq("tipo", "pedido").is("apagado_em", null).not("etapa", "in", "(feito,avaliado,cancelado)").order("criado", { ascending: false }).limit(5));
- pStatus.catch(() => {}); pPeds.catch(() => {}); // o erro aparece no await de cada um
+ const pPeds = q(sb.from("envios").select("id,criado,dados,etapa").eq("tipo", "pedido").is("apagado_em", null).not("etapa", "in", "(feito,avaliado,cancelado)").order("criado", { ascending: false }).limit(5));
+ pPeds.catch(() => {}); // o erro aparece no await lá embaixo
  await carregarResumo();
  if (!RES) { c.replaceChildren(vazio("Não foi possível carregar os indicadores.", "Confira a conexão e tente de novo.")); return; }
  const I = RES.indicadores, S = RES.series || [];
@@ -106,7 +106,10 @@ TELAS.visao = async (c) => {
    : vazio("Sem movimento no período.", "Pedidos, cadastros e mensagens aparecem aqui assim que chegarem."));
 
  // situação dos prestadores (dados reais por status)
- const st = await pStatus; const cont = {}; st.forEach((r) => cont[r.status] = (cont[r.status] || 0) + Number(r.n));
+ /* a análise já traz estas contagens; resumo_status lê a base inteira, então só entra se a análise falhar */
+ const cont = {};
+ if (A30) Object.assign(cont, { nosite: Number(F30.publicados || 0), assinou: Number(F30.assinantes || 0), aprovado: Number(F30.aprovados || 0), cadastro: Number(F30.cadastros || 0) });
+ else (await q(sb.rpc("resumo_status")).catch(() => [])).forEach((r) => cont[r.status] = (cont[r.status] || 0) + Number(r.n));
  const partes = [{ t: "Publicados no site", v: cont.nosite || 0, cor: "#1652F0" }, { t: "Pagantes não publicados", v: cont.assinou || 0, cor: "#12B76A" },
   { t: "Aprovados, aguardando pagamento", v: cont.aprovado || 0, cor: "#FDB022" }, { t: "Aguardando aprovação", v: (cont.cadastro || 0) + (cont.ficha || 0), cor: "#F04438" }];
  const sit = h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("ucheck"), "Situação dos prestadores")),
