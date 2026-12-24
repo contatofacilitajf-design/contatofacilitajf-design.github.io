@@ -82,6 +82,13 @@ test("backup: exige a chave, recusa config, ordena pela chave de cada tabela e o
   assert.equal(j.linhas, 2345); assert.deepEqual(ordens[0], ["conversa_cliente", "tel"]);
   assert.deepEqual(JSON.parse(gunzipSync(arqs["2026-12-27/conversa_cliente-00.json.gz"])), clientes);
 });
+test("backup: copia a tabela que a LIA incluiu, na ordem de todas as colunas da chave, e nunca a config", async () => {
+  const ordens = [], arqs = [];
+  const sb = falso({ config: [{ chave: "chave_interna", valor: "s" }], backup_extra: [{ tabela: "aud_itens", ordem: "tipo,nome" }, { tabela: "config", ordem: "chave" }], aud_itens: [{ tipo: "a", nome: "b" }] }, { ordens, storage: { from: () => ({ upload: async (p) => { arqs.push(p); return {}; } }) } });
+  const h = await carrega("backup", sb), pede = (t) => post(h, "?pasta=2026-12-27&tabela=" + t, {}, { "x-chave": "s" });
+  assert.equal((await (await pede("aud_itens")).json()).linhas, 1); assert.deepEqual(ordens, [["aud_itens", "tipo"], ["aud_itens", "nome"]]); assert.deepEqual(arqs, ["2026-12-27/aud_itens-00.json.gz"]);
+  assert.equal((await pede("config")).status, 400);
+});
 test("backup: a lista da função e a do banco são a mesma", () => {
   const ts = readFileSync(raiz + "supabase/functions/backup/index.ts", "utf8").match(/PERMITIDAS[^{]*\{([\s\S]*?)\n\};/)[1];
   const daFuncao = [...ts.matchAll(/(\w+): "/g)].map((m) => m[1]).sort();

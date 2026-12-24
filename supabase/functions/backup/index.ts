@@ -33,11 +33,14 @@ Deno.serve(async (req) => {
 
   const tabela = u.searchParams.get("tabela") || "", parte = Number(u.searchParams.get("parte") || 0);
   const pasta = /^\d{4}-\d{2}-\d{2}$/.test(u.searchParams.get("pasta") || "") ? u.searchParams.get("pasta")! : new Date().toISOString().slice(0, 10);
-  if (!Object.hasOwn(PERMITIDAS, tabela) || !Number.isInteger(parte) || parte < 0) return json(400, { erro: "tabela ou parte inválida" });
+  // tabelas criadas depois ficam em backup_extra (tabela, colunas da chave primária), que só o banco preenche
+  let ordem = Object.hasOwn(PERMITIDAS, tabela) ? PERMITIDAS[tabela] : "";
+  if (!ordem && tabela && tabela !== "config") ordem = (await sb.from("backup_extra").select("ordem").eq("tabela", tabela).maybeSingle()).data?.ordem || "";
+  if (!ordem || !Number.isInteger(parte) || parte < 0) return json(400, { erro: "tabela ou parte inválida" });
   try {
     const linhas: unknown[] = [];
     for (let de = parte * POR_PARTE; de < (parte + 1) * POR_PARTE; de += 1000) {
-      const { data, error } = await sb.from(tabela).select("*").order(PERMITIDAS[tabela]).range(de, de + 999);
+      const { data, error } = await ordem.split(",").reduce((q: any, col) => q.order(col), sb.from(tabela).select("*")).range(de, de + 999);
       if (error) throw error;
       linhas.push(...(data || []));
       if (!data || data.length < 1000) break;
