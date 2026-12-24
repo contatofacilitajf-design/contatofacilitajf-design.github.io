@@ -6,7 +6,6 @@ const MOTIVO_ENVIO = {
  limite: () => "Terminou por hoje: chegou à quantidade do dia.",
  horario: (d) => "Fora do horário. Envia das " + d.das + "h às " + d.ate + "h.",
  sem_noticia: () => "O robô não deu sinal nos últimos 30 minutos.",
- sem_confirmado: () => "Nenhum contato novo tem o WhatsApp confirmado, e o robô só manda para número confirmado.",
  limite_zero: (d) => d.seguro ? "O modo seguro está com limite 0 por dia. A quantidade salva abaixo não vale enquanto ele estiver ligado." : "A quantidade por dia está em 0.",
  devolucoes: (d) => d.voltaram + " dos últimos " + d.dos + " e-mails voltaram. O envio espera até ficar em 10% ou menos.",
  fila_vazia: () => "Não há mais contatos para receber.",
