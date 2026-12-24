@@ -1,6 +1,33 @@
 "use strict";
 /* ---------- 9. Prospecção e CRM ---------- */
+/* andamento de hoje: quantas já saíram, quantas faltam e, se nada estiver saindo, por quê */
+const MOTIVO_ENVIO = {
+ pausado: () => "Pausado. Toque em Salvar para ligar.",
+ limite: () => "Terminou por hoje: chegou à quantidade do dia.",
+ horario: (d) => "Fora do horário. Envia das " + d.das + "h às " + d.ate + "h.",
+ sem_noticia: () => "O robô não deu sinal nos últimos 30 minutos.",
+ sem_confirmado: () => "Nenhum contato novo tem o WhatsApp confirmado, e o robô só manda para número confirmado.",
+ limite_zero: (d) => d.seguro ? "O modo seguro está com limite 0 por dia. A quantidade salva abaixo não vale enquanto ele estiver ligado." : "A quantidade por dia está em 0.",
+ devolucoes: (d) => d.voltaram + " dos últimos " + d.dos + " e-mails voltaram. O envio espera até ficar em 10% ou menos.",
+ fila_vazia: () => "Não há mais contatos para receber."
+};
+function painelEnvio(fem) {
+ const num = h("b"), pct = h("b"), ok = h("span", { class: "ok" }), ruim = h("span", { class: "ruim" }), st = h("span", { class: "pill p-cinza", text: "Consultando…" }), txt = h("div", { class: "msg" }), det = h("div", { class: "msg" });
+ const barra = h("div", { class: "env-b", role: "progressbar", "aria-label": "Envios de hoje", "aria-valuemin": "0", "aria-valuemax": "100" }, ok, ruim);
+ const el = h("div", { class: "env" }, h("div", { class: "env-t" }, num, pct), barra, st, txt, det);
+ el.pinta = (d) => { const L = d.limite, p = (n) => L > 0 ? Math.min(100, n / L * 100) : 0, v = Math.round(p(d.enviadas));
+  num.textContent = N(d.enviadas) + " de " + N(L) + (fem ? " enviadas hoje" : " enviados hoje"); pct.textContent = v + "%";
+  ok.style.width = p(d.enviadas) + "%"; ruim.style.width = Math.max(0, p(d.usadas) - p(d.enviadas)) + "%"; barra.setAttribute("aria-valuenow", v);
+  const m = d.motivo, fim = m === "limite", espera = m === "horario";
+  st.className = "pill p-" + (!m || fim ? "verde" : espera ? "cinza" : "vermelho"); st.textContent = !m ? "Enviando" : fim ? "Concluído hoje" : espera ? "Aguardando horário" : m === "pausado" ? "Pausado" : "Parado";
+  txt.textContent = m ? (Object.hasOwn(MOTIVO_ENVIO, m) ? MOTIVO_ENVIO[m](d) : "Motivo: " + m + ".") : (fem ? "Faltam " + N(Math.max(0, L - d.usadas)) + " mensagens." : "Faltam " + N(Math.max(0, L - d.usadas)) + " e-mails.");
+  det.textContent = [d.ultimo ? "Último envio " + ha(d.ultimo).toLowerCase() : "Nenhum envio hoje", d.falhas ? N(d.falhas) + (fem ? " não entregues" : " voltaram ou falharam") : ""].filter(Boolean).join(" · "); };
+ el.falha = () => { st.className = "pill p-cinza"; st.textContent = "Sem atualização"; txt.textContent = "Não consegui consultar agora. Tento de novo em alguns segundos."; };
+ return el;
+}
 async function cardSegmento() {
+ const prog = { WhatsApp: painelEnvio(true), "E-mail": painelEnvio(false) };
+ const atualiza = async () => { try { const r = await q(sb.rpc("progresso_envios")); prog.WhatsApp.pinta(r.whatsapp); prog["E-mail"].pinta(r.email); return r; } catch (_) { prog.WhatsApp.falha(); prog["E-mail"].falha(); } };
  const [segs, cf] = await Promise.all([q(sb.rpc("segmentos_prospeccao")).catch(() => []), q(sb.from("config").select("chave,valor").in("chave", ["robo_prioridade_sub", "robo_limite_dia", "robo_ligado", "email_segmento", "email_prosp_limite", "email_prosp_ligado"]))]);
  const C = Object.fromEntries(cf.map((x) => [x.chave, x.valor]));
  const bloco = (canal, chSeg, chQtd, chLig, campo, rot) => {
@@ -18,17 +45,20 @@ async function cardSegmento() {
    if (!confirm(canal + ": " + (sel.value ? "segmento “" + sel.value + "”" : "todos os segmentos") + ", " + n + " por dia. Confirmar?")) return;
    try { const r = await q(sb.rpc("salvar_segmento", { p_canal: canal === "WhatsApp" ? "whatsapp" : "email", p_sub: sel.value, p_qtd: n }));
     if (r && r !== "ok") { toast(canal + ": " + r); st.textContent = r; return; }
-    st.textContent = canal + " ligado, mandando para " + (sel.value ? "“" + sel.value + "”" : "todos os segmentos") + ", até " + n + " por dia.";
-    toast(canal + ": salvo e os envios já começaram."); } catch (e) { erro(e); } };
-  return h("div", { class: "fld", style: "margin:0" }, h("h4", { text: rot, style: "margin:0 0 8px" }),
+    st.textContent = canal + " salvo para " + (sel.value ? "“" + sel.value + "”" : "todos os segmentos") + ", até " + n + " por dia.";
+    const a = await atualiza(), m = a && a[canal === "WhatsApp" ? "whatsapp" : "email"].motivo;
+    toast(canal + ": salvo." + (!a ? "" : !m ? " Os envios estão saindo." : m === "horario" ? " Começa no próximo horário." : m === "limite" ? " A quantidade de hoje já foi atingida." : " Mas nada está saindo: veja o motivo na barra.")); } catch (e) { erro(e); } };
+  return h("div", { class: "fld", style: "margin:0" }, h("h4", { text: rot, style: "margin:0 0 8px" }), prog[canal],
    h("label", { text: "Segmento (contatos disponíveis)" }), sel,
    h("label", { text: "Quantidade por dia", style: "margin-top:8px;display:block" }), h("div", { style: "display:flex;gap:8px;align-items:center" }, qtd, bt), st);
  };
- return h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("target"), "O que trabalhar agora")),
-  h("p", { class: "msg", style: "margin:0 0 12px", text: "Escolha o segmento e quantos contatos por dia. Ao salvar, os envios começam na hora e seguem ao longo do dia, dentro do horário, até a quantidade. Com um segmento escolhido, o robô manda só para ele; quando o segmento acabar, ele pausa e te avisa por e-mail." }),
-  h("div", { class: "grid2 ed-g", style: "display:grid;grid-template-columns:1fr 1fr;gap:18px" },
+ const card = h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, ic("target"), "O que trabalhar agora")),
+  h("p", { class: "msg", style: "margin:0 0 12px", text: "Escolha o segmento e quantos contatos por dia. Os envios seguem ao longo do dia, dentro do horário, até a quantidade. A barra se atualiza sozinha a cada 10 segundos. Com um segmento escolhido, o robô manda só para ele; quando o segmento acabar, ele pausa e te avisa por e-mail." }),
+  h("div", { class: "grid2 ed-g seg-g", style: "display:grid;grid-template-columns:1fr 1fr;gap:18px" },
    bloco("WhatsApp", "robo_prioridade_sub", "robo_limite_dia", "robo_ligado", "whatsapp", "WhatsApp (robô)"),
    bloco("E-mail", "email_segmento", "email_prosp_limite", "email_prosp_ligado", "email", "E-mail de prospecção")));
+ atualiza(); const timer = setInterval(() => { if (!card.isConnected) return clearInterval(timer); if (document.visibilityState === "visible") atualiza(); }, 10000);
+ return card;
 }
 TELAS.prospeccao = async (c) => {
  const st = await q(sb.rpc("resumo_status")); const cont = {}; st.filter((r) => r.categoria !== "Cliente (pedido de serviço)").forEach((r) => cont[r.status] = (cont[r.status] || 0) + Number(r.n));
