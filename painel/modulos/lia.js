@@ -131,10 +131,12 @@ function liaAuto(a) {
 }
 
 function liaHoje(c, d, p, a) {
- const graves = p.achados.filter((a) => a.situacao === "aberto" && a.nivel === "alto"), espera = p.aprovacoes.filter((a) => a.situacao === "pendente").length;
+ const dela = new Set(p.tarefas.filter((t) => t.situacao === "aberta" && !liaSua(t)).map((t) => t.titulo)), suas = p.tarefas.filter((t) => t.situacao === "aberta" && t.dono === "voce").length;
+ const graves = p.achados.filter((a) => a.situacao === "aberto" && a.nivel === "alto" && a.tipo === "problema" && !dela.has(a.titulo)), espera = p.aprovacoes.filter((a) => a.situacao === "pendente").length;
  if (p.ajustes.pausada) c.append(h("div", { class: "al medio" }, ic("alert"), "A LIA está pausada: não verifica a operação, não conversa, não envia e não propõe nada. Religue em Ajustes."));
- if (graves.length || espera) c.append(liaCard("alert", "Precisa de você", h("div", { class: "lia-al" },
-  graves.map((a) => h("button", { class: "al alto", type: "button", onclick: () => liaIr("operacao") }, ic("alert"), a.titulo)), espera ? h("button", { class: "al medio", type: "button", onclick: () => liaIr("aprovacoes") }, ic("clock"), espera + (espera === 1 ? " pedido espera" : " pedidos esperam") + " a sua aprovação") : null)));
+ if (graves.length || espera || suas) c.append(liaCard("alert", "Precisa de você", h("div", { class: "lia-al" },
+  graves.map((a) => h("button", { class: "al alto", type: "button", onclick: () => liaIr("operacao") }, ic("alert"), a.titulo)), espera ? h("button", { class: "al medio", type: "button", onclick: () => liaIr("aprovacoes") }, ic("clock"), espera + (espera === 1 ? " pedido espera" : " pedidos esperam") + " a sua aprovação") : null,
+  suas ? h("button", { class: "al medio", type: "button", onclick: () => liaIr("tarefas") }, ic("clip"), suas + (suas === 1 ? " tarefa precisa" : " tarefas precisam") + " de você. A LIA cuida das outras") : null)));
  const pergs = a.perguntas || []; if (pergs.length) c.append(liaCard("alert", "A LIA não soube responder", pergs.map(liaPergunta)));
  c.append(liaAuto(a)); const auto = Object.fromEntries(a.ligada ? a.fila.map((f) => [f.chave, f]) : []);
  const conta = h("span", { class: "pill p-azul" }), lista = h("div");
@@ -203,13 +205,27 @@ function liaOperacao(c, p) {
  c.append(liaCard("globe", "Integrações", p.integracoes.map((x) => h("div", { class: "tog" }, h("div", null, h("b", { text: x.nome }), x.ultimo ? h("div", { class: "msg", style: "margin:2px 0 0", text: x.o_que.charAt(0).toUpperCase() + x.o_que.slice(1) + ": " + DT(x.ultimo) }) : null), pill(x.ligada ? "Configurada" : "Falta configurar", x.ligada ? "verde" : "amarelo")))));
 }
 
+/* tarefa sem dono foi criada por uma pessoa ou ainda não passou pela LIA */
+const liaSua = (x) => !x.dono || x.dono === "voce";
+const LIA_LEVA = { aprovacoes: ["Ver o pedido", () => liaIr("aprovacoes")], hoje: ["Conferir", () => liaIr("hoje")], financeiro: ["Abrir Financeiro", () => abrir("financeiro")], conversas: ["Abrir conversas", () => abrir("whatsapp")], pedidos: ["Abrir pedidos", () => abrir("pedidos")] };
 function liaTarefas(c, p) {
  const t = h("input", { class: "inp", maxlength: "200", required: true, placeholder: "O que precisa ser feito", "aria-label": "Nova tarefa" }), v = h("input", { class: "inp", type: "date", "aria-label": "Prazo" }), pr = h("select", { class: "sel", "aria-label": "Prioridade" }, [[1, "Urgente"], [2, "Importante"], [3, "Quando der"]].map(([k, n]) => h("option", { value: k, selected: k === 2 }, n)));
  const form = h("form", { class: "filtros" }, t, v, pr, h("button", { class: "btn sm", type: "submit" }, ic("plus"), "Criar"));
  form.onsubmit = async (e) => { e.preventDefault(); try { await liaFaz("lia_tarefa_criar", { p_titulo: t.value.trim(), p_vence: v.value || null, p_prioridade: Number(pr.value) }, "Tarefa criada.")(); } catch (x) { erro(x); } };
  const ab = p.tarefas.filter((x) => x.situacao === "aberta"), fe = p.tarefas.filter((x) => x.situacao !== "aberta");
- c.append(liaCard("clip", "Tarefas abertas", form, ab.length ? ab.map((x) => { const k = LIA_PRIO[x.prioridade], atr = x.vence && x.vence < hojeSP(); return h("div", { class: "lia-s" }, h("div", { class: "lia-t" }, pill(k[0], k[1]), h("b", { text: x.titulo }), h("small", { class: atr ? "lia-atr" : null, text: x.vence ? (atr ? "Atrasada desde " : "Até ") + diaBR(x.vence) : "Sem prazo" })), x.detalhe ? h("p", { text: x.detalhe }) : null,
-   x.origem !== "pessoa" ? h("p", { class: "msg", text: "Criada por: " + LIA_QUEM[x.origem] }) : null, h("div", { class: "chips" }, liaBt("Feita", "green", liaFaz("lia_tarefa_situacao", { p_id: x.id, p_situacao: "feita" }, "Tarefa feita.")), liaBt("Cancelar", "sec", liaFaz("lia_tarefa_situacao", { p_id: x.id, p_situacao: "cancelada" })))); }) : vazio("Nenhuma tarefa aberta.", "Problemas graves viram tarefa sozinhos.")));
+ const linha = (x) => { const k = LIA_PRIO[x.prioridade], sua = liaSua(x), atr = sua && x.vence && x.vence < hojeSP(), ir = LIA_LEVA[x.acao];
+  return h("div", { class: "lia-s" }, h("div", { class: "lia-t" }, sua ? pill(k[0], k[1]) : null, h("b", { text: x.titulo }), h("small", { class: atr ? "lia-atr" : null, text: !sua ? "Desde " + diaBR(x.criado) : x.vence ? (atr ? "Atrasada desde " : "Até ") + diaBR(x.vence) : "Sem prazo" })),
+   x.andamento || x.detalhe ? h("p", { text: x.andamento || x.detalhe }) : null,
+   sua ? h("div", { class: "chips" }, x.acao === "proposito" ? liaBt("Foi de propósito", "green", liaFaz("lia_tarefa_proposito", { p_id: x.id }, "Anotado. A tarefa saiu da lista.")) : null, ir ? liaBt(ir[0], "", ir[1]) : null,
+    x.acao === "proposito" ? null : liaBt("Feita", ir ? "sec" : "green", liaFaz("lia_tarefa_situacao", { p_id: x.id, p_situacao: "feita" }, "Tarefa feita.")), liaBt("Cancelar", "sec", liaFaz("lia_tarefa_situacao", { p_id: x.id, p_situacao: "cancelada" }))) : null); };
+ const suas = ab.filter(liaSua), dela = ab.filter((x) => x.dono === "lia"), espera = ab.filter((x) => x.dono === "espera");
+ /* vários sumiços de uma vez costumam ser a mesma limpeza: uma decisão só, com a lista à vista */
+ const sumiu = suas.filter((x) => x.acao === "proposito"), junta = sumiu.length > 1 ? h("div", { class: "lia-s" }, h("div", { class: "lia-t" }, h("b", { text: N(sumiu.length) + " itens sumiram do sistema" })), h("p", { text: "Foi você quem mandou retirar? Se foi, um toque encerra todos." }),
+  h("details", { class: "lia-g" }, h("summary", null, "Ver a lista"), h("ul", null, sumiu.map((x) => h("li", { text: x.titulo.replace("Sumiu do sistema: ", "") })))),
+  h("div", { class: "chips", style: "margin-top:12px" }, liaBt("Foi de propósito, encerrar todos", "green", async () => { for (const x of sumiu) await q(sb.rpc("lia_tarefa_proposito", { p_id: x.id })); toast("Anotado. As tarefas saíram da lista."); await reabrir(); }))) : null;
+ c.append(liaCard("clip", "Precisa de você", form, suas.length ? [junta, suas.filter((x) => !junta || x.acao !== "proposito").map(linha)] : vazio("Nada depende de você agora.", "A LIA cuida do resto e avisa aqui quando precisar de uma decisão.")));
+ if (dela.length) c.append(liaCard("refresh", "A LIA está cuidando", dela.map(linha)));
+ if (espera.length) c.append(liaCard("clock", "A LIA está acompanhando", espera.map(linha)));
  if (fe.length) c.append(liaCard("check", "Encerradas nos últimos 14 dias", tabela([["Tarefa", (x) => x.titulo], ["Situação", (x) => pill(x.situacao === "feita" ? "Feita" : "Cancelada", x.situacao === "feita" ? "verde" : "cinza")], ["Resultado", (x) => x.resultado], ["Quando", (x) => DT(x.encerrada_em)]], fe)));
 }
 
@@ -275,7 +291,7 @@ const liaIr = (aba) => { LIA_ABA = aba; return abrir("lia"); };
 TELAS.lia = async (c) => {
  const [d, p, a] = await Promise.all([q(sb.rpc("lia_central")), q(sb.rpc("lia_painel")), q(sb.rpc("lia_auto_painel"))]);
  cab(c, "LIA | Central de Inteligência", "A LIA observa a operação, explica e prepara. " + (a.ligada ? "Ela envia sozinha as mensagens que você liberou." : "Nada é enviado nem muda sem você."), h("button", { class: "btn sm sec", type: "button", onclick: () => reabrir() }, ic("refresh"), "Atualizar"));
- const n = { operacao: p.achados.filter((a) => a.situacao === "aberto").length, tarefas: p.tarefas.filter((t) => t.situacao === "aberta").length, aprovacoes: p.aprovacoes.filter((a) => a.situacao === "pendente").length };
+ const n = { operacao: p.achados.filter((a) => a.situacao === "aberto").length, tarefas: p.tarefas.filter((t) => t.situacao === "aberta" && liaSua(t)).length, aprovacoes: p.aprovacoes.filter((a) => a.situacao === "pendente").length };
  const abas = h("div", { class: "chips rolar", role: "tablist" }, LIA_ABAS.map(([id, t]) => h("button", { class: "chip" + (id === LIA_ABA ? " on" : ""), type: "button", role: "tab", "aria-selected": String(id === LIA_ABA), onclick: () => liaIr(id) }, t, n[id] ? h("span", { class: "ct", text: N(n[id]) }) : null)), h("span"));
  c.append(abas); const on = abas.querySelector(".on"); abas.scrollLeft = on.offsetLeft - 40;
  await ({ hoje: () => liaHoje(c, d, p, a), conversa: () => liaConversa(c, p), operacao: () => liaOperacao(c, p), tarefas: () => liaTarefas(c, p), aprovacoes: () => liaAprovacoes(c, p), gestao: () => liaGestao(c, p), memoria: () => liaMemoria(c, p), ajustes: () => liaAjustes(c, d, p, a) })[LIA_ABA]();
