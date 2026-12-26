@@ -124,6 +124,7 @@ function desenharMenu() {
  bn.style.gridTemplateColumns = "repeat(" + bn.children.length + ",1fr)";
 }
 function marcarMenu(id) {
+ $("#fab").hidden = id === "whatsapp" || !pode("whatsapp"); // na própria tela do WhatsApp o botão só cobria as conversas
  document.querySelectorAll("[data-mod]").forEach((e) => e.classList.toggle("on", e.dataset.mod === id));
  const a = document.querySelector('.nav-sub [data-mod="' + id + '"]'); if (a) a.closest(".nav-g").classList.add("open");
 }

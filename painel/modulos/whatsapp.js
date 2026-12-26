@@ -149,7 +149,7 @@ TELAS.whatsapp = async (c) => {
     h("span", { class: "wal-av", style: ini ? "background:" + cor : "" }, ini || ic("user")),
     h("span", { class: "wal-mid" },
      h("span", { class: "wal-l1" }, h("b", { text: nome }), h("small", { class: aguard ? "verde" : "", text: WA_QUANDO(u.criado) })),
-     h("span", { class: "wal-l2" }, h("span", { class: "wal-pv" + (falhou(x) && !hit ? " err" : "") }, sai && !falhou(x) ? waTicks(u.situacao) : null, prev), aguard ? h("span", { class: "wal-badge", text: String(x.novas) }) : null),
+     h("span", { class: "wal-l2" }, h("span", { class: "wal-pv" + (falhou(x) && !hit ? " err" : "") }, sai && !falhou(x) ? waTicks(u.situacao) : null, h("span", { class: "wal-pvt" }, prev)), aguard ? h("span", { class: "wal-badge", text: String(x.novas) }) : null),
      tags.length ? h("span", { class: "wal-tags" }, tags) : null));
   }) : [h("div", { class: "wa-sis", style: "margin:30px auto", text: procurando ? "Procurando nas mensagens…" : t ? "Nenhuma conversa encontrada com essa busca." : "Nenhuma conversa nesta etiqueta." })])); };
  busca.oninput = digitou; digitou();
