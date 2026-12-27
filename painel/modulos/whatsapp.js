@@ -404,7 +404,7 @@ async function conversa(x, nome) {
  function montaPe(foraJanela) {
   pe.replaceChildren();
   if (!admin()) { pe.append(h("div", { class: "wa-nota", text: "Só a administração pode responder por aqui." })); return; }
-  if (!x.lead_id) { pe.append(h("div", { class: "wa-nota", text: "Este número não está ligado a um contato, então não dá para responder por aqui. Use “Abrir no meu WhatsApp”." })); return; }
+  if (!x.lead_id) { pe.append(h("div", { class: "wa-nota", text: "Este número ainda não tem cadastro. Para responder por aqui, toque em Cliente ou Prestador no alto da conversa. Nenhuma mensagem é enviada ao tocar." })); return; }
   if (foraJanela) { pe.append(h("div", { class: "wa-nota" }, "Passaram mais de 24 horas desde a última mensagem desta pessoa. A Meta só deixa mandar um modelo aprovado agora. ",
    h("button", { class: "btn sm green", type: "button", onclick: () => { fechar(); novaConversa(soDig(x.tel)); } }, ic("send"), "Mandar modelo"))); return; }
   pe.append(sug, pre, aviso, h("div", { class: "wa-bar" }, clipe, txt, mic, enviar), arq); carregaGravador().catch(() => {});
