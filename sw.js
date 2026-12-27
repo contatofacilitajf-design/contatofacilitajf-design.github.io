@@ -6,7 +6,7 @@
    - Formulários não funcionam sem internet: o envio depende de o servidor confirmar.
    Atualização: cada versão tem um nome de cache novo; a página mostra "Nova versão disponível" e
    só troca quando a pessoa toca em "Atualizar" (ou quando todas as abas fecham). */
-const VERSAO = "facilita-2026-12-27-1";
+const VERSAO = "facilita-2026-12-27-2";
 const ESTATICO = "estatico-" + VERSAO;
 const PAGINAS = "paginas-" + VERSAO;
 const PRECACHE_PAGINAS = [
@@ -22,7 +22,7 @@ const PRECACHE_ESTATICOS = [
  "/_next/static/chunks/619-ba102abea3e3d0e4.js",
  "/_next/static/chunks/app/page-d9a6ae99b5978b1f.js",
  "/_next/static/chunks/app/pedir/page-dd7d9c755de9fd7d.js",
- "/_next/static/chunks/app/seja-prestador/page-659c19a0630cc865.js",
+ "/_next/static/chunks/app/seja-prestador/page-ed0409d9123de70e.js",
  "/_next/static/chunks/app/termos/page-4cbfb76f14a123ba.js",
  "/_next/static/chunks/main-app-c4d59dbeb5513428.js",
  "/_next/static/chunks/polyfills-42372ed130431b0a.js",

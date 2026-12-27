@@ -98,7 +98,7 @@ function desenha(){
 
  <div class="card ${E.pago?"feito":agora==="pagar"?"agora":""}"><h2><span class="n">2</span>Ativar sua assinatura</h2>
   ${E.pago?'<p>Assinatura ativa. Obrigada pela confiança! 💙</p>':`
-  <div class="preco"><div style="font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em">Você paga só a assinatura mensal</div><b class="v">R$ 9,90 no 1º mês</b><div style="font-size:.9rem">depois R$ 29,90/mês, sem fidelidade</div><div style="font-weight:700;margin-top:8px">✅ Não cobramos nada por serviço.</div></div>
+  <div class="preco"><div style="font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em">Você paga só a assinatura mensal</div><b class="v">R$ 9,90 no 1º mês</b><div style="font-size:.9rem">R$ 29,90/mês só na renovação seguinte ao seu primeiro pedido compatível</div><div style="font-weight:700;margin-top:8px">✅ Não cobramos nada por serviço.</div></div>
   <a class="btn" href="/pagar/?t=${encodeURIComponent(D.pagar)}">Ativar agora por R$ 9,90 →</a>
   <div class="dica" style="text-align:center">Pix ou cartão, pagamento seguro. Depois de pagar, volte aqui no seu portal.</div>`}
  </div>

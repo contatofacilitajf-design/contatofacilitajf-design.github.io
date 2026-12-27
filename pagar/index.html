@@ -10,8 +10,10 @@ if(!/^[a-f0-9]{12,40}$/.test(t)){fala("<p>Este link de pagamento está incomplet
 try{const r=await fetch("https://xykztgmsdsztlljkruqx.supabase.co/functions/v1/abacate-pay?acao=link",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t})});
 const j=await r.json();
 if(j.url){const v=Number(j.valor)>0?"R$ "+Number(j.valor).toFixed(2).replace(".",","):""; // o preço vem do servidor, igual ao cobrado
-const preco=v&&j.primeiro===true?'<p><strong>1º mês por '+v+'</strong>, já com o desconto de Profissional Fundador.</p><p>Depois, R$ 29,90 por mês. Sem fidelidade, cancele quando quiser.</p>':v?'<p><strong>Mensalidade: '+v+'</strong></p><p>Sem fidelidade, cancele quando quiser.</p>':'<p>Confira o valor na próxima tela, antes de pagar.</p><p>Sem fidelidade, cancele quando quiser.</p>';
+const preco=v&&j.primeiro===true?'<p><strong>1º mês por '+v+'</strong>, já com o desconto de Profissional Fundador.</p><p>Os R$ 29,90 por mês só começam na renovação seguinte ao seu primeiro pedido compatível. A quantidade de pedidos não é garantida. Cancele quando quiser.</p>':v?'<p><strong>Mensalidade: '+v+'</strong></p><p>Sem fidelidade, cancele quando quiser.</p>':'<p>Confira o valor na próxima tela, antes de pagar.</p><p>Sem fidelidade, cancele quando quiser.</p>';
 m.innerHTML=preco+'<a class="b" href="'+encodeURI(j.url)+'">Ir para o pagamento seguro</a><p style="font-size:.85rem;color:#6b7280;margin-top:14px">🔒 Pagamento seguro.</p>';setTimeout(()=>location.href=j.url,2500);return;}
+if(j.erro==="sem_pedido"){fala("<p><strong>Você não tem nada a pagar agora.</strong></p><p>A mensalidade de R$ 29,90 só começa na renovação seguinte ao seu primeiro pedido compatível. Seu cadastro continua ativo.</p>");return;}
+if(j.erro==="em_dia"){fala("<p><strong>Você está em dia.</strong></p>"+(/^\d{4}-\d{2}-\d{2}$/.test(j.vence||"")?"<p>Próxima mensalidade: "+j.vence.split("-").reverse().join("/")+".</p>":""));return;}
 if(j.erro==="pago"){fala("<p><strong>Seu pagamento já está confirmado.</strong> Obrigada!</p>");return;}
 fala("<p>Não consegui abrir o pagamento agora ("+String(j.erro||"erro").replace(/[<>&]/g,"")+"). Tente de novo em alguns minutos.</p>");
 }catch(e){fala("<p>Sem conexão. Tente de novo em alguns minutos.</p>");}})();
