@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Profissionais | Facilita JF</title>
-<meta name="description" content="Profissionais de confiança em Juiz de Fora, verificados pela Facilita JF. Peça um orçamento sem compromisso.">
+<meta name="description" content="Profissionais de Juiz de Fora com cadastro aprovado pela Facilita JF. Peça um orçamento sem compromisso.">
 <meta property="og:title" content="Profissionais | Facilita JF">
 <meta property="og:description" content="Conheça os profissionais da Facilita JF em Juiz de Fora e faça o seu pedido.">
 <meta property="og:locale" content="pt_BR">
@@ -77,10 +77,10 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:24px 16px 40px}
  <nav><a class="btn sec" href="/seja-prestador/">Seja prestador</a><a class="btn pri" href="/pedir/">Pedir serviço</a></nav>
 </header>
 <section class="hero"><div class="in">
- <h1>Solicite agora: encontramos o <span>melhor profissional</span> pra você</h1>
- <p>Conte o que você precisa e a Facilita JF encontra um profissional de confiança em Juiz de Fora. Ele te chama no WhatsApp para combinar valor e horário.</p>
+ <h1>Solicite agora: procuramos o <span>profissional certo</span> pra você</h1>
+ <p>Conte o que você precisa e a Facilita JF procura um profissional em Juiz de Fora. Ele te chama no WhatsApp para combinar valor e horário.</p>
  <a class="btn pri grande" href="/pedir/">Solicitar agora</a>
- <ul class="vant"><li>Profissionais aprovados</li><li>Sem custo para você</li><li>Resposta pelo WhatsApp</li></ul>
+ <ul class="vant"><li>Cadastro aprovado</li><li>Pedir é grátis</li><li>Resposta pelo WhatsApp</li></ul>
 </div></section>
 <main>
  <div class="filtro"><b class="ft">Alguns profissionais da Facilita JF</b><input id="busca" type="search" placeholder="Buscar por serviço ou bairro (ex.: eletricista, São Mateus)" aria-label="Buscar profissional"></div>
@@ -100,15 +100,15 @@ function desenha() {
  const box = document.getElementById("lista"); box.replaceChildren();
  if (!TODOS.length) {
   box.append(h("div", { class: "vazio" }, h("h2", { text: "Os primeiros profissionais estão chegando" }),
-   h("p", { text: "Estamos aprovando e revisando os perfis. Enquanto isso, você já pode pedir um serviço: a gente encontra o profissional e te passa o contato." }),
+   h("p", { text: "Estamos aprovando e revisando os perfis. Enquanto isso, você já pode pedir um serviço: a gente procura o profissional e avisa você." }),
    h("div", { class: "acoes" }, h("a", { class: "btn azul", href: "/pedir/", text: "Pedir um serviço" }), h("a", { class: "btn pri", href: "/seja-prestador/", text: "Sou profissional" }))));
   return;
  }
- if (!fil.length) { box.append(h("div", { class: "vazio" }, h("h2", { text: "A gente encontra pra você" }), h("p", { text: "Conte o que você precisa e a Facilita JF encontra um profissional de confiança para o seu serviço e o seu bairro." }), h("div", { class: "acoes" }, h("a", { class: "btn azul", href: "/pedir/", text: "Solicitar agora" })))); return; }
+ if (!fil.length) { box.append(h("div", { class: "vazio" }, h("h2", { text: "A gente procura pra você" }), h("p", { text: "Conte o que você precisa e a Facilita JF procura um profissional para o seu serviço e o seu bairro." }), h("div", { class: "acoes" }, h("a", { class: "btn azul", href: "/pedir/", text: "Solicitar agora" })))); return; }
  const g = h("div", { class: "grade" });
  const cta = (fim) => h("article", { class: "card cta" + (fim ? " fim" : "") },
-  h("h2", null, fim ? "Não achou o que precisa? " : "Precisa de outro serviço? ", h("span", { text: "A gente encontra." })),
-  h("p", { text: "Diga o serviço e o bairro. A Facilita JF encontra o profissional certo e ele te chama no WhatsApp." }),
+  h("h2", null, fim ? "Não achou o que precisa? " : "Precisa de outro serviço? ", h("span", { text: "A gente procura." })),
+  h("p", { text: "Diga o serviço e o bairro. A Facilita JF procura um profissional, e ele te chama no WhatsApp." }),
   h("div", { class: "serv" }, ["Eletricista", "Encanador", "Diarista", "Montador de móveis", "Pintor", "Pedreiro", "Ar-condicionado", "e muito mais"].map((x) => h("span", { text: x }))),
   h("a", { class: "btn pri", href: "/pedir/", text: "Solicitar agora" }));
  let n = 0;
@@ -117,7 +117,7 @@ function desenha() {
   const fs = (p.fotos || []).slice(0, 3);
   g.append(h("article", { class: "card" },
    h("div", { class: "topo" }, p.foto ? h("img", { src: foto(p.foto), alt: "Foto de " + (p.nome || "profissional"), loading: "lazy" }) : h("div", { class: "ini", "aria-hidden": "true", text: String(p.nome || "P").trim().split(/\s+/).slice(0, 2).map((x) => x[0].toUpperCase()).join("") }),
-    h("div", null, h("h2", { text: p.nome || "Profissional" }), h("span", { class: "selo", text: "Verificado pela Facilita JF" }))),
+    h("div", null, h("h2", { text: p.nome || "Profissional" }), h("span", { class: "selo", text: "Cadastro aprovado" }))),
    fs.length ? h("div", { class: "fotos" }, fs.map((f) => h("img", { src: foto(f), alt: "Serviço feito por " + (p.nome || "profissional"), loading: "lazy" }))) : null,
    h("div", { class: "corpo" },
     h("div", null, String(p.servicos || "").split(/[·,;]/).map((s) => s.trim()).filter(Boolean).slice(0, 6).map((s) => h("span", { class: "tag", text: s }))),
