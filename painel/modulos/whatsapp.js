@@ -48,12 +48,13 @@ async function dadosConversas() {
  const pessoas = lista.then(async (ms) => { const dono = {}; for (const m of ms) { const k = m.telefone || "?"; if (!dono[k] && m.lead_id) dono[k] = m.lead_id; }
   const ids = [...new Set(Object.values(dono))], partes = []; for (let i = 0; i < ids.length; i += 150) partes.push(q(sb.from("leads").select("id,nome,status,sub,categoria,vinculo,assumir,assumir_motivo").in("id", ids.slice(i, i + 150))));
   return (await Promise.all(partes)).flat(); });
- const [ms, leads, clientes, lixeira, ocultas, agenda] = await Promise.all([lista, pessoas,
+ const [ms, leads, clientes, lixeira, ocultas, agenda, zap] = await Promise.all([lista, pessoas,
   q(sb.from("conversa_cliente").select("tel,etapa,funil_etapa,dados,nao_contatar,criado,atualizado").limit(2000)).catch(() => []),
   q(sb.from("leads").select("tel").eq("status", "lixeira").limit(2000)).catch(() => []),
   q(sb.from("config").select("valor").eq("chave", "conversas_ocultas").maybeSingle()).catch(() => null),
-  admin() ? q(sb.from("contatos_divulgacao").select("tel,nome").neq("nome", "").limit(1000)).catch(() => []) : []]);
- return { ms, leads, clientes, lixeira, ocultas, agenda };
+  admin() ? q(sb.from("contatos_divulgacao").select("tel,nome").neq("nome", "").limit(1000)).catch(() => []) : [],
+  admin() ? q(sb.from("nomes_whatsapp").select("tel,nome").order("atualizado", { ascending: false }).limit(1000)).catch(() => []) : []]);
+ return { ms, leads, clientes, lixeira, ocultas, agenda, zap };
 }
 TELAS.whatsapp = async (c) => {
  const f = FILTRO.whatsapp || "todas"; delete FILTRO.whatsapp; LUGAR.whatsapp = { f };
@@ -79,8 +80,10 @@ TELAS.whatsapp = async (c) => {
   return !!k.dados?.envio_id && Date.now() - new Date(k.atualizado || k.criado || 0).getTime() < 15 * 864e5; };
  /* nome salvo na agenda da Jessica, para quem ainda não tem cadastro */
  const agenda = {}; D.agenda.forEach((a) => { if (String(a.nome || "").trim()) agenda[soDig(a.tel).slice(-11)] = String(a.nome).trim(); });
+ /* quem ainda não tem cadastro: o nome que a pessoa disse à LIA ou, sem ele, o do perfil do WhatsApp */
+ const zap = {}; (D.zap || []).forEach((z) => { zap[soDig(z.tel).slice(-11)] = z.nome; });
  const nomeOk = (n) => { const t = String(n || "").trim(); return /\p{L}{2}/u.test(t) && t !== "Cliente" ? t : ""; };
- const nomeSalvo = (x) => nomeOk(nomes[x.lead_id]) || nomeOk(cli[chave(x)]?.dados?.nome) || agenda[chave(x)] || nomes[x.lead_id] || cli[chave(x)]?.dados?.nome || "";
+ const nomeSalvo = (x) => nomeOk(nomes[x.lead_id]) || nomeOk(cli[chave(x)]?.dados?.nome) || agenda[chave(x)] || nomeOk(zap[chave(x)]) || nomes[x.lead_id] || cli[chave(x)]?.dados?.nome || "";
  const nomeDe = (x) => fmtNome(nomeSalvo(x)) || fmtTel(x.tel);
  /* Prioridades: quem precisa de VOCÊ, mesmo que o robô já tenha respondido. Só dentro das 24h (depois disso a Meta só aceita modelo). */
  const SAIR_WA = /n[aã]o quero (mais )?receber|sair da lista|para de mandar|pare de mandar|n[aã]o tenho interesse|agora n[aã]o|obrigad[oa]\W*$/i;
