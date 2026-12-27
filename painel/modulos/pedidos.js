@@ -2,13 +2,13 @@
 /* ---------- 5. Pedidos ---------- */
 TELAS.pedidos = async (c) => {
  const f = FILTRO.pedidos || "abertos"; delete FILTRO.pedidos;
- const ps = await q(sb.from("envios").select("id,criado,dados,etapa,prestador_id,etapa_quando,pela_facilita,avaliacao").eq("tipo", "pedido").is("apagado_em", null).order("criado", { ascending: false }).limit(500));
+ const ps = await q(sb.from("envios").select("id,criado,dados,etapa,prestador_id,etapa_quando,pela_facilita,avaliacao,resultado").eq("tipo", "pedido").is("apagado_em", null).order("criado", { ascending: false }).limit(500));
  const G = { abertos: ["Em aberto", (p) => !["feito", "avaliado", "cancelado"].includes(p.etapa)], sem: ["Sem profissional", (p) => ["novo", "sem_prestador", null, undefined].includes(p.etapa) && !p.prestador_id],
-  andamento: ["Em andamento", (p) => ["avisado", "avisados", "enviado", "orcamento", "aceito"].includes(p.etapa)], concluidos: ["Concluídos", (p) => ["feito", "avaliado"].includes(p.etapa)], cancelado: ["Cancelados", (p) => p.etapa === "cancelado"], todos: ["Todos", () => true] };
+  andamento: ["Em andamento", (p) => ["avisado", "avisados", "enviado", "orcamento", "aceito"].includes(p.etapa)], concluidos: ["Concluídos", (p) => ["feito", "avaliado"].includes(p.etapa)], cancelado: ["Cancelados", (p) => p.etapa === "cancelado"], semresultado: ["Sem resultado", semResultado], todos: ["Todos", () => true] };
  const ENC = await encaminhamentos(ps.map((p) => p.id));
  const encTxt = (p) => { const e = ENC[p.id]; if (!e || !e.prest.length) return "—"; return e.prest.map((m) => m.nome.split(" ")[0]).join(", ") + (e.cli.length ? " · cliente avisado ✓" : ""); };
  cab(c, "Pedidos", "Pedidos de serviço feitos pelos clientes.", h("a", { class: "btn sm", href: "/pedir/", target: "_blank", rel: "noopener" }, ic("plus"), "Novo pedido"));
- const ORD = ["abertos", "sem", "andamento", "concluidos", "cancelado", "todos"];
+ const ORD = ["abertos", "sem", "andamento", "concluidos", "cancelado", "semresultado", "todos"];
  const quando = (iso) => { const d = new Date(iso), hj = new Date(), on = new Date(Date.now() - 864e5), hr = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   const mesmo = (a, b) => a.toDateString() === b.toDateString();
   return mesmo(d, hj) ? "Hoje, " + hr : mesmo(d, on) ? "Ontem, " + hr : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + ", " + hr; };
@@ -22,6 +22,9 @@ TELAS.pedidos = async (c) => {
     : (G.abertos[1](p) ? h("div", { class: "ped-3 nada", text: "Nenhum prestador avisado ainda" }) : null),
    G.concluidos[1](p) ? h("div", { class: "ped-3" }, p.pela_facilita === true ? "Feito pela Facilita ✓" : p.pela_facilita === false ? "Não foi pela Facilita" : "Falta saber se foi pela Facilita", " · ", h("b", { text: p.avaliacao ? NOTA(p.avaliacao) : "sem nota" })) : null); };
  const lista = ps.filter(G[f][1]);
+ const reg = ps.filter((p) => p.resultado).length, falta = ps.filter(semResultado).length;
+ c.append(h("div", { class: "card" }, h("h3", { text: "Pedidos com resultado registrado" }), h("div", { class: "chips" }, pill(reg + " de " + ps.length + " registrados", falta ? "amarelo" : "verde"), Object.entries(RESULT).map(([k, t]) => { const n = ps.filter((p) => p.resultado === k).length; return n ? pill(t[0] + ": " + n, t[1]) : null; }),
+  falta ? h("button", { class: "btn sm", type: "button", onclick: () => { FILTRO.pedidos = "semresultado"; abrir("pedidos"); } }, "Registrar " + falta + (falta > 1 ? " que faltam" : " que falta")) : null)));
  const conc = ps.filter(G.concluidos[1]), notas = conc.filter((p) => p.avaliacao).map((p) => p.avaliacao);
  if (conc.length) c.append(h("div", { class: "card" }, h("h3", { text: "Resultado dos pedidos" }), h("div", { class: "chips" }, pill("Concluídos: " + conc.length, "cinza"), pill("Feitos pela Facilita: " + conc.filter((p) => p.pela_facilita === true).length, "verde"),
   pill(notas.length ? "Nota média: " + (notas.reduce((a, b) => a + b, 0) / notas.length).toFixed(1).replace(".", ",") + " de 5 (" + notas.length + (notas.length > 1 ? " notas)" : " nota)") : "Nenhuma nota ainda", "azul"), pill("Falta nota: " + (conc.length - notas.length), "amarelo"))));
@@ -47,7 +50,7 @@ async function blocoDemanda(abertos) {
  card.append(h("div", { class: "rows" }, lista.map((g) => h("div", { class: "row" }, h("span", { class: "rt" }, h("b", { text: g.serv }), h("small", { text: g.n + (g.n > 1 ? " pedidos" : " pedido") + (g.bairros.size ? " · " + [...g.bairros].join(", ") : "") })),
   h("button", { class: "btn sm sec", type: "button", onclick: () => detEnvio(g.ids[0]) }, "Ver pedido")))));
  const txt = "📢 Estamos com demanda de:\n\n" + lista.map((g) => "• " + g.serv + (g.bairros.size ? " (" + [...g.bairros].join(", ") + ")" : "")).join("\n")
-  + "\n\nSe você trabalha com algum desses serviços em Juiz de Fora, venha fazer parte da Facilita JF e receba pedidos de clientes direto no seu WhatsApp, sem comissão.\n\nCadastro rápido: https://facilitajf.com.br/seja-prestador/\n\nConhece alguém? Encaminha essa mensagem! 🙌";
+  + "\n\nSe você trabalha com algum desses serviços em Juiz de Fora, venha fazer parte da Facilita JF e receba pedidos de clientes direto no seu WhatsApp. A quantidade de pedidos não é garantida.\n\nCadastro rápido: https://facilitajf.com.br/seja-prestador/\n\nConhece alguém? Encaminha essa mensagem! 🙌";
  const copiar = () => { navigator.clipboard && navigator.clipboard.writeText(txt).then(() => toast("Mensagem copiada."), () => toast("Não consegui copiar.")); };
  card.append(h("h3", { text: "Mensagem pronta", style: "margin:12px 0 4px" }), h("p", { class: "msg", style: "white-space:pre-wrap;margin:6px 0", text: txt }),
   h("div", { class: "chips" }, h("button", { class: "btn sm sec", type: "button", onclick: copiar }, "Copiar"),

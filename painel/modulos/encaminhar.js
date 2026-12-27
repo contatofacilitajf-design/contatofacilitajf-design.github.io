@@ -11,7 +11,13 @@ async function blocoEncaminhar(E) {
  const cands = ls.filter(PAGOS).map((l) => ({ l, servs: servDe(l), pf: PF[l.id] || {} })).map((x) => ({ ...x, faz: x.servs.includes(serv), bairroOk: /juiz de fora|cidade toda|inteira/i.test(x.pf.bairros || "") || (bairro && new RegExp(bairro.replace(/[.*+?^${}()|[\]\\]/g, ""), "i").test(x.pf.bairros || "")) }))
   .sort((a, b) => (b.faz - a.faz) || (b.bairroOk - a.bairroOk));
  const nomeP = (x) => fmtNome(x.pf.nome_exibicao || x.l.nome);
- const marc = new Map(cands.map((x) => [x.l.id, x.faz]));
+ const MAX = 3; // até 3 profissionais por pedido, a mesma conta do servidor
+ const comPedido = new Set((await q(sb.from("mensagens").select("lead_id").eq("modelo", "fj_pedido_prestador").eq("direcao", "enviada").neq("situacao", "falhou").eq("bruto->>envio_id", String(E.id))).catch(() => [])).map((m) => m.lead_id));
+ const recusas = new Set((await q(sb.from("pedido_ofertas").select("lead_id").eq("envio_id", E.id).eq("resposta", "recusou")).catch(() => [])).map((o) => o.lead_id));
+ const ocupa = (id) => comPedido.has(id) && !recusas.has(id);
+ let vagas = Math.max(0, MAX - cands.filter((x) => ocupa(x.l.id)).length);
+ const marc = new Map(cands.map((x) => [x.l.id, x.faz && !comPedido.has(x.l.id) && vagas-- > 0]));
+ const total = () => cands.filter((x) => ocupa(x.l.id) || marc.get(x.l.id)).length;
  const lista = h("div"), msgs = h("div"), aviso = h("div", { class: "msg" });
  const txtPrest = (x) => `Oi, ${fmtNome(x.l.primeiro || String(x.l.nome || "").split(" ")[0])}! Aqui é a LIA, assistente virtual da Facilita JF. Chegou um pedido para você:\n\n${serv} · ${bairro}\n${String(d["Descrição"] || "").trim()}\nPara quando: ${d["Para quando"] || "-"}\n\nCliente: ${cli} · ${cliTel}\n\nO cliente já sabe que você vai chamar. Pode falar direto com ele e combinar valor e horário. Depois me conta se deu certo!`;
  const txtCli = (sel) => `Oi, ${cli.split(" ")[0]}! Aqui é a LIA, assistente virtual da Facilita JF, sobre o seu pedido de ${serv.toLowerCase()}.\n\n${sel.length > 1 ? "Os profissionais indicados são:" : "O profissional indicado é:"}\n${sel.map((x) => "• " + nomeP(x) + " · " + fmtTel(x.l.tel)).join("\n")}\n\n${sel.length > 1 ? "Eles vão" : "Ele(a) vai"} te chamar no WhatsApp, e você também pode chamar direto. Qualquer coisa, estou por aqui!`;
@@ -23,8 +29,9 @@ async function blocoEncaminhar(E) {
  const redesenha = () => {
   lista.innerHTML = "";
   if (!cands.length) lista.append(h("p", { class: "msg", text: "Nenhum prestador pago ainda." }));
-  cands.forEach((x) => { const cb = h("input", { type: "checkbox" }); cb.checked = !!marc.get(x.l.id); cb.onchange = () => { marc.set(x.l.id, cb.checked); redesenha(); };
+  cands.forEach((x) => { const cb = h("input", { type: "checkbox" }); cb.checked = !!marc.get(x.l.id); cb.onchange = () => { marc.set(x.l.id, cb.checked); if (cb.checked && total() > MAX) { marc.set(x.l.id, false); toast("Cada pedido vai para no máximo " + MAX + " profissionais."); } redesenha(); };
    lista.append(h("label", { class: "row", style: "cursor:pointer" }, cb, h("span", { class: "rt" }, h("b", { text: nomeP(x) }), h("small", { text: fmtTel(x.l.tel) + " · " + (x.servs.join(", ") || "sem serviços marcados") })),
+    recusas.has(x.l.id) ? pill("Não pode atender", "vermelho") : comPedido.has(x.l.id) ? pill("Já recebeu", "azul") : null,
     x.faz ? pill("Faz esse serviço", "verde") : pill("Não marcou esse serviço", "cinza"))); });
   const sel = cands.filter((x) => marc.get(x.l.id)); msgs.innerHTML = "";
   if (!cands.some((x) => x.faz)) aviso.textContent = "Nenhum prestador pago marcou \"" + serv + "\". Você pode marcar alguém manualmente ou avisar o cliente que está procurando.";
@@ -51,7 +58,7 @@ async function blocoEncaminhar(E) {
     toast("Pedido marcado como encaminhado."); document.querySelectorAll(".ovl").forEach((o) => o.remove()); reabrir(); } catch (e) { erro(e); } } }, ic("check"), "Marcar como encaminhado"));
  };
  redesenha();
- return h("div", { class: "card" }, h("h3", { text: "Encaminhar para prestadores" }), h("p", { class: "msg", style: "margin:0 0 8px", text: "Só aparecem prestadores que pagaram. Já vêm marcados os que fazem \"" + serv + "\"." }), aviso, lista, msgs);
+ return h("div", { class: "card" }, h("h3", { text: "Encaminhar para prestadores" }), h("p", { class: "msg", style: "margin:0 0 8px", text: "Só aparecem prestadores que pagaram. Cada pedido vai para até 3 que fazem \"" + serv + "\"." }), aviso, lista, msgs);
 }
 /* Chamar prestadores da lista: quando nenhum pagante faz o serviço, o robô oferece o pedido para quem ainda não paga.
    Quem responder "Quero esse pedido" segue para o cadastro e o pagamento. */
@@ -131,6 +138,9 @@ function cardEncaminhamentos(e) {
   h("p", { class: "msg", style: "margin:10px 0 0" }, h("b", { text: "Cliente: " }),
    cli.length ? "recebeu os contatos em " + cli.map((m) => DT(m.criado) + " (" + (SIT_MSG[m.situacao] || [m.situacao])[0].toLowerCase() + ")").join(", ") : "ainda não recebeu contatos de profissionais."));
 }
+/* Como o pedido terminou (envios.resultado). As respostas dos profissionais e a etapa preenchem sozinhas; aqui dá para completar. */
+const RESULT = { virou_servico: ["Virou serviço", "verde"], em_negociacao: ["Em negociação", "azul"], sem_resposta: ["Cliente não respondeu", "amarelo"], nao_fechou: ["Não fechou", "cinza"], sem_profissional: ["Sem profissional disponível", "vermelho"], cancelado: ["Cancelado", "cinza"] };
+const semResultado = (p) => !p.resultado && Date.now() - new Date(p.criado).getTime() > 864e5;
 /* Resultado do atendimento: foi pela Facilita, quem fez e a nota (1 a 5) que o cliente deu para a plataforma */
 const NOTA = (n) => "★".repeat(n) + "☆".repeat(5 - n) + " " + n + "/5";
 function cardResultado(E, prest, feito) {
@@ -139,6 +149,7 @@ function cardResultado(E, prest, feito) {
  const vistos = new Map(); prest.forEach((m) => { if (m.lead_id && !vistos.has(m.lead_id)) vistos.set(m.lead_id, m.nome); });
  if (E.prestador_id && !vistos.has(E.prestador_id)) vistos.set(E.prestador_id, "Prestador já registrado");
  const quem = h("select", { class: "sel", "aria-label": "Quem fez o serviço?" }, op("", "Não informado", !E.prestador_id), [...vistos].map(([k, t]) => op(k, t, E.prestador_id === k)));
+ const fim = h("select", { class: "sel", "aria-label": "Como o pedido terminou?" }, op("", "Ainda não registrado", !E.resultado), Object.entries(RESULT).map(([k, t]) => op(k, t[0], E.resultado === k)));
  const nota = h("select", { class: "sel", "aria-label": "Nota do cliente para a Facilita" }, op("", "Sem nota ainda", !E.avaliacao), [5, 4, 3, 2, 1].map((n) => op(String(n), NOTA(n), E.avaliacao === n)));
  const txt = h("textarea", { class: "inp", rows: 2, placeholder: "O que o cliente falou (opcional)" }); txt.value = E.avaliacao_texto || "";
  const nome = fmtNome((E.dados || {}).Nome || "").split(" ")[0];
@@ -146,11 +157,12 @@ function cardResultado(E, prest, feito) {
  const salvar = h("button", { class: "btn sm", type: "button", onclick: async () => { salvar.disabled = true;
   try { const n = nota.value ? Number(nota.value) : null, pf = fac.value === "sim" ? true : fac.value === "nao" ? false : null;
    const u = { pela_facilita: pf, prestador_id: quem.value || null, avaliacao: n, avaliacao_texto: txt.value.trim() || null };
+   if ((fim.value || null) !== (E.resultado || null)) { u.resultado = fim.value || null; u.resultado_quando = fim.value ? new Date().toISOString() : null; }
    const et = n ? "avaliado" : E.etapa === "avaliado" ? "feito" : pf === true && !["feito", "cancelado"].includes(E.etapa) ? "feito" : null;
    if (et && et !== E.etapa) { u.etapa = et; u.etapa_quando = new Date().toISOString(); }
    await q(sb.from("envios").update(u).eq("id", E.id)); toast("Resultado salvo."); feito(); } catch (e) { erro(e); } finally { salvar.disabled = false; } } }, "Salvar resultado");
  const fld = (t, x) => h("div", { class: "fld" }, h("label", { text: t }), x);
- return h("div", { class: "card" }, h("h3", { text: "Resultado do atendimento" }), fld("O serviço foi pela Facilita?", fac), fld("Quem fez o serviço?", quem), fld("Nota do cliente para a Facilita", nota), fld("Comentário do cliente", txt),
+ return h("div", { class: "card" }, h("h3", { text: "Resultado do atendimento" }), fld("Como o pedido terminou?", fim), fld("O serviço foi pela Facilita?", fac), fld("Quem fez o serviço?", quem), fld("Nota do cliente para a Facilita", nota), fld("Comentário do cliente", txt),
   h("div", { class: "chips" }, salvar, h("button", { class: "btn sm sec", type: "button", onclick: () => { navigator.clipboard && navigator.clipboard.writeText(perg).then(() => toast("Pergunta copiada. Cole na conversa do cliente."), () => toast("Não consegui copiar.")); } }, "Copiar pergunta da nota")));
 }
 async function detEnvio(id) {

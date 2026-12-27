@@ -1,4 +1,11 @@
 "use strict";
+/* Pagantes que escreveram e ainda não tiveram resposta (meta: responder no mesmo dia) */
+async function cardEsperando(onde) {
+ const es = await q(sb.rpc("pagantes_esperando")).catch(() => null); if (!es || !es.length) return;
+ const horas = (d) => { const n = Math.floor((Date.now() - new Date(d).getTime()) / 36e5); return n < 1 ? "menos de 1 h" : n < 48 ? n + " h" : Math.floor(n / 24) + " dias"; };
+ onde.append(h("div", { class: "card" }, h("div", { class: "card-h" }, h("h3", { text: "Pagantes esperando resposta (" + es.length + ")" })),
+  h("div", { class: "rows" }, es.map((e) => h("button", { class: "row", type: "button", onclick: () => detLead(e.lead_id) }, h("span", { class: "rt" }, h("b", { text: fmtNome(e.nome) }), h("small", { text: e.texto || "" })), pill("há " + horas(e.desde), Date.now() - new Date(e.desde).getTime() > 864e5 ? "vermelho" : "amarelo"))))));
+}
 /* ---------- 1. Visão geral ---------- */
 TELAS.visao = async (c) => {
  /* tudo de uma vez, em vez de uma consulta esperar a outra */
@@ -15,6 +22,7 @@ TELAS.visao = async (c) => {
   h("div", null, h("h1", { text: "Visão analítica" }), h("p", { text: "Indicadores de crescimento, aquisição, conversão e resultado da Facilita JF." })),
   h("div", { class: "analytics-stamp" }, "Atualizado em ", new Date(RES.gerado_em || Date.now()).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }))));
 
+ const caixaEspera = h("div"); c.append(caixaEspera); if (admin()) cardEsperando(caixaEspera); // não segura o resto da tela
  const kpi = (cor, icone, v, l, d, alvo) => h("button", { class: "kpi " + cor, type: "button", onclick: () => alvo() }, h("span", { class: "kb" }, ic(icone)),
   h("span", { class: "kt" }, h("span", { class: "kv", text: v }), h("span", { class: "kl", text: l }), d ? h("span", { class: "kd" }, d) : null));
  c.append(h("div", { class: "kpis" },
