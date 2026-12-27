@@ -89,8 +89,13 @@ TELAS.clientes = async (c) => {
  const indQtd = (i) => !ms ? null : i.n + (i.falhas ? " (" + i.falhas + (i.falhas > 1 ? " falharam)" : " falhou)") : "");
  const M = {}; for (const p of ps) { const d = p.dados || {}; const k = soDig(d.WhatsApp) || ("sem-" + p.id); (M[k] = M[k] || { nome: d.Nome, tel: d.WhatsApp, bairro: d.Bairro, pedidos: [], ultimo: p.criado }).pedidos.push(p); }
  const cl = Object.values(M); cl.forEach((x) => { x.ind = indicadosDe(x.pedidos, avisos); });
- cab(c, "Clientes", "Quem pediu serviço pelo site. Cada cliente é contado uma vez pelo WhatsApp.", h("button", { class: "btn sm sec", type: "button", onclick: () => csv("clientes", COLS, cl) }, ic("dl"), "Baixar CSV"));
- const COLS = [["Nome", (x) => x.nome], ["WhatsApp", (x) => x.tel], ["Bairro", (x) => x.bairro], ["Pedidos", (x) => x.pedidos.length, "n"], ["Indicado", (x) => indPill(x.ind)], ["Quantos prestadores", (x) => indQtd(x.ind), "n"], ["Último pedido", (x) => DT(x.ultimo)]];
- c.append(h("div", { class: "card" }, tabela(COLS, cl, (x) => x.pedidos.length === 1 ? detEnvio(x.pedidos[0].id) : gaveta(x.nome || "Cliente", kv([["WhatsApp", x.tel], ["Bairro", x.bairro]]),
+ // Quem começou o pedido no WhatsApp já tem cadastro de cliente ("cli-"), mesmo sem terminar. Se a consulta falhar, a lista mostra só quem tem pedido.
+ const ls = await q(sb.from("leads").select("id,nome,tel,bairro,sub,criado").like("id", "cli-%").eq("categoria", "Cliente (pedido de serviço)").is("apagado_em", null).order("criado", { ascending: false }).limit(1000)).catch((e) => { erro(e); return []; });
+ const comPedido = new Set(cl.map((x) => soDig(x.tel).slice(-11))), semPedido = ls.filter((l) => !comPedido.has(soDig(l.tel).slice(-11)));
+ semPedido.forEach((l) => cl.push({ lead: l.id, nome: l.nome, tel: fmtTel(l.tel), bairro: l.bairro, pedidos: [], ultimo: l.criado, ind: { n: 0, falhas: 0 } }));
+ cl.sort((a, b) => new Date(b.ultimo) - new Date(a.ultimo));
+ cab(c, "Clientes", "Quem pediu serviço pelo site ou pelo WhatsApp, contado uma vez por número." + (semPedido.length ? " " + semPedido.length + (semPedido.length === 1 ? " ainda não tem" : " ainda não têm") + " pedido registrado." : ""), h("button", { class: "btn sm sec", type: "button", onclick: () => csv("clientes", COLS, cl) }, ic("dl"), "Baixar CSV"));
+ const COLS = [["Nome", (x) => x.nome], ["WhatsApp", (x) => x.tel], ["Bairro", (x) => x.bairro], ["Pedidos", (x) => x.pedidos.length, "n"], ["Indicado", (x) => x.lead ? pill("Sem pedido registrado", "amarelo") : indPill(x.ind)], ["Quantos prestadores", (x) => x.lead ? null : indQtd(x.ind), "n"], ["Quando pediu", (x) => DT(x.ultimo)]];
+ c.append(h("div", { class: "card" }, tabela(COLS, cl, (x) => x.lead ? detLead(x.lead) : x.pedidos.length === 1 ? detEnvio(x.pedidos[0].id) : gaveta(x.nome || "Cliente", kv([["WhatsApp", x.tel], ["Bairro", x.bairro]]),
   h("div", { class: "rows" }, x.pedidos.map((p) => h("button", { class: "row", type: "button", onclick: () => detEnvio(p.id) }, h("span", { class: "rt" }, h("b", { text: (p.dados || {})["Serviço"] || "Serviço" }), h("small", { text: DT(p.criado) + (ms ? " · prestadores indicados: " + indQtd(indicadosDe([p], avisos)) : "") })), etPill(p.etapa))))))));
 };
