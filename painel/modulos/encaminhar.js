@@ -11,7 +11,7 @@ async function blocoEncaminhar(E) {
  const cands = ls.filter(PAGOS).map((l) => ({ l, servs: servDe(l), pf: PF[l.id] || {} })).map((x) => ({ ...x, faz: x.servs.includes(serv), bairroOk: !String(x.pf.bairros || "").trim() || /juiz de fora|cidade toda|inteira/i.test(x.pf.bairros || "") || (bairro && new RegExp(bairro.replace(/[.*+?^${}()|[\]\\]/g, ""), "i").test(x.pf.bairros || "")) }))
   .sort((a, b) => (b.faz - a.faz) || (b.bairroOk - a.bairroOk));
  const nomeP = (x) => fmtNome(x.pf.nome_exibicao || x.l.nome);
- const comPedido = new Set((await q(sb.from("mensagens").select("lead_id").eq("modelo", "fj_pedido_prestador").eq("direcao", "enviada").not("situacao", "in", "(falhou,failed)").eq("bruto->>envio_id", String(E.id))).catch(() => [])).map((m) => m.lead_id));
+ const comPedido = new Set((await q(sb.from("mensagens").select("lead_id").eq("modelo", "fj_pedido_prestador").eq("direcao", "enviada").not("situacao", "in", "(falhou,failed,com_voce)").eq("bruto->>envio_id", String(E.id))).catch(() => [])).map((m) => m.lead_id));
  const recusas = new Set((await q(sb.from("pedido_ofertas").select("lead_id").eq("envio_id", E.id).eq("resposta", "recusou")).catch(() => [])).map((o) => o.lead_id));
  // vêm marcados todos os que fazem o serviço, atendem o bairro e ainda não receberam (a mesma regra do envio automático)
  const marc = new Map(cands.map((x) => [x.l.id, x.faz && x.bairroOk && !comPedido.has(x.l.id) && !recusas.has(x.l.id)]));
@@ -50,7 +50,12 @@ async function blocoEncaminhar(E) {
     document.querySelectorAll(".ovl").forEach((o) => o.remove()); reabrir();
    } catch (e) { bt.disabled = false; bt.textContent = t0; erro(e); } } }, ic("wa"), "Enviar pelo robô"));
   msgs.append(h("button", { class: "btn sec", type: "button", onclick: async () => {
-   try { const nomes = sel.map(nomeP).join(", ");
+   try { const nomes = sel.map(nomeP).join(", "), agora = new Date().toISOString();
+    // fica registrado quem recebeu à mão: o robô não manda este pedido de novo para essas pessoas
+    const { data: minhas, error } = await sb.from("mensagens").update({ situacao: "manual", enviado: agora }).eq("situacao", "com_voce").eq("bruto->>envio_id", String(E.id)).in("lead_id", sel.map((x) => x.l.id)).select("lead_id"); if (error) throw error;
+    const ja = new Set((minhas || []).map((m) => m.lead_id)), faltam = sel.filter((x) => !ja.has(x.l.id) && !comPedido.has(x.l.id));
+    if (faltam.length) await q(sb.from("mensagens").insert(faltam.map((x) => ({ lead_id: x.l.id, telefone: soDig(x.l.tel).slice(-11), direcao: "enviada", tipo: "manual", modelo: "fj_pedido_prestador", situacao: "manual",
+     texto: "[pedido #" + E.id + " enviado à mão pela equipe]", bruto: { envio_id: E.id, manual: true }, enviado: agora }))));
     await q(sb.from("envios").update({ etapa: "avisado", etapa_quando: new Date().toISOString(), prestador_id: sel.length === 1 ? sel[0].l.id : E.prestador_id,
      obs: ((E.obs ? E.obs + " | " : "") + "Encaminhado em " + new Date().toLocaleDateString("pt-BR") + " para: " + nomes).slice(-2000) }).eq("id", E.id));
     toast("Pedido marcado como encaminhado."); document.querySelectorAll(".ovl").forEach((o) => o.remove()); reabrir(); } catch (e) { erro(e); } } }, ic("check"), "Marcar como encaminhado"));
@@ -113,7 +118,7 @@ async function blocoLista(E) {
   h("button", { class: "btn sm", type: "button", onclick: buscar }, "Ver quem recebe"), info, lista, rodape);
 }
 /* ---------- controle de encaminhamentos (pedido -> prestadores -> cliente) ---------- */
-const SIT_MSG = { read: ["Lida", "verde"], delivered: ["Entregue", "azul"], sent: ["Enviada", "cinza"], enviada: ["Enviada", "cinza"], failed: ["Falhou", "vermelho"], falhou: ["Falhou", "vermelho"] };
+const SIT_MSG = { read: ["Lida", "verde"], delivered: ["Entregue", "azul"], sent: ["Enviada", "cinza"], enviada: ["Enviada", "cinza"], manual: ["Enviado à mão", "azul"], com_voce: ["Com você para enviar", "amarelo"], failed: ["Falhou", "vermelho"], falhou: ["Falhou", "vermelho"] };
 const sitMsg = (s) => pill(...(SIT_MSG[s] || [s || "—", "cinza"]));
 async function encaminhamentos(ids) {
  if (!ids.length) return {};
@@ -131,7 +136,7 @@ function cardEncaminhamentos(e) {
  const prest = (e && e.prest) || [], cli = (e && e.cli) || [];
  return h("div", { class: "card" }, h("h3", { text: "Encaminhamentos" }),
   prest.length ? h("div", { class: "rows" }, prest.map((m) => h("button", { class: "row", type: "button", onclick: () => m.lead_id && detLead(m.lead_id) },
-   h("span", { class: "rt" }, h("b", { text: m.nome }), h("small", { text: fmtTel(m.tel) + (["falhou", "failed"].includes(m.situacao) ? " · o pedido não chegou em " : " · recebeu o pedido em ") + DT(m.criado) })), sitMsg(m.situacao))))
+   h("span", { class: "rt" }, h("b", { text: m.nome }), h("small", { text: fmtTel(m.tel) + (m.situacao === "com_voce" ? " · falta você enviar, desde " : ["falhou", "failed"].includes(m.situacao) ? " · o pedido não chegou em " : " · recebeu o pedido em ") + DT(m.criado) })), sitMsg(m.situacao))))
    : h("p", { class: "msg", text: "Ainda não foi encaminhado para nenhum prestador pagante." }),
   h("p", { class: "msg", style: "margin:10px 0 0" }, h("b", { text: "Cliente: " }),
    cli.length ? (cli.every((m) => ["falhou", "failed"].includes(m.situacao)) ? "os contatos não chegaram em " : "recebeu os contatos em ") + cli.map((m) => DT(m.criado) + " (" + (SIT_MSG[m.situacao] || [m.situacao])[0].toLowerCase() + ")").join(", ") : "ainda não recebeu contatos de profissionais."));
