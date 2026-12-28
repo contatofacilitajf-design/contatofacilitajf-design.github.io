@@ -84,8 +84,6 @@ Sai com código 1 se algum comando falhou.
 - **O service worker fica desligado**: ele responderia no lugar do simulador. `sw.js` e o aviso de versão nova não são testados.
 - **O aviso de cookies cobre metade da tela no celular**: `clica button:text-is("Recusar")` antes da foto.
 - **Fonte do painel é a do sistema**, porque o Google Fonts é bloqueado. Quebra de linha pode variar um pouco.
-- **`erros` acusa `<path> attribute d` na tela `visao`**: já existe no site (`ic("message")` em `painel/modulos/visao.js`
-  pede um ícone que não existe; o nome é `msg`). Se for corrigido, apague esta linha.
 
 ## Problemas
 

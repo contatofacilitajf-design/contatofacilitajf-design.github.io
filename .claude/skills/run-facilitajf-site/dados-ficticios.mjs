@@ -69,6 +69,7 @@ export const rpcs = {
     execucao: { fim: atras(4), ok: 5, sem_dados: 1, erros: 0 }, ajustes: { ligada: true }, ocorrencias: [], historico: [], modulos: [], regras: [], itens: {}, mudancas: [], relatorios: [],
     setores: [{ id: "atendimento", nome: "Atendimento", aplica: true, regras: 5, verificadas: 5, abertas: 0 }, { id: "estoque", nome: "Estoque", aplica: false, regras: 0, verificadas: 0, abertas: 0 }],
   }),
+  segmentos_prospeccao: () => [{ sub: "Banho e tosa", whatsapp: 1, email: 0 }],
   painel_busca: ({ q }) => leads.filter((l) => l.nome.toLowerCase().includes(String(q).toLowerCase())).map((l) => ({ tipo: "contato", id: l.id, titulo: l.nome, sub: l.sub })),
   vitrine_prestadores: () => [],
 };

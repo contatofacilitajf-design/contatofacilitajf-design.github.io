@@ -102,7 +102,12 @@ const lib = supabaseJs();
 await new Promise((ok, falha) => servidor.once("error", falha).listen(Number(process.env.PORT || 0), "127.0.0.1", ok));
 const BASE = "http://127.0.0.1:" + servidor.address().port;
 const nav = await chromium.launch({ args: ["--no-sandbox"] });
-let pagina;
+let pagina, pendentes = 0, ultimaRede = 0;
+/* a tela tira o "Carregando…" antes de terminar: só vale depois de 300 ms sem nenhum pedido em andamento */
+async function quieta() {
+  const fim = Date.now() + 15000; ultimaRede = Date.now();
+  while (pendentes > 0 || Date.now() - ultimaRede < 300) { if (Date.now() > fim) throw new Error("a página não parou de pedir dados"); await new Promise((r) => setTimeout(r, 50)); }
+}
 async function novaPagina(celular) {
   if (pagina) await pagina.context().close();
   const ctx = await nav.newContext({ viewport: celular ? { width: 390, height: 844 } : { width: 1366, height: 900 }, isMobile: !!celular, hasTouch: !!celular, locale: "pt-BR", timezoneId: "America/Sao_Paulo", serviceWorkers: "block" });
@@ -115,7 +120,9 @@ async function novaPagina(celular) {
     bloqueados.add(url.hostname); return rota.abort();
   });
   await ctx.routeWebSocket(/.*/, () => {}); // não liga no servidor de verdade
-  pagina = await ctx.newPage(); pagina.setDefaultTimeout(10000);
+  pendentes = 0;
+  const comeca = () => { pendentes++; ultimaRede = Date.now(); }, acaba = () => { pendentes--; ultimaRede = Date.now(); };
+  pagina = await ctx.newPage(); pagina.on("request", comeca).on("requestfinished", acaba).on("requestfailed", acaba); pagina.setDefaultTimeout(10000);
   pagina.on("pageerror", (e) => erros.push(`${pagina.url()} ${e.message}`));
   pagina.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED|status of 406/.test(m.text())) erros.push(`${pagina.url()} ${m.text()}`); });
   pagina.on("dialog", (d) => { console.log("  caixa de diálogo recusada: " + d.message().split("\n")[0]); d.dismiss(); });
@@ -128,6 +135,7 @@ async function entra() {
 async function painel(tela) {
   if (!/\/painel\//.test(pagina.url())) { await entra(); await pagina.goto(BASE + "/painel/#/" + tela); } else await pagina.evaluate((t) => { location.hash = "#/" + t; }, tela);
   await pagina.waitForFunction((t) => location.hash === "#/" + t && document.querySelector("#app:not([hidden]) #tela") && !document.querySelector("#tela .load"), tela);
+  await quieta();
   const falha = await pagina.locator("#tela", { hasText: /Não foi possível carregar/ }).count();
   if (falha) throw new Error("a tela " + tela + " não carregou: " + (await pagina.locator("#tela").innerText()).slice(0, 200));
 }
