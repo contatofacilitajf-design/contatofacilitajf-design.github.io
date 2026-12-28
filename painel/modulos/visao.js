@@ -73,7 +73,7 @@ TELAS.visao = async (c) => {
    : vazio("Funil indisponível","Não foi possível consultar a análise agora."),
   h("p",{class:"msg",style:"margin:12px 0 0",text:"Os pagantes são contados por prestadores únicos com pagamento registrado. Os demais estágios mostram o status atual dos contatos."}));
  const canaisCard = h("div", { class: "card" },
-  h("div", { class: "card-h" }, h("h3", null, ic("message"), "Desempenho da prospecção"), h("span", { class: "msg", text: "Últimos 30 dias" })),
+  h("div", { class: "card-h" }, h("h3", null, ic("msg"), "Desempenho da prospecção"), h("span", { class: "msg", text: "Últimos 30 dias" })),
   h("div", { class: "signal-grid" },
    h("div",{class:"signal"},h("b",{text:N(M30.contatos_alcancados)}),h("span",{text:"Contatos alcançados"}),h("small",{text:"Números únicos com envio aceito"})),
    h("div",{class:"signal"},h("b",{text:N(M30.contatos_responderam)}),h("span",{text:"Contatos que responderam"}),h("small",{text:"Números únicos que retornaram"})),

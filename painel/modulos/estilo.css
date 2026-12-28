@@ -105,7 +105,7 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 @media(max-width:900px){.executive{grid-template-columns:1fr}.exec-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.analytics-head{display:block}.analytics-head h1{font-size:24px}.analytics-stamp{margin-top:9px}.exec-metric{padding:10px}.exec-metric b{font-size:20px}}
 .hello{display:grid;grid-template-columns:1fr minmax(0,560px);gap:20px;align-items:center}
-.meta500{background:linear-gradient(125deg,#0B1B3F 0%,#17356F 62%,#2453A8 100%);color:#fff;border:0;padding:22px 24px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:24px;align-items:center;overflow:hidden}
+.card.meta500{background:linear-gradient(125deg,#0B1B3F 0%,#17356F 62%,#2453A8 100%);color:#fff;border:0;padding:22px 24px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:24px;align-items:center;overflow:hidden}
 .meta500 h2{margin:0;font-size:22px;color:#fff}.meta500 .sub{color:#C7D5F4;font-size:13px;margin-top:5px}
 .meta500 .big{font-size:42px;line-height:1.05;font-weight:800;letter-spacing:-1.5px;margin:10px 0 3px}
 .meta500 .goal-side{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:16px}
@@ -126,8 +126,8 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .signal{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff}
 .signal b{font-size:23px;display:block;line-height:1.2}.signal span{font-size:12px;color:var(--mut)}
 .signal small{display:block;font-size:11px;color:var(--mut);margin-top:4px}
-@media(max-width:900px){.meta500{grid-template-columns:1fr}.growth-grid{grid-template-columns:1fr}}
-@media(max-width:560px){.meta500{padding:18px}.meta500 .big{font-size:36px}.meta500 .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.meta500 .stat{padding:9px}.meta500 .stat b{font-size:17px}.growth-step{grid-template-columns:100px minmax(40px,1fr) 42px}}
+@media(max-width:900px){.card.meta500{grid-template-columns:1fr}.growth-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.card.meta500{padding:18px}.meta500 .big{font-size:36px}.meta500 .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.meta500 .stat{padding:9px}.meta500 .stat b{font-size:17px}.growth-step{grid-template-columns:100px minmax(40px,1fr) 42px}}
 
 .hello h1{font-size:34px;line-height:1.15;margin:0;color:var(--navy)}
 .hello p{margin:6px 0 0;color:var(--mut);font-size:17px}
