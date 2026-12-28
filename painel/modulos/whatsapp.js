@@ -17,7 +17,9 @@ const FALHA = {
 const codFalha = (e) => { const m = String(e || "").match(/"code"\s*:\s*(\d+)/) || String(e || "").match(/\b(13\d{4})\b/); return m ? Number(m[1]) : null; };
 const motivoFalha = (e) => { const k = codFalha(e); return FALHA[k] || [k ? "Falha " + k : "Falha no envio", String(e || "").slice(0, 160)]; };
 async function tentarReenvio131042() {
- if (!confirm("A Meta já liberou os envios após a regularização da cobrança?\n\nVou tentar reenviar até 10 contatos com erro 131042. Se algum envio falhar, a fila será interrompida automaticamente para evitar novas falhas em sequência.")) return;
+ const { data: robo } = await sb.from("config").select("valor").eq("chave", "robo_ligado").maybeSingle();
+ if (!robo || robo.valor !== "sim") return toast("A prospecção está pausada, então nada foi reenviado. Este botão só repete o primeiro contato com profissionais novos.");
+ if (!confirm("A Meta já liberou os envios após a regularização da cobrança?\n\nVou repetir o primeiro contato com até 10 profissionais novos que falhou com o erro 131042. Cada mensagem é cobrada pela Meta. Se algum envio falhar, a fila será interrompida automaticamente para evitar novas falhas em sequência.")) return;
  const b = document.querySelector("#btnReenvio131042");
  if (b) { b.disabled = true; b.textContent = "Reenviando até 10…"; }
  try {
@@ -100,7 +102,7 @@ TELAS.whatsapp = async (c) => {
  const busca = h("input", { class: "wal-q", type: "search", placeholder: "Pesquisar nome, telefone ou mensagem" }); busca.value = BUSCA_WA;
  const caixa = h("div", { class: "wal-list" });
  const menu = h("div", { class: "wa-menu", hidden: true }, h("button", { type: "button", onclick: () => { menu.hidden = true; novaConversa(); } }, ic("send"), "Nova conversa"),
-  h("button", { id: "btnReenvio131042", type: "button", onclick: () => { menu.hidden = true; tentarReenvio131042(); } }, ic("refresh"), "Reenviar até 10 contatos com falha"),
+  h("button", { id: "btnReenvio131042", type: "button", onclick: () => { menu.hidden = true; tentarReenvio131042(); } }, ic("refresh"), "Repetir primeiro contato que falhou (até 10)"),
   h("button", { type: "button", onclick: () => { menu.hidden = true; abrir("whatsapp"); } }, ic("refresh"), "Atualizar lista"));
  c.replaceChildren(h("div", { class: "wal", onclick: (e) => { if (!menu.contains(e.target) && !e.target.closest(".wal-mbt")) menu.hidden = true; } },
   h("div", { class: "wal-top" }, h("div", { class: "wal-t" }, h("b", { text: "WhatsApp" }), h("small", { text: "Facilita JF · número oficial" })),

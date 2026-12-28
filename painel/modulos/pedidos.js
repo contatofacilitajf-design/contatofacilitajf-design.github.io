@@ -6,7 +6,9 @@ TELAS.pedidos = async (c) => {
  const G = { abertos: ["Em aberto", (p) => !["feito", "avaliado", "cancelado"].includes(p.etapa)], sem: ["Sem profissional", (p) => ["novo", "sem_prestador", null, undefined].includes(p.etapa) && !p.prestador_id],
   andamento: ["Em andamento", (p) => ["avisado", "avisados", "enviado", "orcamento", "aceito"].includes(p.etapa)], concluidos: ["Concluídos", (p) => ["feito", "avaliado"].includes(p.etapa)], cancelado: ["Cancelados", (p) => p.etapa === "cancelado"], semresultado: ["Sem resultado", semResultado], todos: ["Todos", () => true] };
  const ENC = await encaminhamentos(ps.map((p) => p.id));
- const encTxt = (p) => { const e = ENC[p.id]; if (!e || !e.prest.length) return "—"; return e.prest.map((m) => m.nome.split(" ")[0]).join(", ") + (e.cli.length ? " · cliente avisado ✓" : ""); };
+ /* só conta como avisado quem o WhatsApp não recusou; o mesmo profissional aparece uma vez */
+ const chegou = (ms) => [...new Map(ms.filter((m) => !["falhou", "failed"].includes(m.situacao)).map((m) => [m.lead_id || m.telefone, m])).values()], nome1 = (m) => m.nome.split(" ")[0];
+ const encTxt = (p) => { const e = ENC[p.id]; if (!e || !e.prest.length) return "—"; return chegou(e.prest).map(nome1).join(", ") + (!chegou(e.prest).length ? "O aviso não chegou" : chegou(e.cli).length ? " · cliente avisado ✓" : ""); };
  cab(c, "Pedidos", "Pedidos de serviço feitos pelos clientes.", h("a", { class: "btn sm", href: "/pedir/", target: "_blank", rel: "noopener" }, ic("plus"), "Novo pedido"));
  const ORD = ["abertos", "sem", "andamento", "concluidos", "cancelado", "semresultado", "todos"];
  const quando = (iso) => { const d = new Date(iso), hj = new Date(), on = new Date(Date.now() - 864e5), hr = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -18,7 +20,8 @@ TELAS.pedidos = async (c) => {
    h("div", { class: "ped-1" }, h("b", { text: d["Serviço"] || "Serviço" }), etPill(p.etapa)),
    h("div", { class: "ped-2" }, d.Bairro ? h("span", null, ic("pin"), fmtNome(d.Bairro)) : null, h("span", null, ic("user"), fmtNome(d.Nome) || "Cliente"), h("span", { text: quando(p.criado) }), urg ? h("span", { class: "ped-urg", text: "Urgente" }) : (d["Para quando"] ? h("span", { text: d["Para quando"] }) : null)),
    d["Descrição"] ? h("div", { class: "ped-2", style: "color:var(--tx)", text: String(d["Descrição"]).slice(0, 140) }) : null,
-   e && e.prest.length ? h("div", { class: "ped-3" }, "Enviado para ", h("b", { text: e.prest.map((m) => m.nome.split(" ")[0]).join(", ") }), e.cli.length ? " · cliente avisado ✓" : " · cliente não avisado")
+   e && e.prest.length && !chegou(e.prest).length ? h("div", { class: "ped-3 nada", text: "O aviso não chegou a nenhum profissional: o WhatsApp recusou" })
+    : e && e.prest.length ? h("div", { class: "ped-3" }, "Enviado para ", h("b", { text: chegou(e.prest).map(nome1).join(", ") }), chegou(e.cli).length ? " · cliente avisado ✓" : " · cliente não avisado")
     : (G.abertos[1](p) ? h("div", { class: "ped-3 nada", text: "Nenhum prestador avisado ainda" }) : null),
    G.concluidos[1](p) ? h("div", { class: "ped-3" }, p.pela_facilita === true ? "Feito pela Facilita ✓" : p.pela_facilita === false ? "Não foi pela Facilita" : "Falta saber se foi pela Facilita", " · ", h("b", { text: p.avaliacao ? NOTA(p.avaliacao) : "sem nota" })) : null); };
  const lista = ps.filter(G[f][1]);
