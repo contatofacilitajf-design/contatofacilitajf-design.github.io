@@ -34,10 +34,14 @@ async function detLead(id) {
  const indicados = admin() ? await q(sb.from("mensagens").select("situacao,criado,envio:bruto->>envio_id").eq("lead_id", id).eq("modelo", "fj_pedido_prestador").eq("direcao", "enviada").order("criado", { ascending: false }).limit(50)).catch(() => []) : [];
  const pedInd = indicados.length ? await q(sb.from("envios").select("id,dados,etapa").in("id", [...new Set(indicados.map((m) => Number(m.envio)).filter(Boolean))])).catch(() => []) : [];
  const PI = Object.fromEntries(pedInd.map((e) => [String(e.id), e]));
- const cardIndicados = indicados.length ? h("div", { class: "card" }, h("h3", { text: "Pedidos indicados (" + indicados.length + ")" }),
-  h("div", { class: "rows" }, indicados.map((m) => { const e = PI[m.envio] || { dados: {} }; const d = e.dados || {};
+ // Uma linha por pedido: vale a última tentativa que saiu; se todas falharam, a última falha.
+ const naoSaiu = (m) => ["failed", "falhou"].includes(m.situacao), porPedido = new Map();
+ indicados.forEach((m, i) => { const k = m.envio || "sem-" + i, a = porPedido.get(k); if (!a) porPedido.set(k, { ...m, tent: 1 }); else porPedido.set(k, { ...(naoSaiu(a) && !naoSaiu(m) ? m : a), tent: a.tent + 1 }); });
+ const pedidosInd = [...porPedido.values()];
+ const cardIndicados = pedidosInd.length ? h("div", { class: "card" }, h("h3", { text: "Pedidos indicados (" + pedidosInd.length + ")" }),
+  h("div", { class: "rows" }, pedidosInd.map((m) => { const e = PI[m.envio] || { dados: {} }; const d = e.dados || {};
    return h("button", { class: "row", type: "button", onclick: () => { document.querySelectorAll(".ovl").forEach((o) => o.remove()); detEnvio(Number(m.envio)); } },
-    h("span", { class: "rt" }, h("b", { text: (d["Serviço"] || "Pedido") + " · " + fmtNome(d.Bairro || "") }), h("small", { text: "Cliente " + fmtNome(d.Nome || "") + " · enviado " + DT(m.criado) })),
+    h("span", { class: "rt" }, h("b", { text: (d["Serviço"] || "Pedido") + " · " + fmtNome(d.Bairro || "") }), h("small", { text: "Cliente " + fmtNome(d.Nome || "") + " · " + (naoSaiu(m) ? "última tentativa " : "enviado ") + DT(m.criado) + (m.tent > 1 ? " · " + m.tent + " tentativas" : "") })),
     sitMsg(m.situacao), e.etapa ? etPill(e.etapa) : null); }))) : null;
  gaveta(fmtNome(L.nome) || id,
   h("div", { class: "chips" }, stPill(L.status), L.categoria ? pill(L.categoria, "cinza") : null),
