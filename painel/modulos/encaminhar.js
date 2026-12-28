@@ -8,16 +8,13 @@ async function blocoEncaminhar(E) {
   q(sb.from("prestador_perfil").select("lead_id,nome_exibicao,servicos,bairros")).catch(() => [])]);
  const PF = Object.fromEntries(pfs.map((p) => [p.lead_id, p]));
  const servDe = (l) => (window.FJ_LISTA ? window.FJ_LISTA((PF[l.id] || {}).servicos || (l.ficha || {}).servicos || "") : []);
- const cands = ls.filter(PAGOS).map((l) => ({ l, servs: servDe(l), pf: PF[l.id] || {} })).map((x) => ({ ...x, faz: x.servs.includes(serv), bairroOk: /juiz de fora|cidade toda|inteira/i.test(x.pf.bairros || "") || (bairro && new RegExp(bairro.replace(/[.*+?^${}()|[\]\\]/g, ""), "i").test(x.pf.bairros || "")) }))
+ const cands = ls.filter(PAGOS).map((l) => ({ l, servs: servDe(l), pf: PF[l.id] || {} })).map((x) => ({ ...x, faz: x.servs.includes(serv), bairroOk: !String(x.pf.bairros || "").trim() || /juiz de fora|cidade toda|inteira/i.test(x.pf.bairros || "") || (bairro && new RegExp(bairro.replace(/[.*+?^${}()|[\]\\]/g, ""), "i").test(x.pf.bairros || "")) }))
   .sort((a, b) => (b.faz - a.faz) || (b.bairroOk - a.bairroOk));
  const nomeP = (x) => fmtNome(x.pf.nome_exibicao || x.l.nome);
- const MAX = 3; // até 3 profissionais por pedido, a mesma conta do servidor
- const comPedido = new Set((await q(sb.from("mensagens").select("lead_id").eq("modelo", "fj_pedido_prestador").eq("direcao", "enviada").neq("situacao", "falhou").eq("bruto->>envio_id", String(E.id))).catch(() => [])).map((m) => m.lead_id));
+ const comPedido = new Set((await q(sb.from("mensagens").select("lead_id").eq("modelo", "fj_pedido_prestador").eq("direcao", "enviada").not("situacao", "in", "(falhou,failed)").eq("bruto->>envio_id", String(E.id))).catch(() => [])).map((m) => m.lead_id));
  const recusas = new Set((await q(sb.from("pedido_ofertas").select("lead_id").eq("envio_id", E.id).eq("resposta", "recusou")).catch(() => [])).map((o) => o.lead_id));
- const ocupa = (id) => comPedido.has(id) && !recusas.has(id);
- let vagas = Math.max(0, MAX - cands.filter((x) => ocupa(x.l.id)).length);
- const marc = new Map(cands.map((x) => [x.l.id, x.faz && !comPedido.has(x.l.id) && vagas-- > 0]));
- const total = () => cands.filter((x) => ocupa(x.l.id) || marc.get(x.l.id)).length;
+ // vêm marcados todos os que fazem o serviço, atendem o bairro e ainda não receberam (a mesma regra do envio automático)
+ const marc = new Map(cands.map((x) => [x.l.id, x.faz && x.bairroOk && !comPedido.has(x.l.id) && !recusas.has(x.l.id)]));
  const lista = h("div"), msgs = h("div"), aviso = h("div", { class: "msg" });
  const txtPrest = (x) => `Oi, ${fmtNome(x.l.primeiro || String(x.l.nome || "").split(" ")[0])}! Aqui é a LIA, assistente virtual da Facilita JF. Chegou um pedido para você:\n\n${serv} · ${bairro}\n${String(d["Descrição"] || "").trim()}\nPara quando: ${d["Para quando"] || "-"}\n\nCliente: ${cli} · ${cliTel}\n\nO cliente já sabe que você vai chamar. Pode falar direto com ele e combinar valor e horário. Depois me conta se deu certo!`;
  const txtCli = (sel) => `Oi, ${cli.split(" ")[0]}! Aqui é a LIA, assistente virtual da Facilita JF, sobre o seu pedido de ${serv.toLowerCase()}.\n\n${sel.length > 1 ? "Os profissionais indicados são:" : "O profissional indicado é:"}\n${sel.map((x) => "• " + nomeP(x) + " · " + fmtTel(x.l.tel)).join("\n")}\n\n${sel.length > 1 ? "Eles vão" : "Ele(a) vai"} te chamar no WhatsApp, e você também pode chamar direto. Qualquer coisa, estou por aqui!`;
@@ -29,9 +26,10 @@ async function blocoEncaminhar(E) {
  const redesenha = () => {
   lista.innerHTML = "";
   if (!cands.length) lista.append(h("p", { class: "msg", text: "Nenhum prestador pago ainda." }));
-  cands.forEach((x) => { const cb = h("input", { type: "checkbox" }); cb.checked = !!marc.get(x.l.id); cb.onchange = () => { marc.set(x.l.id, cb.checked); if (cb.checked && total() > MAX) { marc.set(x.l.id, false); toast("Cada pedido vai para no máximo " + MAX + " profissionais."); } redesenha(); };
+  cands.forEach((x) => { const cb = h("input", { type: "checkbox" }); cb.checked = !!marc.get(x.l.id); cb.onchange = () => { marc.set(x.l.id, cb.checked); redesenha(); };
    lista.append(h("label", { class: "row", style: "cursor:pointer" }, cb, h("span", { class: "rt" }, h("b", { text: nomeP(x) }), h("small", { text: fmtTel(x.l.tel) + " · " + (x.servs.join(", ") || "sem serviços marcados") })),
     recusas.has(x.l.id) ? pill("Não pode atender", "vermelho") : comPedido.has(x.l.id) ? pill("Já recebeu", "azul") : null,
+    x.faz && !x.bairroOk ? pill("Não atende o bairro", "amarelo") : null,
     x.faz ? pill("Faz esse serviço", "verde") : pill("Não marcou esse serviço", "cinza"))); });
   const sel = cands.filter((x) => marc.get(x.l.id)); msgs.innerHTML = "";
   if (!cands.some((x) => x.faz)) aviso.textContent = "Nenhum prestador pago marcou \"" + serv + "\". Você pode marcar alguém manualmente ou avisar o cliente que está procurando.";
@@ -58,7 +56,7 @@ async function blocoEncaminhar(E) {
     toast("Pedido marcado como encaminhado."); document.querySelectorAll(".ovl").forEach((o) => o.remove()); reabrir(); } catch (e) { erro(e); } } }, ic("check"), "Marcar como encaminhado"));
  };
  redesenha();
- return h("div", { class: "card" }, h("h3", { text: "Encaminhar para prestadores" }), h("p", { class: "msg", style: "margin:0 0 8px", text: "Só aparecem prestadores que pagaram. Cada pedido vai para até 3 que fazem \"" + serv + "\"." }), aviso, lista, msgs);
+ return h("div", { class: "card" }, h("h3", { text: "Encaminhar para prestadores" }), h("p", { class: "msg", style: "margin:0 0 8px", text: "Só aparecem prestadores que pagaram. O pedido vai para todos os que fazem \"" + serv + "\" e atendem o bairro." }), aviso, lista, msgs);
 }
 /* Chamar prestadores da lista: quando nenhum pagante faz o serviço, o robô oferece o pedido para quem ainda não paga.
    Quem responder "Quero esse pedido" segue para o cadastro e o pagamento. */
@@ -133,10 +131,10 @@ function cardEncaminhamentos(e) {
  const prest = (e && e.prest) || [], cli = (e && e.cli) || [];
  return h("div", { class: "card" }, h("h3", { text: "Encaminhamentos" }),
   prest.length ? h("div", { class: "rows" }, prest.map((m) => h("button", { class: "row", type: "button", onclick: () => m.lead_id && detLead(m.lead_id) },
-   h("span", { class: "rt" }, h("b", { text: m.nome }), h("small", { text: fmtTel(m.tel) + " · recebeu o pedido em " + DT(m.criado) })), sitMsg(m.situacao))))
+   h("span", { class: "rt" }, h("b", { text: m.nome }), h("small", { text: fmtTel(m.tel) + (["falhou", "failed"].includes(m.situacao) ? " · o pedido não chegou em " : " · recebeu o pedido em ") + DT(m.criado) })), sitMsg(m.situacao))))
    : h("p", { class: "msg", text: "Ainda não foi encaminhado para nenhum prestador pagante." }),
   h("p", { class: "msg", style: "margin:10px 0 0" }, h("b", { text: "Cliente: " }),
-   cli.length ? "recebeu os contatos em " + cli.map((m) => DT(m.criado) + " (" + (SIT_MSG[m.situacao] || [m.situacao])[0].toLowerCase() + ")").join(", ") : "ainda não recebeu contatos de profissionais."));
+   cli.length ? (cli.every((m) => ["falhou", "failed"].includes(m.situacao)) ? "os contatos não chegaram em " : "recebeu os contatos em ") + cli.map((m) => DT(m.criado) + " (" + (SIT_MSG[m.situacao] || [m.situacao])[0].toLowerCase() + ")").join(", ") : "ainda não recebeu contatos de profissionais."));
 }
 /* Como o pedido terminou (envios.resultado). As respostas dos profissionais e a etapa preenchem sozinhas; aqui dá para completar. */
 const RESULT = { virou_servico: ["Virou serviço", "verde"], em_negociacao: ["Em negociação", "azul"], sem_resposta: ["Cliente não respondeu", "amarelo"], nao_fechou: ["Não fechou", "cinza"], sem_profissional: ["Sem profissional disponível", "vermelho"], cancelado: ["Cancelado", "cinza"] };
